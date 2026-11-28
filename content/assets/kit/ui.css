@@ -229,7 +229,7 @@ th[aria-sort="descending"] .ui-th-sort::after { transform: rotate(180deg); }
 .ui-table .spark { display: block; margin: 0.25rem 0 0 auto; }
 .ui-table.compact th, .ui-table.compact td { padding-top: 0.28rem; padding-bottom: 0.28rem; }
 /* More room between columns, for a short table of mixed text and numbers: class="ui-table airy" */
-.ui-table.airy th, .ui-table.airy td { padding-right: 1.6rem; }
+.ui-table.airy th, .ui-table.airy td { padding-right: 1.2rem; }
 .ui-table.airy th:last-child, .ui-table.airy td:last-child { padding-right: 0; }
 /* A cell of badges wraps them onto a few short lines: <td class="tags"> */
 .ui-table td.tags { white-space: normal; max-width: 13rem; line-height: 1.9; }
@@ -422,4 +422,15 @@ html:has(.ui-modal[open]) { overflow: hidden; }
 @media (max-width: 600px) {
   .ui-table { padding: 0.25rem 0.7rem 0.35rem; }
   .ui-bar { gap: 0.5rem 0.7rem; }
+  /* an airy table fits a phone: tighter columns, names wrap, numbers stack their unit */
+  .ui-table.airy th, .ui-table.airy td { padding-right: 0.6rem; }
+  .ui-table.airy td.key { white-space: normal; overflow-wrap: anywhere; min-width: 5.5rem; }
+  .ui-table.airy td.num { white-space: normal; }
+  .ui-table.airy td.tags { max-width: 7.5rem; }
+  .ui-wide-only { display: none !important; }
 }
+/* Shown only on a phone (or only wider): e.g. a table's tags move under the name on a phone.
+   <th class="ui-wide-only">class</th> … <td class="key">name<div class="ui-narrow-only">…</div></td> */
+@media (min-width: 601px) { .ui-narrow-only { display: none !important; } }
+.ui-table td.key .ui-narrow-only { margin-top: 0.3rem; line-height: 1.9; white-space: normal; }
+.ui-table td.key .ui-narrow-only .ui-badge { margin: 0 0.2rem 0.15rem 0; }

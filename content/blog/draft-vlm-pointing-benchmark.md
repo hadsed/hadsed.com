@@ -25,7 +25,21 @@ For benchmarking VLM pointing capability, I chose a set of parts from [BenchCAD]
 ![[CleanShot 2026-11-23 at 17.54.25@2x.png]]
 This can be a little too hard of a task. Many mechanical parts have symmetries or smooth surfaces that can be hard even for humans to track. It's also not clear from a visual standpoint if a part rotated somehow or the camera did. To suss out those confounders I also tested on a workbench scene where parts sit on a table and shadows, bench features, and other parts give helpful landmarks to suggest a simple perspective shift in a static scene.
 ![[home-from-an-address/plan/pointing-grease-nipple-all.png|Pointing benchmark example]]
+
+> Claude: camera setup for each case, for you to write up. Source: `benchmarks/point_correspond/data/render.py`, `exact2d.py` and `workbench.py` on the vision-agents branch `claude/fable-handoff-simplify-6b38a3`.
+>
+> - **3D unit.** Scenes are in metres, with each part at its native CAD scale (9 mm to 1.07 m). Camera distances are given in part diameters D, the diagonal of the part's bounding box, so a small part and a big part get the same framing. All images are 512 × 512 px.
+> - **Single part, source view.** Random azimuth (0 to 360°), elevation 25 to 65° above the horizon, distance 2.2 to 3.0 D. The lens is set so that the part's bounding sphere fills 72% of the half-frame.
+> - **Same image.** The target image is the source view itself. No camera change.
+> - **Exact 2D transform (single part).** No new render. The source image is rotated 20° in the plane, scaled to 0.85 and shifted by 8% of the short side (41 px). This is a pure 2D warp.
+> - **Small and large view change (single part).** The source camera orbits 20° (small) or 60° (large) about the vertical axis through the part centre. Distance, elevation and lens stay the same, so only the viewing direction changes. The direction (left or right) is random per part, and is the same for both.
+> - **Workbench, source view.** A person standing at the front of the bench: eye height 1.3 to 1.8 m over a 0.9 m bench (scaled to the part), looking down 20 to 45°, from 20 to 60° to one side of straight on. Distance 2 to 7 D. The lens makes the part span 32 to 50% of the frame.
+> - **Camera roll (workbench).** The workbench's version of the exact 2D case, as a real camera move: the source camera rolls 20° about its optical axis, moves 15% closer and shifts so the part moves 8% of the short side. No new 3D information.
+> - **Small and large view change (workbench).** A new person-camera that steps across the front of the bench by 25 to 40° (small) or 50 to 80° (large) of azimuth. Each view draws its own eye height, pitch and lens, so the distance also changes inside the 2 to 7 D band.
+
 # Losses and error
+
+> Claude: units, for you to write up. Pixel distances are in pixels of the 512 × 512 image the model answered about (the diagonal is 724 px). Pixel loss is that distance as a fraction of the diagonal, so 1% ≈ 7.2 px, close to the 6.7 px precise radius r. Surface loss has no unit: the geodesic distance g and the part's geodesic diameter G are both in metres, and the ratio cancels them. The figures show both losses as percents (% of the image diagonal, % of the part's size along its surface). Grading classes use pixels, not surface distance, since 2026-09-10: in surface terms the human tolerance clicks varied 16× across parts, in pixels only 1.7×.
 
 **Pixel loss** (conditions that stay in the image plane)
 
