@@ -3,7 +3,8 @@
 //   .ui-seg[data-name]        segmented toggle; buttons carry value="…", the chosen one aria-pressed="true"
 //   .ui-select > select       becomes a themed menu; the select keeps the value and fires "change"
 //   .ui-step[data-name]       previous / next over 1..data-total; <output> shows "i / n"
-//   .ui-filter[data-name]     several chips (.ui-chip value=… aria-pressed) folded to the chosen ones; value is "a,b,c"
+//   .ui-filter[data-name]     several chips (.ui-chip value=… aria-pressed) folded to the chosen ones; value is "a,b,c".
+//                             [data-filter-toggle] (and [data-filter-all] / [data-filter-none]) go last in .ui-filter-list
 //   [data-for=name][data-when=value]   a panel shown only while control <name> holds <value>
 //   th[data-sort]             click the title to sort the column (numbers if th.num, else text)
 //   th[data-info="A · B · C"] hovering the head shows its details above it, one line per " · " part; the column lights up
@@ -61,19 +62,14 @@
 
   // ---------- filter: many chips, folded to the chosen few ----------
   function filterSync(f, fire) {
-    const chips = $$(".ui-filter-list > .ui-chip:not(.more)", f), on = chips.filter((c) => c.getAttribute("aria-pressed") === "true");
+    const chips = $$(".ui-filter-list > .ui-chip", f), on = chips.filter((c) => c.getAttribute("aria-pressed") === "true");
     const max = Number(f.dataset.max) || 4, open = f.classList.contains("is-open");
     let n = 0;
     for (const c of chips) { const pressed = c.getAttribute("aria-pressed") === "true"; c.classList.toggle("is-over", !open && pressed && ++n > max); }
-    const list = f.querySelector(".ui-filter-list");
-    let more = list.querySelector(":scope > .ui-chip.more");
-    if (!more) { more = document.createElement("button"); more.type = "button"; more.className = "ui-chip more"; list.append(more); }
-    const extra = on.length - max;
-    more.hidden = open || extra <= 0;
-    more.textContent = `+${Math.max(0, extra)} more`;
     const count = f.querySelector(".ui-filter-count"); if (count) count.textContent = `${on.length} of ${chips.length}`;
-    const tog = f.querySelector("[data-filter-toggle]");
-    if (tog) { tog.textContent = open ? "Done" : "Choose"; tog.setAttribute("aria-expanded", open); }
+    // the toggle sits at the end of the chips: "+N more" when chosen chips are folded away, else "Choose"; "Done" when open
+    const tog = f.querySelector("[data-filter-toggle]"), extra = on.length - max;
+    if (tog) { tog.textContent = open ? "Done" : extra > 0 ? `+${extra} more` : "Choose"; tog.setAttribute("aria-expanded", open); tog.classList.toggle("glow", !open && extra > 0); }
     f.dataset.value = on.map((c) => c.value).join(",");
     if (fire) show(f, f.dataset.name, f.dataset.value);
   }
@@ -300,6 +296,7 @@
     slides.forEach((s, k) => { s.hidden = k !== i; });
     dlg.dataset.slide = i;
     const c = dlg.querySelector(".ui-modal-count"); if (c) c.textContent = `${i + 1} / ${n}`;
+    dlg.classList.toggle("single", n < 2); // one thing: no count, no arrows
     const t = dlg.querySelector(".ui-modal-head .t"); if (t && slides[i].dataset.title) t.textContent = slides[i].dataset.title;
   }
 
@@ -320,7 +317,6 @@
     const chip = t.closest(".ui-filter .ui-chip");
     if (chip) {
       const f = chip.closest(".ui-filter");
-      if (chip.classList.contains("more")) return filterOpen(f, true);
       chip.setAttribute("aria-pressed", chip.getAttribute("aria-pressed") !== "true");
       return filterSync(f, true);
     }
@@ -328,7 +324,7 @@
     if (fb) {
       const f = fb.closest(".ui-filter");
       if (fb.hasAttribute("data-filter-toggle")) return filterOpen(f, !f.classList.contains("is-open"));
-      for (const c of $$(".ui-filter-list > .ui-chip:not(.more)", f)) c.setAttribute("aria-pressed", fb.hasAttribute("data-filter-all"));
+      for (const c of $$(".ui-filter-list > .ui-chip", f)) c.setAttribute("aria-pressed", fb.hasAttribute("data-filter-all"));
       return filterSync(f, true);
     }
     const segBtn = t.closest(".ui-seg > button"); if (segBtn) return segPick(segBtn, false);

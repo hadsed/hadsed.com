@@ -75,7 +75,7 @@ function zoomSvg(path, tgt, pred, win) {
   return `<svg viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${s.toFixed(1)} ${s.toFixed(1)}"><image href="${esc(img(path))}" width="512" height="512"/>${marks(tgt, pred, s / 200)}</svg>`;
 }
 // A full 512 view as a lazy <img> with the marks drawn over it, so a modal's hidden slides fetch nothing until shown.
-const fullView = (path, tgt, pred) => `<div style="position:relative"><img src="${esc(img(path))}" alt="" loading="lazy" width="512" height="512">${tgt
+const fullView = (path, tgt, pred) => `<div style="position:relative"><img src="${esc(img(path))}" alt="" loading="lazy" width="512" height="512" style="display:block;width:100%;height:auto;border-radius:3px">${tgt
   ? `<svg viewBox="0 0 512 512" aria-hidden="true" style="position:absolute;inset:0;background:none">${marks(tgt, pred, 1.6)}</svg>` : ""}</div>`;
 const fullSvg = (path, tgt, pred) => `<svg viewBox="0 0 512 512"><image href="${esc(img(path))}" width="512" height="512"/>${tgt ? marks(tgt, pred, 1.6) : ""}</svg>`;
 function spark(values) {
@@ -107,6 +107,7 @@ function dialogFor(root) {
 }
 function fillModal(root, sl, list, sub) {
   const dlg = dialogFor(root);
+  const foot = dlg.querySelector(".ui-modal-foot"); foot.hidden = false; foot.textContent = "Rings at r, 2r and 3r, r = 6.7 px; each cross is an answer. ← → step, Esc closes.";
   dlg.querySelector("[data-sub]").textContent = sub;
   dlg.querySelector(".ui-modal-body").innerHTML = list.map((r) => {
     const b = sl.bundles[r.stemK], cv = b.conds[r.condK];
@@ -200,7 +201,7 @@ function zoomMany(path, tgt, sets) {
   const x0 = Math.max(0, Math.min(512 - s, cx - s / 2)), y0 = Math.max(0, Math.min(512 - s, cy - s / 2));
   return `<svg viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${s.toFixed(1)} ${s.toFixed(1)}"><image href="${esc(img(path))}" width="512" height="512"/>${ringsAt(tgt, s / 200)}${crosses(sets, s / 200)}</svg>`;
 }
-const fullMany = (path, tgt, sets) => `<div style="position:relative"><img src="${esc(img(path))}" alt="" loading="lazy" width="512" height="512"><svg viewBox="0 0 512 512" aria-hidden="true" style="position:absolute;inset:0;background:none">${ringsAt(tgt, 1.6)}${crosses(sets, 1.6)}</svg></div>`;
+const fullMany = (path, tgt, sets) => `<div style="position:relative"><img src="${esc(img(path))}" alt="" loading="lazy" width="512" height="512" style="display:block;width:100%;height:auto;border-radius:3px"><svg viewBox="0 0 512 512" aria-hidden="true" style="position:absolute;inset:0;background:none">${ringsAt(tgt, 1.6)}${crosses(sets, 1.6)}</svg></div>`;
 const mean = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 
 async function explorer(root) {
@@ -236,36 +237,35 @@ async function explorer(root) {
         <span class="ui-gap"></span>
         <span class="ui-step" data-name="q" data-total="${nn}"><button class="ui-icon" data-step="-1" aria-label="previous question">←</button><output>1 / ${nn}</output><button class="ui-icon" data-step="1" aria-label="next question">→</button></span></div>
       <div class="ui-filter" data-name="xsys" data-max="4">
-        <div class="ui-filter-head"><span class="ui-label">models</span><span class="ui-filter-count"></span>
-          <button class="ui-btn" data-filter-toggle aria-expanded="false">Choose</button><button class="ui-btn" data-filter-all>All</button><button class="ui-btn" data-filter-none>None</button></div>
-        <div class="ui-filter-list">${sl.systems.map((s) => `<button class="ui-chip" value="${esc(s.alias)}" style="--c:${esc(s.colour)}" aria-pressed="${ex.sel.has(s.alias)}"><span class="nm">${esc(s.label)}</span><b></b></button>`).join("")}</div></div>`;
+        <div class="ui-filter-head"><span class="ui-label">models</span><span class="ui-filter-count"></span></div>
+        <div class="ui-filter-list">${sl.systems.map((s) => `<button class="ui-chip" value="${esc(s.alias)}" style="--c:${esc(s.colour)}" aria-pressed="${ex.sel.has(s.alias)}"><span class="nm">${esc(s.label)}</span><b></b></button>`).join("")}<button class="ui-btn" data-filter-toggle aria-expanded="false">Choose</button><button class="ui-btn" data-filter-all>All</button><button class="ui-btn" data-filter-none>None</button></div></div>`;
     window.ui.init(pick);
     draw();
   }
   function draw() {
     const sl = cur(), stem = ex.qs[ex.qi];
     // each chip notes that model's error on this question: its answers' mean pixel distance
-    for (const chip of pick.querySelectorAll(".ui-filter-list > .ui-chip:not(.more)")) {
+    for (const chip of pick.querySelectorAll(".ui-filter-list > .ui-chip")) {
       const rs = sl.R.filter((r) => r.sysA === chip.value && r.condK === ex.cond && r.stem === stem), e = rs.map((r) => r.err).filter((x) => x != null);
       chip.querySelector("b").textContent = !rs.length ? "—" : e.length ? fmt(mean(e), 1) + " px" : "no answer";
     }
     if (stem == null) { body.innerHTML = `<div class="ui-state">No questions stored here.</div>`; return; }
     const b = sl.bundles[sl.stems[stem]], cv = b.conds[ex.cond], groups = answers();
     const sets = groups.flatMap(({s, rs}) => rs.filter((r) => r.pred).map((r) => ({p: r.pred, c: s.colour})));
-    const pane = (h, inner) => `<div><p class="ui-eyebrow">${h}</p><div class="ui-tile" data-modal="" data-slide="${ex.qi}" role="button" tabindex="0" aria-label="open full size">${inner}</div></div>`;
+    const pane = (h, inner, which) => `<div><p class="ui-eyebrow">${h}</p><div class="ui-tile" data-modal="" data-slide="0" data-which="${which}" role="button" tabindex="0" aria-label="open ${h} full size">${inner}</div></div>`;
     const rows = groups.map(({s, rs}) => {
-      if (!rs.length) return `<tr><td class="key"><i class="ui-swatch" style="--c:${esc(s.colour)}"></i>${esc(s.label)}</td><td class="num na" colspan="2">not run here</td><td></td></tr>`;
+      if (!rs.length) return `<tr><td class="num na" data-v="0">0</td><td class="key"><i class="ui-swatch" style="--c:${esc(s.colour)}"></i>${esc(s.label)}</td><td class="num na" colspan="2">not run here</td><td></td></tr>`;
       const e = rs.map((r) => r.err).filter((x) => x != null), ls = rs.map((r) => r.lsurf).filter((x) => x != null);
       const n = {}; for (const r of rs) n[r.cls] = (n[r.cls] || 0) + 1;
       const tags = CLS_ORDER.filter((c) => n[c]).map((c) => badge(c, rs.length > 1 ? n[c] : null)).join(" ");
-      return `<tr><td class="key"><i class="ui-swatch" style="--c:${esc(s.colour)}"></i>${esc(s.label)}</td>
+      return `<tr><td class="num">${rs.length}</td><td class="key"><i class="ui-swatch" style="--c:${esc(s.colour)}"></i>${esc(s.label)}</td>
         <td class="num" data-v="${e.length ? mean(e) : ""}">${e.length ? fmt(mean(e), 1) + " px" : "—"}</td>
-        <td class="num" data-v="${ls.length ? mean(ls) : ""}">${ls.length ? fmt(mean(ls), 4) : "—"}</td><td>${tags}</td></tr>`;
+        <td class="num" data-v="${ls.length ? mean(ls) : ""}">${ls.length ? fmt(mean(ls), 4) : "—"}</td><td class="tags">${tags}</td></tr>`;
     }).join("");
     const reps = Math.max(0, ...groups.map((g) => g.rs.length));
     body.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:0.9rem">
-      ${pane("source image", fullSvg(b.src))}${pane("target image", fullSvg(cv.img))}${pane("answers vs truth", zoomMany(cv.img, cv.tgt, sets))}</div>
-      ${groups.length ? `<p class="ui-eyebrow" style="margin:1rem 0 0.35rem">error</p><div class="ui-table compact" style="box-shadow:none"><table><thead><tr><th data-sort>model</th>
+      ${pane("source image", fullSvg(b.src), "src")}${pane("target image", fullSvg(cv.img), "tgt")}${pane("answers vs truth", zoomMany(cv.img, cv.tgt, sets), "ans")}</div>
+      ${groups.length ? `<p class="ui-eyebrow" style="margin:1rem 0 0.35rem">error</p><div class="ui-table compact airy" style="box-shadow:none"><table><thead><tr><th class="num" data-sort data-info="Samples · This model's answers to this question">samples</th><th data-sort>model</th>
         <th class="num" data-sort data-info="Pixel error · Distance from the answer to the truth in the target image${reps > 1 ? " · Mean over this model's answers" : ""}">pixel</th>
         <th class="num" data-sort data-info="Surface loss · Distance along the part's surface over its geodesic diameter, capped at 1${reps > 1 ? " · Mean over this model's answers" : ""}">surface</th>
         <th>class</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="ui-state" style="min-height:4rem;margin-top:0.9rem">Choose a model to see its answers.</div>`}`;
@@ -280,17 +280,18 @@ async function explorer(root) {
     else if (name === "xsys") { ex.sel = new Set(value ? value.split(",") : []); draw(); }
     else if (name === "q" && Number(value) - 1 !== ex.qi) { ex.qi = Number(value) - 1; draw(); }
   });
+  // a click on an image opens that image alone, full size
   root.addEventListener("click", (e) => {
-    const t = e.target.closest(".ui-tile[data-modal]");
+    const t = e.target.closest(".ui-tile[data-which]");
     if (!t) return;
-    const sl = cur(), dlg = dialogFor(root), groups = answers();
-    dlg.querySelector("[data-sub]").textContent = `${LABEL[ex.cond]} · ${groups.length} model${groups.length === 1 ? "" : "s"}`;
-    // one slide per question, each with every chosen model's answers
-    dlg.querySelector(".ui-modal-body").innerHTML = ex.qs.map((stem, i) => {
-      const b = sl.bundles[sl.stems[stem]], cv = b.conds[ex.cond];
-      const sets = sl.systems.filter((s) => ex.sel.has(s.alias)).flatMap((s) => sl.R.filter((r) => r.sysA === s.alias && r.condK === ex.cond && r.stem === stem && r.pred).map((r) => ({p: r.pred, c: s.colour})));
-      return `<div class="ui-slide" data-title="Question ${i + 1}" hidden><div class="ui-pair"><div><p class="h">source image</p>${fullView(b.src)}</div><div><p class="h">target image, answers vs truth</p>${fullMany(cv.img, cv.tgt, sets)}</div></div></div>`;
-    }).join("");
+    const sl = cur(), dlg = dialogFor(root), stem = ex.qs[ex.qi], b = sl.bundles[sl.stems[stem]], cv = b.conds[ex.cond];
+    const sets = answers().flatMap(({s, rs}) => rs.filter((r) => r.pred).map((r) => ({p: r.pred, c: s.colour})));
+    const which = t.dataset.which, title = {src: "Source image", tgt: "Target image", ans: "Answers vs truth"}[which];
+    const view = which === "src" ? fullView(b.src) : which === "tgt" ? fullView(cv.img) : fullMany(cv.img, cv.tgt, sets);
+    dlg.querySelector("[data-sub]").textContent = `${LABEL[ex.cond]} · question ${ex.qi + 1} of ${ex.qs.length}`;
+    const foot = dlg.querySelector(".ui-modal-foot");
+    foot.hidden = which !== "ans"; foot.textContent = "Rings at r, 2r and 3r, r = 6.7 px; each cross is an answer, in its model's color. Esc closes.";
+    dlg.querySelector(".ui-modal-body").innerHTML = `<div class="ui-slide" data-title="${title}" hidden><div style="max-width:min(100%, calc(100dvh - 10rem));margin:0 auto">${view}</div></div>`;
     t.dataset.modal = dlg.id;
   });
   // ← → step the explorer under the pointer, unless a menu or the modal has the keys

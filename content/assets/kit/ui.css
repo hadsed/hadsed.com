@@ -130,13 +130,14 @@
 
 /* ---------- Filter: pick several out of many, folded to a short line ----------
    Each choice is a chip with its own color (--c) and an optional value (<b>). Folded, the filter shows only
-   the chosen chips, at most data-max of them, then "+N more"; unfolded, every chip, with All and None.
+   the chosen chips, at most data-max of them; the toggle at the end of the line reads "+N more" or "Choose".
+   Unfolded, every chip, then Done, All and None. Markup: chips, then the buttons, all inside .ui-filter-list.
    ui.js keeps the count and fires ui:change with the chosen values, comma-separated. */
 .ui-filter { display: grid; gap: 0.45rem; margin: 0 0 0.8rem; font-size: 0.8rem; }
 .ui-filter-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
 .ui-filter-head .ui-label { color: var(--muted); font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; }
 .ui-filter-count { color: var(--muted); font-family: var(--ui-mono); font-size: 0.72rem; font-variant-numeric: tabular-nums; }
-.ui-filter-head .ui-btn { font-size: 0.72rem; padding: 0.05rem 0.5rem; }
+.ui-filter-list .ui-btn { font-size: 0.72rem; padding: 0.12rem 0.55rem; line-height: 1.45; }
 .ui-filter:not(.is-open) [data-filter-all], .ui-filter:not(.is-open) [data-filter-none] { display: none; }
 .ui-filter-list { display: flex; flex-wrap: wrap; gap: 0.3rem; }
 .ui-filter.is-open .ui-filter-list {
@@ -156,12 +157,9 @@
 .ui-chip[aria-pressed="true"]::before { background: var(--c); }
 .ui-chip b { font-weight: 400; font-family: var(--ui-mono); font-size: 0.92em; color: var(--muted); font-variant-numeric: tabular-nums; }
 .ui-chip .nm { overflow: hidden; text-overflow: ellipsis; }
-.ui-chip.more { color: var(--glow); border-style: dashed; }
-.ui-chip.more::before { display: none; }
 .ui-chip:focus-visible { outline: 2px solid var(--glow); outline-offset: 1px; }
 /* folded: only chosen chips show, and ui.js hides those past data-max */
-.ui-filter:not(.is-open) .ui-chip:not([aria-pressed="true"]):not(.more), .ui-filter .ui-chip.is-over { display: none; }
-.ui-filter.is-open .ui-chip.more, .ui-chip[hidden] { display: none; }
+.ui-filter:not(.is-open) .ui-chip:not([aria-pressed="true"]), .ui-filter .ui-chip.is-over, .ui-chip[hidden] { display: none; }
 
 /* ---------- Data table: numbers in columns, cells you can open ---------- */
 .ui-table {
@@ -230,6 +228,12 @@ th[aria-sort="descending"] .ui-th-sort::after { transform: rotate(180deg); }
 .ui-table td[data-drawer].is-open { background: var(--ui-on); box-shadow: inset 0 -2px 0 var(--glow); color: var(--bright); }
 .ui-table .spark { display: block; margin: 0.25rem 0 0 auto; }
 .ui-table.compact th, .ui-table.compact td { padding-top: 0.28rem; padding-bottom: 0.28rem; }
+/* More room between columns, for a short table of mixed text and numbers: class="ui-table airy" */
+.ui-table.airy th, .ui-table.airy td { padding-right: 1.6rem; }
+.ui-table.airy th:last-child, .ui-table.airy td:last-child { padding-right: 0; }
+/* A cell of badges wraps them onto a few short lines: <td class="tags"> */
+.ui-table td.tags { white-space: normal; max-width: 13rem; line-height: 1.9; }
+.ui-table td.tags .ui-badge { margin: 0 0.2rem 0.15rem 0; }
 /* Long tables keep the head in view inside their own scroll box. */
 .ui-table.scroll { max-height: 26rem; overflow-y: auto; }
 .ui-table.scroll thead th { position: sticky; top: 0; background: var(--ui-panel); z-index: 1; }
@@ -285,6 +289,7 @@ tr.ui-drawer > td, .ui-drawer-cell { padding: 0 0 0.6rem !important; border-bott
 }
 .ui-modal-head .t { color: var(--bright); font-family: var(--ui-serif); font-size: 1.15rem; }
 .ui-modal-head .ctl { margin-left: auto; display: flex; align-items: center; gap: 0.15rem; }
+.ui-modal.single :is(.ui-modal-count, [data-modal-step]) { display: none; }
 .ui-modal-head .ui-modal-count { font-family: var(--ui-mono); font-size: 0.78rem; color: var(--muted); margin-right: 0.4rem; font-variant-numeric: tabular-nums; }
 .ui-modal-body { padding: 1rem 1.1rem 1.1rem; }
 .ui-modal-foot { padding: 0 1.1rem 0.9rem; color: var(--muted); font-size: 0.75rem; }
