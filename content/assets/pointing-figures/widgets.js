@@ -237,8 +237,8 @@ async function explorer(root) {
         <span class="ui-gap"></span>
         <span class="ui-step" data-name="q" data-total="${nn}"><button class="ui-icon" data-step="-1" aria-label="previous question">←</button><output>1 / ${nn}</output><button class="ui-icon" data-step="1" aria-label="next question">→</button></span></div>
       <div class="ui-filter" data-name="xsys" data-max="4">
-        <div class="ui-filter-head"><span class="ui-label">models</span><span class="ui-filter-count"></span></div>
-        <div class="ui-filter-list">${sl.systems.map((s) => `<button class="ui-chip" value="${esc(s.alias)}" style="--c:${esc(s.colour)}" aria-pressed="${ex.sel.has(s.alias)}"><span class="nm">${esc(s.label)}</span><b></b></button>`).join("")}<button class="ui-btn" data-filter-toggle aria-expanded="false">Choose</button><button class="ui-btn" data-filter-all>All</button><button class="ui-btn" data-filter-none>None</button></div></div>`;
+        <div class="ui-filter-head"><span class="ui-label">models</span></div>
+        <div class="ui-filter-list">${sl.systems.map((s) => `<button class="ui-chip" value="${esc(s.alias)}" style="--c:${esc(s.colour)}" aria-pressed="${ex.sel.has(s.alias)}"><span class="nm">${esc(s.label)}</span><b></b></button>`).join("")}<button class="ui-btn" data-filter-toggle aria-expanded="false">Edit</button><button class="ui-btn" data-filter-all>All</button><button class="ui-btn" data-filter-none>None</button></div></div>`;
     window.ui.init(pick);
     draw();
   }
@@ -254,18 +254,18 @@ async function explorer(root) {
     const sets = groups.flatMap(({s, rs}) => rs.filter((r) => r.pred).map((r) => ({p: r.pred, c: s.colour})));
     const pane = (h, inner, which) => `<div><p class="ui-eyebrow">${h}</p><div class="ui-tile" data-modal="" data-slide="0" data-which="${which}" role="button" tabindex="0" aria-label="open ${h} full size">${inner}</div></div>`;
     const rows = groups.map(({s, rs}) => {
-      if (!rs.length) return `<tr><td class="num na" data-v="0">0</td><td class="key"><i class="ui-swatch" style="--c:${esc(s.colour)}"></i>${esc(s.label)}</td><td class="num na" colspan="2">not run here</td><td></td></tr>`;
+      if (!rs.length) return `<tr><td class="key"><i class="ui-swatch" style="--c:${esc(s.colour)}"></i>${esc(s.label)}</td><td class="num na" data-v="0">0</td><td class="num na" colspan="2">not run here</td><td></td></tr>`;
       const e = rs.map((r) => r.err).filter((x) => x != null), ls = rs.map((r) => r.lsurf).filter((x) => x != null);
       const n = {}; for (const r of rs) n[r.cls] = (n[r.cls] || 0) + 1;
       const tags = CLS_ORDER.filter((c) => n[c]).map((c) => badge(c, rs.length > 1 ? n[c] : null)).join(" ");
-      return `<tr><td class="num">${rs.length}</td><td class="key"><i class="ui-swatch" style="--c:${esc(s.colour)}"></i>${esc(s.label)}</td>
+      return `<tr><td class="key"><i class="ui-swatch" style="--c:${esc(s.colour)}"></i>${esc(s.label)}</td><td class="num">${rs.length}</td>
         <td class="num" data-v="${e.length ? mean(e) : ""}">${e.length ? fmt(mean(e), 1) + " px" : "—"}</td>
         <td class="num" data-v="${ls.length ? mean(ls) : ""}">${ls.length ? fmt(mean(ls), 4) : "—"}</td><td class="tags">${tags}</td></tr>`;
     }).join("");
     const reps = Math.max(0, ...groups.map((g) => g.rs.length));
     body.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:0.9rem">
       ${pane("source image", fullSvg(b.src), "src")}${pane("target image", fullSvg(cv.img), "tgt")}${pane("answers vs truth", zoomMany(cv.img, cv.tgt, sets), "ans")}</div>
-      ${groups.length ? `<p class="ui-eyebrow" style="margin:1rem 0 0.35rem">error</p><div class="ui-table compact airy" style="box-shadow:none"><table><thead><tr><th class="num" data-sort data-info="Samples · This model's answers to this question">samples</th><th data-sort>model</th>
+      ${groups.length ? `<p class="ui-eyebrow" style="margin:1rem 0 0.35rem">error</p><div class="ui-table compact airy" style="box-shadow:none"><table><thead><tr><th data-sort>model</th><th class="num" data-sort data-info="Samples · This model's answers to this question">samples</th>
         <th class="num" data-sort data-info="Pixel error · Distance from the answer to the truth in the target image${reps > 1 ? " · Mean over this model's answers" : ""}">pixel</th>
         <th class="num" data-sort data-info="Surface loss · Distance along the part's surface over its geodesic diameter, capped at 1${reps > 1 ? " · Mean over this model's answers" : ""}">surface</th>
         <th>class</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="ui-state" style="min-height:4rem;margin-top:0.9rem">Choose a model to see its answers.</div>`}`;

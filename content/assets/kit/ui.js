@@ -67,9 +67,9 @@
     let n = 0;
     for (const c of chips) { const pressed = c.getAttribute("aria-pressed") === "true"; c.classList.toggle("is-over", !open && pressed && ++n > max); }
     const count = f.querySelector(".ui-filter-count"); if (count) count.textContent = `${on.length} of ${chips.length}`;
-    // the toggle sits at the end of the chips: "+N more" when chosen chips are folded away, else "Choose"; "Done" when open
+    // the toggle sits at the end of the chips: "+N more" when chosen chips are folded away, else "Edit"; "Done" when open
     const tog = f.querySelector("[data-filter-toggle]"), extra = on.length - max;
-    if (tog) { tog.textContent = open ? "Done" : extra > 0 ? `+${extra} more` : "Choose"; tog.setAttribute("aria-expanded", open); tog.classList.toggle("glow", !open && extra > 0); }
+    if (tog) { tog.textContent = open ? "Done" : extra > 0 ? `+${extra} more` : "Edit"; tog.setAttribute("aria-expanded", open); tog.classList.toggle("glow", !open && extra > 0); }
     f.dataset.value = on.map((c) => c.value).join(",");
     if (fire) show(f, f.dataset.name, f.dataset.value);
   }

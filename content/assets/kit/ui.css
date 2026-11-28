@@ -130,7 +130,7 @@
 
 /* ---------- Filter: pick several out of many, folded to a short line ----------
    Each choice is a chip with its own color (--c) and an optional value (<b>). Folded, the filter shows only
-   the chosen chips, at most data-max of them; the toggle at the end of the line reads "+N more" or "Choose".
+   the chosen chips, at most data-max of them; the toggle at the end of the line reads "+N more" or "Edit".
    Unfolded, every chip, then Done, All and None. Markup: chips, then the buttons, all inside .ui-filter-list.
    ui.js keeps the count and fires ui:change with the chosen values, comma-separated. */
 .ui-filter { display: grid; gap: 0.45rem; margin: 0 0 0.8rem; font-size: 0.8rem; }
