@@ -29,6 +29,8 @@ const TONE = {precise: "precise", near: "near", mid: "mid", wrong_region: "wrong
 const badge = (c, n) => `<span class="ui-badge" data-tone="${TONE[c] || "none"}">${esc(CLS_NAME[c] || c)}${n != null ? ` <b>${n}</b>` : ""}</span>`;
 const img = (p) => new URL("img/" + p.replace(/\//g, "-").replace(/\.png$/, ".webp"), BASE).href;
 const fmt = (x, d) => x == null || isNaN(x) ? "—" : Number(x).toFixed(d);
+// a loss as a percent: surface loss of the part's geodesic diameter, pixel loss of the image diagonal
+const pct = (x) => x == null || isNaN(x) ? "—" : (x * 100 < 1 ? (x * 100).toFixed(2) : (x * 100).toFixed(1)) + "%";
 const short = (stem) => stem.replace(/_s\d+$/, "").replace(/^workbench_/, "");
 const median = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
@@ -116,7 +118,7 @@ function fillModal(root, sl, list, sub) {
       <div class="ui-kv"><div><span>answer</span><span class="ui-mono">${r.pred ? r.pred.map(Math.round).join(", ") : "none"}</span></div>
         <div><span>truth</span><span class="ui-mono">${cv.tgt.map(Math.round).join(", ")}</span></div>
         <div><span>off by</span><span class="ui-mono">${offBy(r)}</span></div><div>${badge(r.cls)}</div>
-        <div><span>loss</span><span class="ui-mono">pixel ${fmt(r.lpx, 4)}${r.lsurf != null ? ` · surface ${fmt(r.lsurf, 4)}` : ""}</span></div>
+        <div><span>loss</span><span class="ui-mono">pixel ${pct(r.lpx)} of diagonal${r.lsurf != null ? ` · surface ${pct(r.lsurf)} of part` : ""}</span></div>
         <div><span>family</span>${esc(b.family.replace(/_/g, " "))}</div></div></div>`;
   }).join("");
   return dlg.id;
@@ -129,8 +131,8 @@ async function table(root, key, harness) {
   const hasSurf = conds.some((c) => !PIXEL.has(c));
   const best = {};
   for (const m of ["px", "surf"]) for (const c of conds) best[m + c] = Math.min(...sl.systems.map((s) => famMean(cellRows(sl, s.alias, c), m) ?? Infinity));
-  const val = (rs, m, c) => { const v = famMean(rs, m); return `<span class="v${Math.abs(v - best[m + c]) < 1e-12 ? " best" : ""}">${fmt(v, 4)}</span>${spark(rs.map((r) => lossOf(r, m)).filter((x) => x != null))}`; };
-  const info = (c) => `${LABEL[c]} · ${PIXEL.has(c) ? "Pixel loss, since the view does not change" : "Surface loss, or pixel loss with the toggle above"} · Mean over part families; lower is better · N = ${nOf(c)} questions, ${sl.half} half`;
+  const val = (rs, m, c) => { const v = famMean(rs, m); return `<span class="v${Math.abs(v - best[m + c]) < 1e-12 ? " best" : ""}">${pct(v)}</span>${spark(rs.map((r) => lossOf(r, m)).filter((x) => x != null))}`; };
+  const info = (c) => `${LABEL[c]} · ${PIXEL.has(c) ? "Pixel loss, as % of the image diagonal, since the view does not change" : "Surface loss, as % of the part's size along its surface; pixel loss with the toggle above"} · Mean over part families; lower is better · N = ${nOf(c)} questions, ${sl.half} half`;
   const head = `<tr><th data-sort>system</th>` + conds.map((c) => `<th class="num" data-sort data-info="${esc(info(c))}">${esc(SHORT[c] || LABEL[c])}</th>`).join("")
     + (harness ? `<th class="num" data-sort data-info="Precise · Answers within r = 6.7 px · one answer per question">precise</th><th class="num" data-sort data-info="Cost · Mean dollars per question">$ / question</th><th class="num" data-sort data-info="Time · Median wall time per question">time</th>` : "") + `</tr>`;
   const ncol = 1 + conds.length + (harness ? 3 : 0);
@@ -154,7 +156,7 @@ async function table(root, key, harness) {
   }).join("");
   const toggle = hasSurf ? `<span class="ui-field"><span class="ui-label">loss</span><span class="ui-seg sm" data-name="loss"><button value="px">pixel</button><button value="surf" aria-pressed="true">surface</button></span></span>` : "";
   root.innerHTML = `<figure class="ui-fig" data-ui-scope>
-    <div class="ui-bar">${toggle}<span class="ui-muted">${esc(sl.half)} half, ${esc(DS_NAME[sl.dataset])}, ${harness ? "harness, five bench questions from the mini dev set" : "single-shot"}</span></div>
+    <div class="ui-bar">${toggle}${hasSurf ? `<span class="ui-muted" data-for="loss" data-when="surf">% of part size</span><span class="ui-muted" data-for="loss" data-when="px" hidden>% of image diagonal</span>` : `<span class="ui-muted">% of image diagonal</span>`}<span class="ui-muted">·</span><span class="ui-muted">${esc(sl.half)} half, ${esc(DS_NAME[sl.dataset])}, ${harness ? "harness, five bench questions from the mini dev set" : "single-shot"}</span></div>
     <div class="ui-table"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div>
     <figcaption>Mean loss over part families, <em>lower is better</em>; the bars under each number are the spread of single answers from 0 to 1. Click a cell for its answers.</figcaption></figure>`;
   const mode = () => root.querySelector('.ui-seg[data-name="loss"]')?.dataset.value || "surf";
@@ -260,14 +262,14 @@ async function explorer(root) {
       const tags = CLS_ORDER.filter((c) => n[c]).map((c) => badge(c, rs.length > 1 ? n[c] : null)).join(" ");
       return `<tr><td class="key"><i class="ui-swatch" style="--c:${esc(s.colour)}"></i>${esc(s.label)}</td><td class="num">${rs.length}</td>
         <td class="num" data-v="${e.length ? mean(e) : ""}">${e.length ? fmt(mean(e), 1) + " px" : "—"}</td>
-        <td class="num" data-v="${ls.length ? mean(ls) : ""}">${ls.length ? fmt(mean(ls), 4) : "—"}</td><td class="tags">${tags}</td></tr>`;
+        <td class="num" data-v="${ls.length ? mean(ls) : ""}">${ls.length ? pct(mean(ls)) : "—"}</td><td class="tags">${tags}</td></tr>`;
     }).join("");
     const reps = Math.max(0, ...groups.map((g) => g.rs.length));
     body.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:0.9rem">
       ${pane("source image", fullSvg(b.src), "src")}${pane("target image", fullSvg(cv.img), "tgt")}${pane("answers vs truth", zoomMany(cv.img, cv.tgt, sets), "ans")}</div>
       ${groups.length ? `<p class="ui-eyebrow" style="margin:1rem 0 0.35rem">error</p><div class="ui-table compact airy" style="box-shadow:none"><table><thead><tr><th data-sort>model</th><th class="num" data-sort data-info="Samples · This model's answers to this question">samples</th>
-        <th class="num" data-sort data-info="Pixel error · Distance from the answer to the truth in the target image${reps > 1 ? " · Mean over this model's answers" : ""}">pixel</th>
-        <th class="num" data-sort data-info="Surface loss · Distance along the part's surface over its geodesic diameter, capped at 1${reps > 1 ? " · Mean over this model's answers" : ""}">surface</th>
+        <th class="num" data-sort data-info="Pixel error · Distance from the answer to the truth in the target image${reps > 1 ? " · Mean over this model's answers" : ""}"><b>pixel</b>px</th>
+        <th class="num" data-sort data-info="Surface loss · Distance along the part's surface over its geodesic diameter, capped at 100%${reps > 1 ? " · Mean over this model's answers" : ""}"><b>surface</b>% of part</th>
         <th>class</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="ui-state" style="min-height:4rem;margin-top:0.9rem">Choose a model to see its answers.</div>`}`;
     window.ui.init(body);
   }
