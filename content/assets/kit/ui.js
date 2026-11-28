@@ -5,8 +5,12 @@
 //   .ui-step[data-name]       previous / next over 1..data-total; <output> shows "i / n"
 //   .ui-filter[data-name]     several chips (.ui-chip value=… aria-pressed) folded to the chosen ones; value is "a,b,c".
 //                             [data-filter-toggle] (and [data-filter-all] / [data-filter-none]) go last in .ui-filter-list
+//   .ui-table[data-pick=name] a table that is also a picker: each tbody tr[data-value] has a .ui-check; folded, only the
+//                             checked rows show, then a "Show N more" row; value is "a,b,c". Click the check or the name
 //   [data-for=name][data-when=value]   a panel shown only while control <name> holds <value>
 //   th[data-sort]             click the title to sort the column (numbers if th.num, else text)
+//   th[data-resize=name]      a column the reader can drag wider or narrower; its cells' .ui-clip text is cut with "…"
+//                             at data-w (default 7.5rem). The width holds for the figure, so a redrawn table keeps it
 //   th[data-info="A · B · C"] hovering the head shows its details above it, one line per " · " part; the column lights up
 //   [data-drawer=id]          opens / closes #id (a div, or a <tr> under the row), grown out of the trigger
 //   [data-drawer-close]       closes the drawer it sits in
@@ -78,6 +82,27 @@
     filterSync(f, false);
     const list = f.querySelector(".ui-filter-list");
     if (open && !calm()) list.animate([{ opacity: 0, transform: "translateY(-3px)" }, { opacity: 1, transform: "none" }], { duration: 150, easing: EASE_OUT });
+  }
+
+  // ---------- picker table: rows you check, folded to the checked ones ----------
+  function pickSync(tw, fire) {
+    const tbody = tw.querySelector("tbody"); if (!tbody) return;
+    const rows = $$(":scope > tr[data-value]", tbody), open = tw.classList.contains("is-open");
+    const on = rows.filter((r) => r.querySelector(".ui-check")?.getAttribute("aria-pressed") === "true");
+    for (const r of rows) { const x = on.includes(r); r.classList.toggle("is-off", !x); r.hidden = !open && !x; }
+    let more = tbody.querySelector(":scope > tr.ui-more");
+    if (!more) {
+      more = document.createElement("tr"); more.className = "ui-more";
+      const cols = tw.querySelector("thead tr")?.children.length || 1;
+      more.innerHTML = `<td colspan="${cols}"><button type="button" class="ui-more-btn"></button></td>`;
+    }
+    tbody.append(more); // always last
+    const n = rows.length - on.length;
+    more.hidden = !open && n === 0;
+    more.querySelector("button").textContent = open ? "Show only the checked ▴" : `Show ${n} more ▾`;
+    more.querySelector("button").setAttribute("aria-expanded", open);
+    tw.dataset.value = on.map((r) => r.dataset.value).join(",");
+    if (fire) show(tw, tw.dataset.pick, tw.dataset.value);
   }
 
   // ---------- select: a themed menu in front of the native select ----------
@@ -157,7 +182,41 @@
     } else label.forEach((n) => wrap.append(n));
     if (th.dataset.info) th.classList.add("has-info");
     th.append(wrap);
+    if (th.dataset.resize) {
+      const h = document.createElement("span"); h.className = "ui-resize"; h.setAttribute("aria-hidden", "true");
+      h.title = "Drag to widen; double-click to reset"; th.append(h);
+    }
   }
+  // a resizable column: every .ui-clip in it reads its width from the figure, so it survives a redraw
+  function clipInit(th) {
+    const name = th.dataset.resize, col = Array.from(th.parentNode.children).indexOf(th), table = th.closest("table");
+    const w = `var(--clip-${name}, var(--clip-phone, ${th.dataset.w || "7.5rem"}))`; // ui.css sets --clip-phone on a phone
+    th.style.setProperty("--clip-w", w);
+    for (const row of table.rows) {
+      const c = row.cells[col]; if (!c || row.classList.contains("ui-drawer")) continue;
+      for (const el of c.querySelectorAll(".ui-clip")) { el.style.setProperty("--clip-w", w); el.title = el.textContent.trim(); }
+    }
+  }
+  let drag = null;
+  document.addEventListener("pointerdown", (e) => {
+    const h = e.target.closest && e.target.closest(".ui-resize"); if (!h) return;
+    const th = h.closest("th"), clip = th.closest("table").querySelector(`tbody .ui-clip`);
+    e.preventDefault(); h.setPointerCapture(e.pointerId);
+    drag = { th, x: e.clientX, w: parseFloat(getComputedStyle(clip || th).maxWidth) || th.getBoundingClientRect().width, scope: scopeOf(th) }; // drag from the cut width, not a short name's width
+    th.classList.add("is-resizing");
+  });
+  document.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const w = Math.max(40, Math.min(640, drag.w + e.clientX - drag.x));
+    (drag.scope === document ? document.documentElement : drag.scope).style.setProperty(`--clip-${drag.th.dataset.resize}`, `${Math.round(w)}px`);
+  });
+  const dragEnd = () => { if (drag) { drag.th.classList.remove("is-resizing"); drag = null; } };
+  document.addEventListener("pointerup", dragEnd); document.addEventListener("pointercancel", dragEnd);
+  document.addEventListener("dblclick", (e) => {
+    const h = e.target.closest && e.target.closest(".ui-resize"); if (!h) return;
+    const th = h.closest("th"), sc = scopeOf(th);
+    (sc === document ? document.documentElement : sc).style.removeProperty(`--clip-${th.dataset.resize}`);
+  });
   function cellValue(td, numeric) {
     if (!td) return numeric ? NaN : "";
     const vis = $$(".v", td).find((v) => !v.closest("[hidden]"));
@@ -170,6 +229,7 @@
     // a row travels with the drawer rows that follow it
     const groups = [];
     for (const tr of Array.from(tbody.rows)) {
+      if (tr.classList.contains("ui-more")) continue; // the picker's "Show more" row stays last
       if (tr.classList.contains("ui-drawer") && groups.length) groups[groups.length - 1].push(tr); else groups.push([tr]);
     }
     groups.forEach((g, k) => { if (g[0].dataset.order == null) g[0].dataset.order = k; });
@@ -185,6 +245,7 @@
     });
     const before = new Map(groups.map((g) => [g[0], g[0].getBoundingClientRect().top]));
     groups.forEach((g) => g.forEach((tr) => tbody.append(tr)));
+    const more = tbody.querySelector(":scope > tr.ui-more"); if (more) tbody.append(more);
     // rows glide to their new places
     if (!calm()) for (const g of groups) {
       const dy = before.get(g[0]) - g[0].getBoundingClientRect().top;
@@ -314,6 +375,14 @@
       // first click: low to high (lower loss is better); second: high to low; third: the original order
       return sortBy(th, !cur ? "ascending" : cur === "ascending" ? "descending" : null);
     }
+    const pk = t.closest(".ui-table[data-pick] .ui-check, .ui-table[data-pick] tr[data-value] > td.key");
+    if (pk) {
+      const c = pk.closest("tr").querySelector(".ui-check");
+      c.setAttribute("aria-pressed", c.getAttribute("aria-pressed") !== "true");
+      return pickSync(pk.closest(".ui-table"), true);
+    }
+    const pm = t.closest(".ui-table[data-pick] .ui-more-btn");
+    if (pm) { const tw = pm.closest(".ui-table"); tw.classList.toggle("is-open"); return pickSync(tw, false); }
     const chip = t.closest(".ui-filter .ui-chip");
     if (chip) {
       const f = chip.closest(".ui-filter");
@@ -425,8 +494,13 @@
     $$(".ui-select", root).forEach(selInit);
     $$(".ui-filter", root).forEach((f) => { $$(".ui-chip", f).forEach((c) => { c.type = "button"; if (!c.hasAttribute("aria-pressed")) c.setAttribute("aria-pressed", "false"); }); filterSync(f, false); });
     $$(".ui-step", root).forEach((s) => stepSet(s, Number(s.dataset.value || 1)));
+    $$(".ui-table[data-pick]", root).forEach((tw) => {
+      $$(".ui-check", tw).forEach((c) => { c.type = "button"; if (!c.hasAttribute("aria-pressed")) c.setAttribute("aria-pressed", "false"); });
+      pickSync(tw, false);
+    });
     $$(".ui-select select", root).forEach((s) => { if (s.name || s.dataset.name) show(s, s.name || s.dataset.name, s.value); });
-    $$("th[data-sort], th[data-info]", root).forEach(thInit);
+    $$("th[data-sort], th[data-info], th[data-resize]", root).forEach(thInit);
+    $$("th[data-resize]", root).forEach(clipInit);
     for (const t of $$("[data-drawer]", root)) {
       if (!/^(BUTTON|A)$/.test(t.tagName)) { t.tabIndex = 0; t.setAttribute("role", "button"); }
       const d = document.getElementById(t.dataset.drawer);

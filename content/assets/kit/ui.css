@@ -1,7 +1,7 @@
 /* hadsed.com UI primitives.
    Plain HTML with a class; every color and font comes from the site's tokens in src/css/site.css
    (--bg, --text, --muted, --accent, --bright, --rule, --glow, --pink, --font). ui.js adds behavior.
-   Components: .ui-seg (segmented toggle), .ui-select, .ui-step, .ui-bar, .ui-filter, .ui-table, .ui-drawer,
+   Components: .ui-seg (segmented toggle), .ui-select, .ui-step, .ui-bar, .ui-filter, .ui-table (and picker table, .ui-check), .ui-drawer,
    .ui-tiles, .ui-modal, .ui-badge, .ui-fig. See index.html for every one in its states. */
 
 :root {
@@ -234,6 +234,38 @@ th[aria-sort="descending"] .ui-th-sort::after { transform: rotate(180deg); }
 /* A cell of badges wraps them onto a few short lines: <td class="tags"> */
 .ui-table td.tags { white-space: normal; max-width: 13rem; line-height: 1.9; }
 .ui-table td.tags .ui-badge { margin: 0 0.2rem 0.15rem 0; }
+/* Picker table: the table is also the control that picks its rows (ui.js, .ui-table[data-pick]).
+   <tr data-value="a"><td class="check"><button class="ui-check" aria-pressed="true" aria-label="show a"></button></td><td class="key">a</td>…
+   Unchecked rows fade; folded, they hide behind one "Show N more" row that ui.js adds last. */
+.ui-check {
+  display: inline-grid; place-items: center; width: 0.95rem; height: 0.95rem; padding: 0; margin: 0.15rem 0 0;
+  border: 1.5px solid var(--muted); border-radius: 3px; background: none; cursor: pointer; vertical-align: top;
+  transition: background 0.15s, border-color 0.15s;
+}
+.ui-check::after { content: ""; width: 0.28rem; height: 0.5rem; margin-top: -0.12rem; border: solid transparent; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.ui-check[aria-pressed="true"] { background: var(--glow); border-color: var(--glow); }
+.ui-check[aria-pressed="true"]::after { border-color: #141b27; }
+.ui-check:hover { border-color: var(--bright); }
+.ui-check:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; }
+.ui-table td.check, .ui-table th.check { width: 1.1rem; padding-right: 0.5rem !important; }
+.ui-table[data-pick] tr[data-value] > td.key { cursor: pointer; }
+.ui-table tr.is-off > td:not(.check) { opacity: 0.42; }
+.ui-table tr.is-off > td.key:hover { opacity: 0.75; }
+.ui-table tr.ui-more > td { border-bottom: 0; padding-top: 0.35rem; }
+.ui-more-btn { font: inherit; font-size: 0.78rem; color: var(--glow); background: none; border: 0; padding: 0.1rem 0; cursor: pointer; }
+.ui-more-btn:hover { color: var(--bright); }
+.ui-table tbody tr.ui-more:hover > td { background: none; }
+/* Resizable column (ui.js, th[data-resize]): its .ui-clip text is cut with "…" at a width the reader can drag.
+   <th data-resize="model" data-w="7rem">model</th> … <td class="key"><i class="ui-swatch"></i><span class="ui-clip">long name</span></td> */
+.ui-clip { display: inline-block; max-width: var(--clip-w, 7.5rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.ui-table th[data-resize] { position: relative; }
+.ui-table th[data-resize] .ui-th { display: inline-block; min-width: min(var(--clip-w, 7.5rem), 100%); }
+.ui-resize {
+  position: absolute; top: 0.2rem; bottom: 0.2rem; right: 0.15rem; width: 0.6rem; cursor: col-resize; touch-action: none;
+}
+.ui-resize::after { content: ""; position: absolute; top: 15%; bottom: 15%; left: 50%; width: 1px; background: var(--ui-line-strong); transition: background 0.15s; }
+.ui-resize:hover::after, th.is-resizing .ui-resize::after { background: var(--glow); width: 2px; }
+th.is-resizing, th.is-resizing ~ th { user-select: none; }
 /* Long tables keep the head in view inside their own scroll box. */
 .ui-table.scroll { max-height: 26rem; overflow-y: auto; }
 .ui-table.scroll thead th { position: sticky; top: 0; background: var(--ui-panel); z-index: 1; }
@@ -423,14 +455,20 @@ html:has(.ui-modal[open]) { overflow: hidden; }
   .ui-table { padding: 0.25rem 0.7rem 0.35rem; }
   .ui-bar { gap: 0.5rem 0.7rem; }
   /* an airy table fits a phone: tighter columns, names wrap, numbers stack their unit */
-  .ui-table.airy th, .ui-table.airy td { padding-right: 0.6rem; }
+  .ui-table.airy th, .ui-table.airy td { padding-right: 0.45rem; }
   .ui-table.airy td.key { white-space: normal; overflow-wrap: anywhere; min-width: 5.5rem; }
+  .ui-table.airy td.key:has(.ui-clip) { white-space: nowrap; min-width: 0; } /* a cut name stays on the swatch's line */
   .ui-table.airy td.num { white-space: normal; }
   .ui-table.airy td.tags { max-width: 7.5rem; }
   .ui-wide-only { display: none !important; }
+  .ui-table { --clip-phone: 5rem; } /* resizable columns start narrower */
+  .ui-table td.check, .ui-table th.check { padding-right: 0.35rem !important; }
 }
 /* Shown only on a phone (or only wider): e.g. a table's tags move under the name on a phone.
    <th class="ui-wide-only">class</th> … <td class="key">name<div class="ui-narrow-only">…</div></td> */
 @media (min-width: 601px) { .ui-narrow-only { display: none !important; } }
 .ui-table td.key .ui-narrow-only { margin-top: 0.3rem; line-height: 1.9; white-space: normal; }
 .ui-table td.key .ui-narrow-only .ui-badge { margin: 0 0.2rem 0.15rem 0; }
+/* the tags never widen the name column: they take its width and wrap inside it */
+.ui-table td.key .ui-narrow-only { width: 0; min-width: 100%; }
+.ui-table td.key .ui-narrow-only .ui-badge { white-space: normal; }

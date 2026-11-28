@@ -132,13 +132,13 @@ async function table(root, key, harness) {
   for (const m of ["px", "surf"]) for (const c of conds) best[m + c] = Math.min(...sl.systems.map((s) => famMean(cellRows(sl, s.alias, c), m) ?? Infinity));
   const val = (rs, m, c) => { const v = famMean(rs, m); return `<span class="v${Math.abs(v - best[m + c]) < 1e-12 ? " best" : ""}">${pct(v)}</span>${spark(rs.map((r) => lossOf(r, m)).filter((x) => x != null))}`; };
   const info = (c) => `${LABEL[c]} · ${PIXEL.has(c) ? "Pixel loss, as % of the image diagonal, since the view does not change" : "Surface loss, as % of the part's size along its surface; pixel loss with the toggle above"} · Mean over part families; lower is better · N = ${nOf(c)} questions`;
-  const head = `<tr><th data-sort>system</th>` + conds.map((c) => `<th class="num" data-sort data-info="${esc(info(c))}">${esc(SHORT[c] || LABEL[c])}</th>`).join("")
+  const head = `<tr><th data-sort data-resize="system" data-w="9rem">system</th>` + conds.map((c) => `<th class="num" data-sort data-info="${esc(info(c))}">${esc(SHORT[c] || LABEL[c])}</th>`).join("")
     + (harness ? `<th class="num" data-sort data-info="Precise · Answers within r = 6.7 px · one answer per question">precise</th><th class="num" data-sort data-info="Cost · Mean dollars per question">$ / question</th><th class="num" data-sort data-info="Time · Median wall time per question">time</th>` : "") + `</tr>`;
   const ncol = 1 + conds.length + (harness ? 3 : 0);
   let systems = sl.systems.slice();
   if (harness) systems.sort((a, b) => famMean(cellRows(sl, a.alias, conds[0]), "surf") - famMean(cellRows(sl, b.alias, conds[0]), "surf"));
   const rows = systems.map((s, si) => {
-    let h = `<tr data-s="${si}"><td class="key"><i class="ui-swatch" style="--c:${esc(s.colour)}"></i>${esc(s.label)}</td>`;
+    let h = `<tr data-s="${si}"><td class="key"><i class="ui-swatch" style="--c:${esc(s.colour)}"></i><span class="ui-clip">${esc(s.label)}</span></td>`;
     for (const c of conds) {
       const rs = cellRows(sl, s.alias, c);
       if (!rs.length) { h += `<td class="num na">—</td>`; continue; }
@@ -182,42 +182,6 @@ async function table(root, key, harness) {
 // ---------- explorer ----------
 // One question at a time: every answer the chosen models gave to it sits on the same target image,
 // each model's crosses in its own color. The model filter (.ui-filter) picks the models.
-// PREVIEW ONLY: three model-picker designs to compare, switched from a small tweakpane at the bottom right.
-// The pane shows on the preview host and on localhost, never on hadsed.com. Drop it once a design is chosen.
-const PREVIEW = /\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(new URL(import.meta.url).hostname);
-const PICKERS = {edit: "Now: Edit", a: "A · chips + Add", b: "B · dropdown", c: "C · table"};
-let picker = "edit";
-try { picker = PREVIEW && PICKERS[localStorage.getItem("pt-picker")] ? localStorage.getItem("pt-picker") : "edit"; } catch {}
-const explorers = new Set();
-function tweakpane() {
-  if (!PREVIEW || document.getElementById("pt-pane")) return;
-  const st = document.createElement("style");
-  st.textContent = `#pt-pane{position:fixed;right:12px;bottom:12px;z-index:80;padding:.55rem .65rem;border:1px solid var(--ui-line-strong);border-radius:8px;background:#141b27f2;box-shadow:0 10px 28px rgba(0,0,0,.45);font-size:.74rem;max-width:calc(100vw - 24px)}
-#pt-pane .h{display:flex;justify-content:space-between;gap:1rem;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;font-size:.62rem;margin-bottom:.4rem}
-#pt-pane .h button{all:unset;cursor:pointer;color:var(--muted)} #pt-pane .o{display:grid;gap:.25rem} #pt-pane.min .o{display:none}
-#pt-pane .o button{text-align:left;font-size:.74rem;padding:.2rem .55rem}`;
-  document.head.append(st);
-  const el = document.createElement("div"); el.id = "pt-pane";
-  el.innerHTML = `<div class="h"><span>model picker · preview</span><button aria-label="fold">–</button></div><div class="o">${Object.entries(PICKERS).map(([k, v]) => `<button class="ui-btn" value="${k}" aria-pressed="${k === picker}">${v}</button>`).join("")}</div>`;
-  el.querySelector(".h button").addEventListener("click", () => el.classList.toggle("min"));
-  el.querySelector(".o").addEventListener("click", (e) => {
-    const b = e.target.closest("button"); if (!b) return;
-    picker = b.value; try { localStorage.setItem("pt-picker", picker); } catch {}
-    for (const x of el.querySelectorAll(".o button")) x.setAttribute("aria-pressed", x === b);
-    for (const f of explorers) f();
-  });
-  if (innerWidth < 600) el.classList.add("min"); // folded on a phone: tap – to open
-  document.body.append(el);
-}
-const PK_CSS = `.pk-x{margin-left:.1rem;color:var(--muted);font-size:.85em}.ui-chip:hover .pk-x{color:var(--bright)}
-.pk-wrap{position:relative;display:inline-flex}.pk-wrap .ui-btn{font-size:.72rem;padding:.12rem .55rem;line-height:1.45}
-.pk-menu{min-width:17rem}.pk-opt{display:flex;align-items:center;gap:.55rem;width:100%;padding:.3rem .6rem .3rem .5rem;border:0;border-radius:var(--ui-radius);background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer;white-space:nowrap}
-.pk-opt:hover{background:var(--ui-hover);color:var(--bright)}.pk-opt .ui-swatch{margin:0}.pk-opt .nm{flex:1}.pk-opt .e{color:var(--muted);font-family:var(--ui-mono);font-size:.92em}
-.pk-box{width:.95rem;height:.95rem;border:1.5px solid var(--muted);border-radius:3px;display:inline-grid;place-items:center;font-size:.68rem;line-height:1;flex:none;color:transparent;background:none;padding:0;cursor:pointer}
-[aria-pressed="true"]>.pk-box,.pk-box[aria-pressed="true"]{background:var(--glow);border-color:var(--glow);color:#141b27}
-.pk-menu .pk-top{display:flex;gap:.4rem;padding:.2rem .4rem .45rem;margin-bottom:.3rem;border-bottom:1px solid var(--ui-line)}
-tr.pk-off>td:not(.pk-c){opacity:.42} td.pk-c{width:1.3rem;padding-right:.4rem!important} tr.pk-more td{color:var(--glow);cursor:pointer}
-tr.pk-row td.key{cursor:pointer}.pk-bbtn{font-size:.8rem!important;padding:.22rem .65rem!important}.pk-bbtn[aria-expanded="true"]{border-color:var(--ui-on-line);color:var(--bright)}`;
 const DEFAULT_SYS = {zs: ["claude-fable-5", "gpt", "gemini"], h: ["codex-astra-low", "claude-code-fable-high", "codex-gpt-low"]};
 function crosses(sets, k) {
   // sets: [{p:[x,y], c:"#hex"}]; a dark halo under each so light colors read on the grey renders
@@ -251,22 +215,14 @@ async function explorer(root) {
       <span class="ui-seg" data-name="xd"><button value="v1" aria-pressed="true">single part</button><button value="wb">workbench</button></span></div>
     <div data-pick></div><div data-body></div></figure>`;
   const pick = root.querySelector("[data-pick]"), body = root.querySelector("[data-body]");
-  if (PREVIEW && !document.getElementById("pk-css")) { const st = document.createElement("style"); st.id = "pk-css"; st.textContent = PK_CSS; document.head.append(st); }
-  explorers.add(() => controls(true)); tweakpane();
-  // the model's error on the current question: its answers' mean pixel distance
-  const errText = (sl, a) => {
-    const rs = sl.R.filter((r) => r.sysA === a && r.condK === ex.cond && r.stem === ex.qs[ex.qi]), e = rs.map((r) => r.err).filter((x) => x != null);
-    return !rs.length ? "—" : e.length ? fmt(mean(e), 1) + " px" : "no answer";
-  };
-  const setSel = (a, on) => { if (on) ex.sel.add(a); else ex.sel.delete(a); const sl = cur(); ex.sel = new Set(sl.systems.map((s) => s.alias).filter((x) => ex.sel.has(x))); };
   const sysOf = (sl, a) => sl.systems.find((s) => s.alias === a);
   // the chosen models' answers to the current question, grouped by model in the filter's order
   const answers = () => {
     const sl = cur(), stem = ex.qs[ex.qi];
     return sl.systems.filter((s) => ex.sel.has(s.alias)).map((s) => ({s, rs: sl.R.filter((r) => r.sysA === s.alias && r.condK === ex.cond && r.stem === stem)}));
   };
-  function controls(keepQ) {
-    const sl = cur(), qi = ex.qi;
+  function controls() {
+    const sl = cur();
     const keep = sl.systems.filter((s) => ex.sel.has(s.alias)).map((s) => s.alias);
     if (!keep.length) {
       const want = DEFAULT_SYS[ex.mode].filter((a) => sysOf(sl, a));
@@ -275,64 +231,42 @@ async function explorer(root) {
     ex.sel = new Set(keep);
     if (!sl.conds.includes(ex.cond)) ex.cond = sl.conds[Math.min(2, sl.conds.length - 1)];
     ex.qs = [...new Set(sl.R.filter((r) => r.condK === ex.cond).map((r) => r.stem))].sort((a, b) => a - b);
-    ex.qi = keepQ ? Math.min(qi, Math.max(0, ex.qs.length - 1)) : 0;
+    ex.qi = 0;
     const nn = Math.max(1, ex.qs.length);
-    const bField = picker === "b" ? `<span class="ui-field"><span class="ui-label">models</span><span class="pk-wrap"><button class="ui-btn pk-bbtn" type="button" data-pk-b aria-expanded="false"></button><div class="ui-menu pk-menu" hidden></div></span></span>` : "";
-    const filt = picker === "edit" ? `<div class="ui-filter" data-name="xsys" data-max="4">
-        <div class="ui-filter-head"><span class="ui-label">models</span></div>
-        <div class="ui-filter-list">${sl.systems.map((s) => `<button class="ui-chip" value="${esc(s.alias)}" style="--c:${esc(s.colour)}" aria-pressed="${ex.sel.has(s.alias)}"><span class="nm">${esc(s.label)}</span><b></b></button>`).join("")}<button class="ui-btn" data-filter-toggle aria-expanded="false">Edit</button><button class="ui-btn" data-filter-all>All</button><button class="ui-btn" data-filter-none>None</button></div></div>`
-      : picker === "a" ? `<div class="ui-filter"><div class="ui-filter-head"><span class="ui-label">models</span></div><div class="ui-filter-list" data-pk-a></div></div>` : "";
     pick.innerHTML = `<div class="ui-bar">
         <span class="ui-field"><span class="ui-label">view</span><span class="ui-select"><select name="xcond" aria-label="view change"${sl.conds.length < 2 ? " disabled" : ""}>${sl.conds.map((c) => `<option value="${c}"${c === ex.cond ? " selected" : ""}>${esc(LABEL[c])}</option>`).join("")}</select></span></span>
-        ${bField}<span class="ui-gap"></span>
-        <span class="ui-step" data-name="q" data-total="${nn}" data-value="${ex.qi + 1}"><button class="ui-icon" data-step="-1" aria-label="previous question">←</button><output>${ex.qi + 1} / ${nn}</output><button class="ui-icon" data-step="1" aria-label="next question">→</button></span></div>
-      ${filt}`;
+        <span class="ui-gap"></span>
+        <span class="ui-step" data-name="q" data-total="${nn}" data-value="${ex.qi + 1}"><button class="ui-icon" data-step="-1" aria-label="previous question">←</button><output>${ex.qi + 1} / ${nn}</output><button class="ui-icon" data-step="1" aria-label="next question">→</button></span></div>`;
     window.ui.init(pick);
 
     draw();
   }
   function draw() {
     const sl = cur(), stem = ex.qs[ex.qi];
-    // each chip notes that model's error on this question: its answers' mean pixel distance
-    if (picker === "edit") for (const chip of pick.querySelectorAll(".ui-filter-list > .ui-chip")) chip.querySelector("b").textContent = errText(sl, chip.value);
-    const opt = (s, box) => `<button type="button" class="pk-opt" value="${esc(s.alias)}" aria-pressed="${ex.sel.has(s.alias)}">${box ? `<span class="pk-box">✓</span>` : ""}<i class="ui-swatch" style="--c:${esc(s.colour)}"></i><span class="nm">${esc(s.label)}</span><span class="e">${errText(sl, s.alias)}</span></button>`;
-    const pa = pick.querySelector("[data-pk-a]");
-    if (pa) {
-      const open = pa.querySelector(".pk-menu:not([hidden])") != null, rest = sl.systems.filter((s) => !ex.sel.has(s.alias));
-      pa.innerHTML = sl.systems.filter((s) => ex.sel.has(s.alias)).map((s) => `<button class="ui-chip" type="button" data-pk-rm value="${esc(s.alias)}" style="--c:${esc(s.colour)}" aria-pressed="true" aria-label="remove ${esc(s.label)}"><span class="nm">${esc(s.label)}</span><b>${errText(sl, s.alias)}</b><span class="pk-x">✕</span></button>`).join("")
-        + (rest.length ? `<span class="pk-wrap"><button class="ui-btn" type="button" data-pk-add aria-expanded="${open}">+ Add model</button><div class="ui-menu pk-menu"${open ? "" : " hidden"}>${rest.map((s) => opt(s, false)).join("")}</div></span>` : "");
-    }
-    const pb = pick.querySelector("[data-pk-b]");
-    if (pb) {
-      const n = ex.sel.size, menu = pb.nextElementSibling;
-      pb.textContent = (n === sl.systems.length ? `All ${n} models` : n === 1 ? sl.systems.find((s) => ex.sel.has(s.alias)).label : `${n} models`) + " ▾";
-      menu.innerHTML = `<div class="pk-top"><button class="ui-btn" type="button" data-pk-all>All</button><button class="ui-btn" type="button" data-pk-none>None</button></div>${sl.systems.map((s) => opt(s, true)).join("")}`;
-    }
+    ex.open = !!body.querySelector(".ui-table[data-pick].is-open"); // the reader unfolded the table: keep it open
     if (stem == null) { body.innerHTML = `<div class="ui-state">No questions stored here.</div>`; return; }
     const b = sl.bundles[sl.stems[stem]], cv = b.conds[ex.cond], groups = answers();
     const sets = groups.flatMap(({s, rs}) => rs.filter((r) => r.pred).map((r) => ({p: r.pred, c: s.colour})));
     const pane = (h, inner, which) => `<div><p class="ui-eyebrow">${h}</p><div class="ui-tile" data-modal="" data-slide="0" data-which="${which}" role="button" tabindex="0" aria-label="open ${h} full size">${inner}</div></div>`;
-    const C = picker === "c";
-    const listed = !C ? groups : sl.systems.filter((s) => ex.cOpen || ex.sel.has(s.alias)).map((s) => ({s, rs: sl.R.filter((r) => r.sysA === s.alias && r.condK === ex.cond && r.stem === stem)}));
-    const box = (s) => C ? `<td class="pk-c"><button type="button" class="pk-box" data-pk-t value="${esc(s.alias)}" aria-pressed="${ex.sel.has(s.alias)}" aria-label="show ${esc(s.label)}">✓</button></td>` : "";
-    const rowTag = (s) => C ? ` class="pk-row${ex.sel.has(s.alias) ? "" : " pk-off"}" data-a="${esc(s.alias)}"` : "";
-    const nHidden = C ? sl.systems.length - ex.sel.size : 0;
-    const rows = listed.map(({s, rs}) => {
-      if (!rs.length) return `<tr${rowTag(s)}>${box(s)}<td class="key"><i class="ui-swatch" style="--c:${esc(s.colour)}"></i>${esc(s.label)}</td><td class="num na" data-v="0">0</td><td class="num na" colspan="2">not run here</td><td class="ui-wide-only"></td></tr>`;
+    const all = sl.systems.map((s) => ({s, rs: sl.R.filter((r) => r.sysA === s.alias && r.condK === ex.cond && r.stem === stem)}));
+    const check = (s) => `<td class="check"><button class="ui-check" aria-pressed="${ex.sel.has(s.alias)}" aria-label="show ${esc(s.label)}"></button></td>`;
+    const name = (s) => `<i class="ui-swatch" style="--c:${esc(s.colour)}"></i><span class="ui-clip">${esc(s.label)}</span>`;
+    const rows = all.map(({s, rs}) => {
+      if (!rs.length) return `<tr data-value="${esc(s.alias)}">${check(s)}<td class="key">${name(s)}</td><td class="num na" data-v="0">0</td><td class="num na" colspan="2">not run here</td><td class="ui-wide-only"></td></tr>`;
       const e = rs.map((r) => r.err).filter((x) => x != null), ls = rs.map((r) => r.lsurf).filter((x) => x != null);
       const n = {}; for (const r of rs) n[r.cls] = (n[r.cls] || 0) + 1;
       const tags = CLS_ORDER.filter((c) => n[c]).map((c) => badge(c, rs.length > 1 ? n[c] : null)).join(" ");
-      return `<tr${rowTag(s)}>${box(s)}<td class="key"><i class="ui-swatch" style="--c:${esc(s.colour)}"></i>${esc(s.label)}<div class="ui-narrow-only">${tags}</div></td><td class="num">${rs.length}</td>
+      return `<tr data-value="${esc(s.alias)}">${check(s)}<td class="key">${name(s)}<div class="ui-narrow-only">${tags}</div></td><td class="num">${rs.length}</td>
         <td class="num" data-v="${e.length ? mean(e) : ""}">${e.length ? fmt(mean(e), 1) + " px" : "—"}</td>
         <td class="num" data-v="${ls.length ? mean(ls) : ""}">${ls.length ? pct(mean(ls)) : "—"}</td><td class="tags ui-wide-only">${tags}</td></tr>`;
-    }).join("") + (C && nHidden > 0 ? `<tr class="pk-more" data-pk-more><td></td><td colspan="5">${ex.cOpen ? "Show only the chosen models ▴" : `Show ${nHidden} more model${nHidden > 1 ? "s" : ""} ▾`}</td></tr>` : C && ex.cOpen ? `<tr class="pk-more" data-pk-more><td></td><td colspan="5">Show only the chosen models ▴</td></tr>` : "");
+    }).join("");
     const reps = Math.max(0, ...groups.map((g) => g.rs.length));
     body.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:0.9rem">
       ${pane("source image", fullSvg(b.src), "src")}${pane("target image", fullSvg(cv.img), "tgt")}${pane("answers vs truth", zoomMany(cv.img, cv.tgt, sets), "ans")}</div>
-      ${groups.length || C ? `<p class="ui-eyebrow" style="margin:1rem 0 0.35rem">error</p><div class="ui-table compact airy" style="box-shadow:none"><table><thead><tr>${C ? `<th class="pk-c"></th>` : ""}<th data-sort>model</th><th class="num" data-sort data-info="Samples · This model's answers to this question">samples</th>
+      <p class="ui-eyebrow" style="margin:1rem 0 0.35rem">error</p><div class="ui-table compact airy${ex.open ? " is-open" : ""}" data-pick="xsys" style="box-shadow:none"><table><thead><tr><th class="check"></th><th data-sort data-resize="model">model</th><th class="num" data-sort data-info="Samples · This model's answers to this question">samples</th>
         <th class="num" data-sort data-info="Pixel error · Distance from the answer to the truth in the target image, in pixels${reps > 1 ? " · Mean over this model's answers" : ""}">pixel</th>
         <th class="num" data-sort data-info="Surface distance · From the answer to the truth, walking along the part's surface · As % of the part's size measured the same way (its geodesic diameter), capped at 100%${reps > 1 ? " · Mean over this model's answers" : ""}">surface</th>
-        <th class="ui-wide-only">class</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="ui-state" style="min-height:4rem;margin-top:0.9rem">Choose a model to see its answers.</div>`}`;
+        <th class="ui-wide-only">class</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     window.ui.init(body);
   }
   root.addEventListener("ui:change", (e) => {
@@ -343,26 +277,6 @@ async function explorer(root) {
     else if (name === "xcond" && value !== ex.cond) { ex.cond = value; controls(); }
     else if (name === "xsys") { ex.sel = new Set(value ? value.split(",") : []); draw(); }
     else if (name === "q" && Number(value) - 1 !== ex.qi) { ex.qi = Number(value) - 1; draw(); }
-  });
-  // PREVIEW: picker clicks (A chips and add menu, B dropdown, C table checkboxes)
-  root.addEventListener("click", (e) => {
-    const t = e.target;
-    const rm = t.closest("[data-pk-rm]"); if (rm) { setSel(rm.value, false); return draw(); }
-    const add = t.closest("[data-pk-add]"); if (add) { const m = add.nextElementSibling; m.hidden = !m.hidden; add.setAttribute("aria-expanded", !m.hidden); return; }
-    const o = t.closest(".pk-opt");
-    if (o && o.closest("[data-pk-a]")) { setSel(o.value, true); draw(); const m = pick.querySelector("[data-pk-a] .pk-menu"); if (m) m.hidden = true; return; }
-    if (o) { setSel(o.value, !ex.sel.has(o.value)); return draw(); }
-    const bb = t.closest("[data-pk-b]"); if (bb) { const m = bb.nextElementSibling; m.hidden = !m.hidden; bb.setAttribute("aria-expanded", !m.hidden); return; }
-    if (t.closest("[data-pk-all]")) { ex.sel = new Set(cur().systems.map((s) => s.alias)); return draw(); }
-    if (t.closest("[data-pk-none]")) { ex.sel = new Set(); return draw(); }
-    const tg = t.closest("[data-pk-t]") || (t.closest("tr.pk-row td.key") && t.closest("tr.pk-row"));
-    if (tg) { const a = tg.value || tg.dataset.a; setSel(a, !ex.sel.has(a)); return draw(); }
-    if (t.closest("[data-pk-more]")) { ex.cOpen = !ex.cOpen; return draw(); }
-  });
-  // a click outside closes an open picker menu
-  document.addEventListener("click", (e) => {
-    if (e.composedPath().some((n) => n.classList && n.classList.contains("pk-wrap"))) return;
-    for (const m of root.querySelectorAll(".pk-menu:not([hidden])")) { m.hidden = true; m.previousElementSibling.setAttribute("aria-expanded", "false"); }
   });
   // a click on an image opens that image alone, full size
   root.addEventListener("click", (e) => {
