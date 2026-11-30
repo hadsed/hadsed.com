@@ -237,7 +237,7 @@ addEventListener('message', (e) => {
 
 // ---------- gestures on the site pan the backdrop camera ----------
 // Page position pans (a pure function of scroll, so it always reverses); sideways swipes and
-// wheel turn it. Same feel as the backdrop lab; offsets go to the flight lab's camera rig.
+// wheel turn it (without blocking the browser's swipe back). Same feel as the backdrop lab; offsets go to the flight lab's camera rig.
 const DEG = Math.PI / 180;
 const G = { scrollYaw: 0, scrollPitch: 0, sideYaw: 0, yaw: 0, pitch: 0, sentYaw: Infinity, sentPitch: Infinity };
 function readScroll(w) {
@@ -249,12 +249,13 @@ function wireGestures(w) {
   const doc = w.document;
   if (doc.__sky) return;
   doc.__sky = true;
-  doc.documentElement.style.overscrollBehaviorX = 'none';   // stop sideways swipes from navigating back
   w.addEventListener('scroll', () => readScroll(w), { passive: true });
+  // Sideways wheel turns the sky too, but only watches: a two-finger swipe on a trackpad stays the
+  // browser's back/forward gesture (Had wants that), so nothing here may cancel it.
   w.addEventListener('wheel', (e) => {
     const dx = e.deltaX || (e.shiftKey ? e.deltaY : 0);
-    if (dx && Math.abs(dx) > Math.abs(e.deltaY) * 0.5) { G.sideYaw += dx * 0.001; e.preventDefault(); }
-  }, { passive: false });
+    if (dx && Math.abs(dx) > Math.abs(e.deltaY) * 0.5) G.sideYaw += dx * 0.001;
+  }, { passive: true });
   let t0 = null, axis = null;
   w.addEventListener('touchstart', (e) => { if (e.touches.length === 1) { t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY }; axis = null; } }, { passive: true });
   w.addEventListener('touchmove', (e) => {
