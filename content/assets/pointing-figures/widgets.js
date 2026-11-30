@@ -177,10 +177,10 @@ async function table(root, key, harness, host) {
       return `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">${esc(GROUP_NAME[g] || g)}<span class="n">${ms.length}</span></th></tr>` + ms.map(rowOf).join(""); }).join("");
   };
   const grouper = !canGroup ? "" : harness
-    ? `<span class="ui-field"><span class="ui-label">group</span><span class="ui-seg sm" data-name="group"><button value="model" aria-pressed="true">model</button><button value="hname">harness</button></span></span>`
-    : `<span class="ui-field"><span class="ui-label">group</span><span class="ui-seg sm" data-name="group"><button value="company" aria-pressed="true">maker</button><button value="tier">class</button><button value="access">open / closed</button></span></span>`;
+    ? `<span class="ui-field"><span class="ui-label">group</span><span class="ui-seg" data-name="group"><button value="model" aria-pressed="true">model</button><button value="hname">harness</button></span></span>`
+    : `<span class="ui-field"><span class="ui-label">group</span><span class="ui-seg" data-name="group"><button value="company" aria-pressed="true">maker</button><button value="tier">class</button><button value="access">open / closed</button></span></span>`;
   const rows = body(!canGroup ? "none" : harness ? "model" : "company");
-  const toggle = hasSurf ? `<span class="ui-field"><span class="ui-label">loss</span><span class="ui-seg sm" data-name="loss"><button value="px">pixel</button><button value="surf" aria-pressed="true">surface</button></span></span>` : "";
+  const toggle = hasSurf ? `<span class="ui-field"><span class="ui-label">loss</span><span class="ui-seg" data-name="loss"><button value="px">pixel</button><button value="surf" aria-pressed="true">surface</button></span></span>` : "";
   root.innerHTML = host ? `<div class="ui-table"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div>` : `<figure class="ui-fig" data-ui-scope>
     ${toggle || grouper ? `<div class="ui-bar">${grouper}${toggle}</div>` : ""}
     <div class="ui-table"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div>
@@ -221,8 +221,8 @@ async function singleShot(root) {
   const n = root.dataset.n;
   root.innerHTML = `<figure class="ui-fig" data-ui-scope>
     <div class="ui-bar"><span class="ui-field"><span class="ui-label">scenario</span><span class="ui-seg" data-name="ds"><button value="v1" aria-pressed="true">single part</button><button value="wb">workbench</button></span></span></div>
-    <div class="ui-bar"><span class="ui-field"><span class="ui-label">group</span><span class="ui-seg sm" data-name="group"><button value="company" aria-pressed="true">maker</button><button value="tier">class</button><button value="access">open / closed</button></span></span>
-      <span class="ui-field"><span class="ui-label">loss</span><span class="ui-seg sm" data-name="loss"><button value="px">pixel</button><button value="surf" aria-pressed="true">surface</button></span></span></div>
+    <div class="ui-bar"><span class="ui-field"><span class="ui-label">group</span><span class="ui-seg" data-name="group"><button value="company" aria-pressed="true">maker</button><button value="tier">class</button><button value="access">open / closed</button></span></span>
+      <span class="ui-field"><span class="ui-label">loss</span><span class="ui-seg" data-name="loss"><button value="px">pixel</button><button value="surf" aria-pressed="true">surface</button></span></span></div>
     <div data-for="ds" data-when="v1" data-n="${n}a"></div><div data-for="ds" data-when="wb" data-n="${n}b" hidden></div>
     <figcaption>Mean loss over part families, <em>lower is better</em>; the bars under each number are the spread of single answers from 0 to 1. Click a cell for its answers.</figcaption></figure>`;
   const fig = root.querySelector("figure");
