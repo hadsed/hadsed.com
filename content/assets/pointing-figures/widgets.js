@@ -24,8 +24,9 @@ const CLS_COL = {precise: "#2a9d8f", near: "#8bbf5a", mid: "#5b8fb9", wrong_regi
                  wrong_part: "#c0397a", off_canvas: "#a33", undecodable: "#7d8590"};
 const CLS_ORDER = Object.keys(CLS_COL);
 const GROUP_ORDER = {company: ["OpenAI", "Anthropic", "Google", "Alibaba", "Ai2", "Reference"],
-                     tier: ["frontier", "mid", "small", "open weights", "reference"]};
-const GROUP_NAME = {frontier: "Frontier", mid: "Mid", small: "Small", "open weights": "Open weights", reference: "Reference"};
+                     tier: ["frontier", "mid", "small", "open weights", "reference"],
+                     access: ["closed API", "open weights", "reference"]};
+const GROUP_NAME = {"closed API": "Closed API", frontier: "Frontier", mid: "Mid", small: "Small", "open weights": "Open weights", reference: "Reference"};
 // grading class -> the kit's badge tone (ui.css .ui-badge[data-tone])
 const TONE = {precise: "precise", near: "near", mid: "mid", wrong_region: "wrong", background: "off", wrong_part: "object", off_canvas: "off", undecodable: "none"};
 const badge = (c, n) => `<span class="ui-badge" data-tone="${TONE[c] || "none"}">${esc(CLS_NAME[c] || c)}${n != null ? ` <b>${n}</b>` : ""}</span>`;
@@ -158,17 +159,17 @@ async function table(root, key, harness) {
     return h + `</tr>`;
   };
   // grouping: by maker or by class (frontier, mid, small, ...); inside a group, best first by mean loss over the columns
-  const canGroup = !harness && systems.every((s) => s.company && s.tier);
+  const canGroup = !harness && systems.every((s) => s.company && s.tier && s.access);
   const avg = (s) => { const v = conds.map((c) => famMean(cellRows(sl, s.alias, c), PIXEL.has(c) ? "px" : "surf")).filter((x) => x != null);
     return v.length ? v.reduce((a, b) => a + b, 0) / v.length : Infinity; };
   const body = (by) => {
     if (!canGroup || by === "none") return systems.map(rowOf).join("");
-    const key = by === "company" ? "company" : "tier", order = GROUP_ORDER[key];
+    const key = by, order = GROUP_ORDER[key];
     const names = [...new Set(systems.map((s) => s[key]))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
     return names.map((g) => { const ms = systems.filter((s) => s[key] === g).sort((a, b) => avg(a) - avg(b));
       return `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">${esc(GROUP_NAME[g] || g)}<span class="n">${ms.length}</span></th></tr>` + ms.map(rowOf).join(""); }).join("");
   };
-  const grouper = canGroup ? `<span class="ui-field"><span class="ui-label">group</span><span class="ui-seg sm" data-name="group"><button value="company" aria-pressed="true">maker</button><button value="tier">class</button><button value="none">none</button></span></span>` : "";
+  const grouper = canGroup ? `<span class="ui-field"><span class="ui-label">group</span><span class="ui-seg sm" data-name="group"><button value="company" aria-pressed="true">maker</button><button value="tier">class</button><button value="access">open / closed</button><button value="none">none</button></span></span>` : "";
   const rows = body(canGroup ? "company" : "none");
   const toggle = hasSurf ? `<span class="ui-field"><span class="ui-label">loss</span><span class="ui-seg sm" data-name="loss"><button value="px">pixel</button><button value="surf" aria-pressed="true">surface</button></span></span>` : "";
   root.innerHTML = `<figure class="ui-fig" data-ui-scope>
