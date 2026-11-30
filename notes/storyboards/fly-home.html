@@ -157,12 +157,23 @@ window.__siteHook = (doc) => {
   const mo = new MutationObserver(() => { if (doc.querySelector('.menu ul')) { mo.disconnect(); decorateSite(doc); } });
   mo.observe(doc, { childList: true, subtree: true });
   doc.addEventListener('DOMContentLoaded', () => {
-    mo.disconnect(); decorateSite(doc);
+    mo.disconnect(); decorateSite(doc); focusSite();
     requestAnimationFrame(() => requestAnimationFrame(() => startSky()));   // the text is on screen
   }, { once: true });
 };
+// Keys go to the page you read. The site frame sits over a wrapper that never scrolls (html, body
+// overflow: hidden), and on first load the browser gives focus to that wrapper, so Space, Page Down
+// and the arrows did nothing until a wheel or click reached the frame. Hand focus to the frame as
+// soon as its page exists, unless the reader is flying or has put focus somewhere else on purpose.
+function focusSite() {
+  if (state !== 'site') return;
+  const a = document.activeElement;
+  if (a && a !== document.body && a !== site) return;
+  try { site.focus({ preventScroll: true }); } catch {}
+}
 site.addEventListener('load', () => {
   styleSite(); decorateSite();   // pages without the hook (and a safety net)
+  focusSite();
   try { wireGestures(site.contentWindow); } catch (err) { console.warn('gestures', err); }
   try { site.contentWindow.addEventListener('keydown', onKey); } catch {}
 });
