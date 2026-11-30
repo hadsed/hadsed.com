@@ -1,6 +1,6 @@
 // Pointing benchmark figures, rendered into the article's own DOM.
 // Embedded from the draft as ![[pointing-figures/widgets.js|<name>]], where <name> is one of
-//   explorer · results-single-part · results-workbench · results-harness-workbench
+//   explorer · results-single-shot (both datasets) · results-single-part · results-workbench · results-harness-workbench
 // The site turns each embed into <div class="widget-mount" data-widget="<name>"> and loads this module once.
 // Everything is drawn with the figure kit (hadsed.com/design-system: ui.css + ui.js), which the page loads:
 // .ui-fig frame, .ui-bar / .ui-seg / .ui-select / .ui-step controls, .ui-table with sort and column details,
@@ -9,7 +9,7 @@
 const BASE = new URL(".", import.meta.url);
 // the page loads this script as widgets.js?v=<hash>; data files get the same tag so a new build skips stale caches
 const VER = new URL(import.meta.url).search;
-const SLICES = {explorer: ["zs_v1", "zs_wb", "h_v1", "h_wb"], "results-single-part": ["zs_v1"],
+const SLICES = {explorer: ["zs_v1", "zs_wb", "h_v1", "h_wb"], "results-single-part": ["zs_v1"], "results-single-shot": ["zs_v1", "zs_wb"],
                 "results-workbench": ["zs_wb"], "results-harness-workbench": ["h_wb"]};
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const R6 = 6.7, RINGS = [R6, 2 * R6, 3 * R6], RING_COL = ["#22c55e", "#eab308", "#ef4444"], ANSWER = "#3b82f6";
@@ -23,7 +23,7 @@ const CLS_NAME = {precise: "precise", near: "near", mid: "mid", wrong_region: "w
 const CLS_COL = {precise: "#2a9d8f", near: "#8bbf5a", mid: "#5b8fb9", wrong_region: "#d08a2e", background: "#d9534f",
                  wrong_part: "#c0397a", off_canvas: "#a33", undecodable: "#7d8590"};
 const CLS_ORDER = Object.keys(CLS_COL);
-const GROUP_ORDER = {company: ["OpenAI", "Anthropic", "Google", "Alibaba", "Ai2", "Reference"],
+const GROUP_ORDER = {company: ["OpenAI", "Anthropic", "Google", "Meta", "Alibaba", "DeepSeek", "Moonshot", "Mistral", "NVIDIA", "Zhipu", "Ai2", "Reference"],
                      tier: ["frontier", "mid", "small", "open weights", "reference"],
                      access: ["closed API", "open weights", "reference"]};
 const GROUP_NAME = {"closed API": "Closed API", frontier: "Frontier", mid: "Mid", small: "Small", "open weights": "Open weights", reference: "Reference"};
@@ -128,7 +128,9 @@ function fillModal(root, sl, list, sub) {
 }
 
 // ---------- results table ----------
-async function table(root, key, harness) {
+// host: the figure that holds the controls, when the table sits inside a larger figure (results-single-shot)
+async function table(root, key, harness, host) {
+  const H = host || root;
   const sl = await slice(key), conds = sl.conds, n = root.dataset.n;
   const nOf = (c) => new Set(sl.R.filter((r) => r.condK === c).map((r) => r.stemK)).size;
   const hasSurf = conds.some((c) => !PIXEL.has(c));
@@ -172,13 +174,13 @@ async function table(root, key, harness) {
   const grouper = canGroup ? `<span class="ui-field"><span class="ui-label">group</span><span class="ui-seg sm" data-name="group"><button value="company" aria-pressed="true">maker</button><button value="tier">class</button><button value="access">open / closed</button></span></span>` : "";
   const rows = body(canGroup ? "company" : "none");
   const toggle = hasSurf ? `<span class="ui-field"><span class="ui-label">loss</span><span class="ui-seg sm" data-name="loss"><button value="px">pixel</button><button value="surf" aria-pressed="true">surface</button></span></span>` : "";
-  root.innerHTML = `<figure class="ui-fig" data-ui-scope>
+  root.innerHTML = host ? `<div class="ui-table"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div>` : `<figure class="ui-fig" data-ui-scope>
     ${toggle || grouper ? `<div class="ui-bar">${grouper}${toggle}</div>` : ""}
     <div class="ui-table"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div>
     <figcaption>Mean loss over part families, <em>lower is better</em>; the bars under each number are the spread of single answers from 0 to 1. Click a cell for its answers.</figcaption></figure>`;
-  const mode = () => root.querySelector('.ui-seg[data-name="loss"]')?.dataset.value || "surf";
+  const mode = () => H.querySelector('.ui-seg[data-name="loss"]')?.dataset.value || "surf";
   // a new grouping redraws the body; ui.js then re-applies any column sort inside the groups
-  root.addEventListener("ui:change", (e) => {
+  H.addEventListener("ui:change", (e) => {
     if (e.detail.name !== "group") return;
     const tb = root.querySelector("tbody"); tb.innerHTML = body(e.detail.value);
     for (const [k, v] of Object.entries(lossShown())) for (const el of tb.querySelectorAll(`[data-for="loss"][data-when="${k}"]`)) el.hidden = !v;
@@ -193,7 +195,7 @@ async function table(root, key, harness) {
       const tr = document.createElement("tr"); tr.className = "ui-drawer"; tr.id = td.dataset.drawer; tr.hidden = true;
       tr._list = list; tr._sub = `${s.label} · ${LABEL[c]}`;
       tr.innerHTML = `<td class="ui-drawer-cell" colspan="${ncol}"><div class="ui-drawer-in">
-        <div class="ui-drawer-head"><span class="t">${esc(s.label)}</span><span class="ui-muted">${esc(LABEL[c])} · ${list.length} answers, best first</span><span>${counts(list)}</span>
+        <div class="ui-drawer-head"><span class="t">${esc(s.label)}</span><span>${counts(list)}</span>
         <button class="ui-icon" data-drawer-close aria-label="close">✕</button></div>
         <div class="ui-tiles scroll">${list.map((r, i) => { const cv = sl.bundles[r.stemK].conds[r.condK];
           return `<button class="ui-tile" data-modal="" data-slide="${i}" aria-label="answer ${i + 1}, ${esc(CLS_NAME[r.cls])}">${zoomSvg(cv.img, cv.tgt, r.pred, 110)}<span class="cap"><span style="color:var(--tone-${TONE[r.cls]})">●</span><span>${r.err == null ? "—" : fmt(r.err, 1) + " px"}</span></span></button>`; }).join("")}</div></div></td>`;
@@ -202,6 +204,23 @@ async function table(root, key, harness) {
     const tile = e.target.closest(".ui-tile[data-modal]");
     if (tile) { const tr = tile.closest("tr.ui-drawer"); tile.dataset.modal = fillModal(root, sl, tr._list, tr._sub); }
   });
+}
+
+// ---------- single-shot results: both datasets in one figure ----------
+// First line picks the dataset; the second groups the rows and picks the loss. Each dataset is its own table
+// (its own columns), shown one at a time; both follow the shared controls.
+async function singleShot(root) {
+  await Promise.all([slice("zs_v1"), slice("zs_wb")]);
+  const n = root.dataset.n;
+  root.innerHTML = `<figure class="ui-fig" data-ui-scope>
+    <div class="ui-bar"><span class="ui-seg" data-name="ds"><button value="v1" aria-pressed="true">single part</button><button value="wb">workbench</button></span></div>
+    <div class="ui-bar"><span class="ui-field"><span class="ui-label">group</span><span class="ui-seg sm" data-name="group"><button value="company" aria-pressed="true">maker</button><button value="tier">class</button><button value="access">open / closed</button></span></span>
+      <span class="ui-field"><span class="ui-label">loss</span><span class="ui-seg sm" data-name="loss"><button value="px">pixel</button><button value="surf" aria-pressed="true">surface</button></span></span></div>
+    <div data-for="ds" data-when="v1" data-n="${n}a"></div><div data-for="ds" data-when="wb" data-n="${n}b" hidden></div>
+    <figcaption>Mean loss over part families, <em>lower is better</em>; the bars under each number are the spread of single answers from 0 to 1. Click a cell for its answers.</figcaption></figure>`;
+  const fig = root.querySelector("figure");
+  await table(root.querySelector('[data-when="v1"]'), "zs_v1", false, fig);
+  await table(root.querySelector('[data-when="wb"]'), "zs_wb", false, fig);
 }
 
 // ---------- explorer ----------
@@ -341,6 +360,7 @@ function mountAll() {
     el.innerHTML = `<div class="ui-state" role="status"><span class="ui-loader" data-kind="rings"></span>Loading the figure…</div>`;
     const run = !window.ui ? Promise.reject(new Error("the figure kit (ui.js) is not on this page"))
       : name === "explorer" ? explorer(el) : name === "results-harness-workbench" ? table(el, "h_wb", true)
+      : name === "results-single-shot" ? singleShot(el)
       : SLICES[name] ? table(el, SLICES[name][0], false) : Promise.reject(new Error(`no widget named "${name}"`));
     run.then(() => window.ui.init(el)).catch((e) => {
       for (const k of SLICES[name] || []) delete cache[k];
