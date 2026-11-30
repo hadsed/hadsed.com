@@ -138,14 +138,18 @@ async function table(root, key, harness, host) {
   for (const m of ["px", "surf"]) for (const c of conds) best[m + c] = Math.min(...sl.systems.map((s) => famMean(cellRows(sl, s.alias, c), m) ?? Infinity));
   const val = (rs, m, c) => { const v = famMean(rs, m); return `<span class="v${Math.abs(v - best[m + c]) < 1e-12 ? " best" : ""}">${pct(v)}</span>${spark(rs.map((r) => lossOf(r, m)).filter((x) => x != null))}`; };
   const info = (c) => `${LABEL[c]} · ${PIXEL.has(c) ? "Pixel loss, as % of the image diagonal, since the view does not change" : "Surface loss, as % of the part's size along its surface; pixel loss with the toggle above"} · Mean over part families; lower is better · N = ${nOf(c)} questions`;
-  const head = `<tr><th data-sort data-resize="system" data-w="9rem">system</th>` + conds.map((c) => `<th class="num" data-sort data-info="${esc(info(c))}">${esc(SHORT[c] || LABEL[c])}</th>`).join("")
+  const head = `<tr><th data-sort data-resize="model" data-w="9rem">model</th>` + (harness ? `<th data-sort data-info="Harness · The coding agent the model runs inside">harness</th><th data-sort data-info="Effort · The model's reasoning effort setting inside the harness">effort</th>` : "") + conds.map((c) => `<th class="num" data-sort data-info="${esc(info(c))}">${esc(SHORT[c] || LABEL[c])}</th>`).join("")
     + (harness ? `<th class="num" data-sort data-info="Precise · Answers within r = 6.7 px · one answer per question">precise</th><th class="num" data-sort data-info="Cost · Mean dollars per question">$ / question</th><th class="num" data-sort data-info="Time · Median wall time per question">time</th>` : "") + `</tr>`;
-  const ncol = 1 + conds.length + (harness ? 3 : 0);
+  const ncol = 1 + conds.length + (harness ? 5 : 0);
+  // harness rows carry "Harness · model · effort" as one label; the table shows model and harness as their own columns
+  if (harness) for (const s of sl.systems) if (!s.hname) { const [h, m, e] = s.label.split(" · "); Object.assign(s, {hname: h, model: m, effort: e}); }
   let systems = sl.systems.slice();
   if (harness) systems.sort((a, b) => famMean(cellRows(sl, a.alias, conds[0]), "surf") - famMean(cellRows(sl, b.alias, conds[0]), "surf"));
   const rowOf = (s) => {
     const si = sl.systems.indexOf(s);
-    let h = `<tr data-s="${si}"><td class="key"><i class="ui-swatch" style="--c:${esc(s.colour)}"></i><span class="ui-clip">${esc(s.label)}</span></td>`;
+    let h = harness
+      ? `<tr data-s="${si}"><td class="key"><i class="ui-swatch" style="--c:${esc(s.colour)}"></i><span class="ui-clip">${esc(s.model)}</span></td><td>${esc(s.hname)}</td><td>${esc(s.effort)}</td>`
+      : `<tr data-s="${si}"><td class="key"><i class="ui-swatch" style="--c:${esc(s.colour)}"></i><span class="ui-clip">${esc(s.label)}</span></td>`;
     for (const c of conds) {
       const rs = cellRows(sl, s.alias, c);
       if (!rs.length) { h += `<td class="num na">—</td>`; continue; }
@@ -161,18 +165,20 @@ async function table(root, key, harness, host) {
     return h + `</tr>`;
   };
   // grouping: by maker or by class (frontier, mid, small, ...); inside a group, best first by mean loss over the columns
-  const canGroup = !harness && systems.every((s) => s.company && s.tier && s.access);
+  const canGroup = harness || systems.every((s) => s.company && s.tier && s.access);
   const avg = (s) => { const v = conds.map((c) => famMean(cellRows(sl, s.alias, c), PIXEL.has(c) ? "px" : "surf")).filter((x) => x != null);
     return v.length ? v.reduce((a, b) => a + b, 0) / v.length : Infinity; };
   const body = (by) => {
     if (!canGroup || by === "none") return systems.map(rowOf).join("");
-    const key = by, order = GROUP_ORDER[key];
+    const key = by, order = GROUP_ORDER[key] || [];
     const names = [...new Set(systems.map((s) => s[key]))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
     return names.map((g) => { const ms = systems.filter((s) => s[key] === g).sort((a, b) => avg(a) - avg(b));
       return `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">${esc(GROUP_NAME[g] || g)}<span class="n">${ms.length}</span></th></tr>` + ms.map(rowOf).join(""); }).join("");
   };
-  const grouper = canGroup ? `<span class="ui-field"><span class="ui-label">group</span><span class="ui-seg sm" data-name="group"><button value="company" aria-pressed="true">maker</button><button value="tier">class</button><button value="access">open / closed</button></span></span>` : "";
-  const rows = body(canGroup ? "company" : "none");
+  const grouper = !canGroup ? "" : harness
+    ? `<span class="ui-field"><span class="ui-label">group</span><span class="ui-seg sm" data-name="group"><button value="model" aria-pressed="true">model</button><button value="hname">harness</button></span></span>`
+    : `<span class="ui-field"><span class="ui-label">group</span><span class="ui-seg sm" data-name="group"><button value="company" aria-pressed="true">maker</button><button value="tier">class</button><button value="access">open / closed</button></span></span>`;
+  const rows = body(!canGroup ? "none" : harness ? "model" : "company");
   const toggle = hasSurf ? `<span class="ui-field"><span class="ui-label">loss</span><span class="ui-seg sm" data-name="loss"><button value="px">pixel</button><button value="surf" aria-pressed="true">surface</button></span></span>` : "";
   root.innerHTML = host ? `<div class="ui-table"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div>` : `<figure class="ui-fig" data-ui-scope>
     ${toggle || grouper ? `<div class="ui-bar">${grouper}${toggle}</div>` : ""}
