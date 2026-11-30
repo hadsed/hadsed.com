@@ -459,56 +459,95 @@ async function gradingFig(root) {
 }
 
 // A goal seen by two cameras: the same physical points, matched across views, are what pose estimation solves from.
-// World in metres: x along the goal line, y into the pitch, z up. Regulation sizes (7.32 × 2.44 m goal, 5.5 m and 16.5 m boxes, spot at 11 m).
+// World in metres: x along the goal line, y into the pitch, z up. FIFA sizes: goal 7.32 × 2.44 m, goal area 18.32 × 5.5 m,
+// penalty area 40.32 × 16.5 m, penalty spot 11 m out, penalty arc r = 9.15 m about the spot. Grass is mown in 5.5 m bands.
 function goalFig(root) {
   const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const unit = (a) => { const n = Math.hypot(...a); return a.map((v) => v / n); };
-  const P = 3.66, T = 2.44;
-  const goal = [[[-P, 0, 0], [-P, 0, T]], [[-P, 0, T], [P, 0, T]], [[P, 0, T], [P, 0, 0]]];
-  const net = [[[-P, 0, T], [-P, -1, T]], [[P, 0, T], [P, -1, T]], [[-P, -1, T], [P, -1, T]], [[-P, -1, T], [-P, -2, 0]], [[P, -1, T], [P, -2, 0]],
-    [[-P, -2, 0], [P, -2, 0]], [[-P, 0, 0], [-P, -2, 0]], [[P, 0, 0], [P, -2, 0]]];
-  const rect = (w, d) => [[[-w, 0, 0], [-w, d, 0]], [[-w, d, 0], [w, d, 0]], [[w, d, 0], [w, 0, 0]]];
-  const pitch = [[[-34, 0, 0], [34, 0, 0]], ...rect(9.16, 5.5), ...rect(20.16, 16.5)];
-  const KP = [[-P, 0, 0], [-P, 0, T], [P, 0, T], [P, 0, 0], [9.16, 5.5, 0], [-9.16, 5.5, 0]];
-  const KC = ["precise", "near", "mid", "wrong", "off", "object"].map((t) => t === "glow" ? "var(--glow)" : `var(--tone-${t})`);
-  const CAMS = {A: {pos: [-8, 17, 5], look: [0, 2.2, 1.1]}, B: {pos: [10, 13, 1.8], look: [0, 2.2, 1.3]}};
-  const W = 320, H = 240;
+  const P = 3.66, T = 2.44, ND = 2.0, NT = 1.0;  // post half-gap, crossbar height, net depth at the ground and at the top
+  const g = (x, y) => [x, y, 0];
+  // chalk: polylines on the ground
+  const arcY = Math.sqrt(9.15 ** 2 - 5.5 ** 2), arcA = Math.atan2(5.5, arcY);
+  const arc = []; for (let k = 0; k <= 24; k++) { const a = -arcA + (2 * arcA * k) / 24; arc.push(g(9.15 * Math.sin(a), 11 + 9.15 * Math.cos(a))); }
+  const halfway = 52.5;  // a 105 m pitch: the halfway line and centre circle, mostly out of frame, give scale in the plan
+  const chalk = [[g(-34, 0), g(34, 0)], [g(-20.16, 0), g(-20.16, 16.5), g(20.16, 16.5), g(20.16, 0)], [g(-9.16, 0), g(-9.16, 5.5), g(9.16, 5.5), g(9.16, 0)], arc,
+    [g(-34, 0), g(-34, halfway)], [g(34, 0), g(34, halfway)]];
+  const spot = g(0, 11);
+  // goal frame and net
+  const frame = [[[-P, 0, 0], [-P, 0, T], [P, 0, T], [P, 0, 0]]];
+  const net = [];
+  for (let k = 0; k <= 12; k++) { const x = -P + (2 * P * k) / 12; net.push([[x, 0, T], [x, -NT, T], [x, -ND, 0]]); }
+  for (let k = 1; k <= 4; k++) { const t = k / 4; net.push([[-P, -NT - (ND - NT) * t, T * (1 - t)], [P, -NT - (ND - NT) * t, T * (1 - t)]]); }
+  for (const sx of [-P, P]) { for (let k = 0; k <= 4; k++) { const z = (T * k) / 4; net.push([[sx, 0, z], [sx, -NT - (ND - NT) * (1 - z / T), z]]); } }
+  net.push([[-P, -NT, T], [P, -NT, T]]);
+  // grass: one big plane, then the lighter mown bands across it
+  const grass = [g(-70, -12), g(70, -12), g(70, 80), g(-70, 80)];
+  const bands = []; for (let y = -11; y < 80; y += 11) bands.push([g(-70, y), g(70, y), g(70, y + 5.5), g(-70, y + 5.5)]);
+  // the matched points: post bases and tops, the penalty spot, the goal area's far corners
+  const KP = [[-P, 0, 0], [-P, 0, T], [P, 0, T], [P, 0, 0], spot, g(-9.16, 5.5), g(9.16, 5.5)];
+  const KC = ["precise", "near", "mid", "wrong", "off", "object", "none"].map((t) => `var(--tone-${t})`);
+  // A: high broadcast camera off the corner of the box. B: a phone at head height near the edge of the penalty area.
+  const CAMS = {A: {pos: [-17, 33, 11], look: [0, 7.5, 0.4], fov: 50}, B: {pos: [9, 26, 1.7], look: [-0.5, 4, 0.6], fov: 58}};
+  const W = 320, H = 200, f2 = (v) => v.toFixed(1);
   const view = (cam) => {
-    const f3 = unit(sub(cam.look, cam.pos)), r3 = unit(cross3(f3, [0, 0, 1])), u3 = cross3(r3, f3);
-    const toCam = (p) => { const d = sub(p, cam.pos); return [dot(d, r3), dot(d, u3), dot(d, f3)]; };
-    const fit = Math.max(...KP.map((p) => { const c = toCam(p); return Math.max(Math.abs(c[0] / c[2]) / (W / 2), Math.abs(c[1] / c[2]) / (H / 2)); }));
-    const f = 0.86 / fit, proj = (c) => [W / 2 + f * c[0] / c[2], H / 2 - f * c[1] / c[2]];
-    const seg = ([a, b]) => { // clip at a near plane so a line that passes behind the camera still draws its visible part
-      let A = toCam(a), B = toCam(b); const n = 0.3;
-      if (A[2] < n && B[2] < n) return "";
-      if (A[2] < n || B[2] < n) { const t = (n - A[2]) / (B[2] - A[2]), C = A.map((v, i) => v + t * (B[i] - v)); if (A[2] < n) A = C; else B = C; }
-      const p = proj(A), q = proj(B); return `M${p[0].toFixed(1)} ${p[1].toFixed(1)}L${q[0].toFixed(1)} ${q[1].toFixed(1)}`;
+    const fw = unit(sub(cam.look, cam.pos)), rt = unit(cross3(fw, [0, 0, 1])), up = cross3(rt, fw);
+    const F = (W / 2) / Math.tan((cam.fov * Math.PI) / 360), NEAR = 0.2;
+    const toCam = (p) => { const d = sub(p, cam.pos); return [dot(d, rt), dot(d, up), dot(d, fw)]; };
+    const pr = (c) => [W / 2 + (F * c[0]) / c[2], H / 2 - (F * c[1]) / c[2]];
+    const cut = (A, B) => { const t = (NEAR - A[2]) / (B[2] - A[2]); return A.map((v, i) => v + t * (B[i] - v)); };
+    const line = (pts) => { // a polyline as segments, each cut where it passes behind the camera
+      let d = "";
+      for (let k = 1; k < pts.length; k++) {
+        let A = toCam(pts[k - 1]), B = toCam(pts[k]);
+        if (A[2] < NEAR && B[2] < NEAR) continue;
+        if (A[2] < NEAR) A = cut(A, B); else if (B[2] < NEAR) B = cut(B, A);
+        const a = pr(A), b = pr(B); d += `M${f2(a[0])} ${f2(a[1])}L${f2(b[0])} ${f2(b[1])}`;
+      }
+      return d;
     };
-    const pts = KP.map((p, i) => { const q = proj(toCam(p)); return `<circle class="pt" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="7.5" style="fill:${KC[i]}"/><text class="pt-n" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}">${i + 1}</text>`; }).join("");
-    return `<svg class="ui-diagram" viewBox="0 0 ${W} ${H}" role="img" aria-label="the goal from one camera"><rect class="frame" x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="3"/>
-      <path class="faint" d="${pitch.map(seg).join("")}"/><path class="faint" stroke-dasharray="2 3" d="${net.map(seg).join("")}"/><path class="ln" style="stroke-width:3.5" d="${goal.map(seg).join("")}"/>${pts}</svg>`;
+    const poly = (pts) => { // Sutherland–Hodgman against the near plane, then project
+      const C = pts.map(toCam), out = [];
+      for (let k = 0; k < C.length; k++) { const A = C[k], B = C[(k + 1) % C.length], ia = A[2] >= NEAR, ib = B[2] >= NEAR;
+        if (ia) out.push(A); if (ia !== ib) out.push(cut(A, B)); }
+      return out.length < 3 ? "" : "M" + out.map((c) => pr(c).map(f2).join(" ")).join("L") + "Z";
+    };
+    const sp = pr(toCam(spot)), dist = Math.hypot(...sub(spot, cam.pos)), sr = Math.max(1.2, (F * 0.22) / dist);
+    const pts = KP.map((p, i) => { const q = pr(toCam(p)); return `<circle class="pt" cx="${f2(q[0])}" cy="${f2(q[1])}" r="7.5" style="fill:${KC[i]}"/><text class="pt-n" x="${f2(q[0])}" y="${f2(q[1])}">${i + 1}</text>`; }).join("");
+    return `<svg class="ui-diagram" viewBox="0 0 ${W} ${H}" role="img" aria-label="the goal and penalty area from one camera"><rect class="frame" x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="3"/>
+      <path class="grass" d="${poly(grass)}"/><path class="grass-band" d="${bands.map(poly).join("")}"/>
+      <path class="chalk" d="${chalk.map(line).join("")}"/><circle cx="${f2(sp[0])}" cy="${f2(sp[1])}" r="${f2(sr)}" style="fill:var(--chalk)"/>
+      <path class="net" d="${net.map(line).join("")}"/><path class="post" d="${frame.map(line).join("")}"/>${pts}
+      <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="3" fill="none" stroke="var(--ui-line-strong)"/></svg>`;
   };
-  // plan: looking down on the pitch, goal at the top
+  // plan: the penalty area from above, goal at the top, both cameras and what they see
+  const PW = 640, PH = 300;
   const plan = (() => {
-    const xs = [-11, 11, ...Object.values(CAMS).map((c) => c.pos[0])], ys = [-2.5, ...Object.values(CAMS).map((c) => c.pos[1])];
-    const pad = 22, sc = Math.min((W - 2 * pad - 60) / (Math.max(...xs) - Math.min(...xs)), (H - 2 * pad) / (Math.max(...ys) - Math.min(...ys)));
-    const ox = W / 2 - sc * (Math.max(...xs) + Math.min(...xs)) / 2, oy = pad - sc * Math.min(...ys), m = ([x, y]) => [ox + sc * x, oy + sc * y];
-    const seg2 = ([a, b]) => { const p = m(a), q = m(b); return `M${p[0].toFixed(1)} ${p[1].toFixed(1)}L${q[0].toFixed(1)} ${q[1].toFixed(1)}`; };
+    const xs = [-30, 30], ys = [-4, 35], pad = 8;
+    const sc = Math.min((PW - 2 * pad) / (xs[1] - xs[0]), (PH - 2 * pad) / (ys[1] - ys[0]));
+    // seen from above with the goal at the top, +x runs to the left (a right-handed world, not a mirror image)
+    const ox = PW / 2, oy = pad - sc * ys[0], m = ([x, y]) => [ox - sc * x, oy + sc * y];
+    const path = (pts, close) => "M" + pts.map((p) => m(p).map(f2).join(" ")).join("L") + (close ? "Z" : "");
     const cams = Object.entries(CAMS).map(([name, c]) => {
-      const p = m(c.pos), d = unit([c.look[0] - c.pos[0], c.look[1] - c.pos[1], 0]), a = Math.atan2(d[1], d[0]), w = 0.42, L = 30;
-      const tip = (s) => [p[0] + L * Math.cos(a + s * w), p[1] + L * Math.sin(a + s * w)];
-      const [l, r] = [tip(-1), tip(1)];
-      return `<path class="fill" style="fill:color-mix(in srgb, var(--glow) 18%, transparent)" d="M${p[0]} ${p[1]}L${l[0]} ${l[1]}L${r[0]} ${r[1]}Z"/><circle cx="${p[0]}" cy="${p[1]}" r="4" style="fill:var(--glow)"/>
-        <text class="lbl" x="${p[0] + (c.pos[0] < 0 ? -10 : 10)}" y="${p[1] + 4}" text-anchor="${c.pos[0] < 0 ? "end" : "start"}">camera ${name}</text>`;
+      const p = m(c.pos), q = m(c.look), a = Math.atan2(q[1] - p[1], q[0] - p[0]), w = (c.fov * Math.PI) / 360, L = 56;
+      const l = [p[0] + L * Math.cos(a - w), p[1] + L * Math.sin(a - w)], r = [p[0] + L * Math.cos(a + w), p[1] + L * Math.sin(a + w)];
+      const right = p[0] > PW / 2;
+      return `<path d="M${f2(p[0])} ${f2(p[1])}L${f2(l[0])} ${f2(l[1])}L${f2(r[0])} ${f2(r[1])}Z" style="fill:color-mix(in srgb, var(--glow) 28%, transparent);stroke:var(--glow);stroke-width:1"/>
+        <circle cx="${f2(p[0])}" cy="${f2(p[1])}" r="6" style="fill:var(--glow);stroke:#0e131b;stroke-width:1.5"/>
+        <text class="lbl" style="fill:var(--bright);font-size:15px" x="${f2(p[0] + (right ? 11 : -11))}" y="${f2(p[1] + 5)}" text-anchor="${right ? "start" : "end"}">camera ${name}</text>`;
     }).join("");
-    const pts = KP.map((p, i) => i === 1 || i === 2 ? "" : (() => { const q = m(p); return `<circle class="pt" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="5" style="fill:${KC[i]}"/>`; })()).join("");
-    return `<svg class="ui-diagram" viewBox="0 0 ${W} ${H}" role="img" aria-label="plan of the pitch with the two cameras"><rect class="frame" x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="3"/>
-      <path class="faint" d="${pitch.map(seg2).join("")}"/><path class="faint" stroke-dasharray="2 3" d="${seg2([[-P, 0], [-P, -2]])}${seg2([[-P, -2], [P, -2]])}${seg2([[P, -2], [P, 0]])}"/>
-      <path class="ln" style="stroke-width:3" d="${seg2([[-P, 0], [P, 0]])}"/>${pts}${cams}</svg>`;
+    const bandsP = []; for (let y = -11; y < 40; y += 11) bandsP.push(path([[-70, y], [70, y], [70, y + 5.5], [-70, y + 5.5]], true));
+    const pts = KP.map((p, i) => i === 1 || i === 2 ? "" : (() => { const q = m(p); return `<circle class="pt" cx="${f2(q[0])}" cy="${f2(q[1])}" r="${i === 0 || i === 3 ? 6 : 9}" style="fill:${KC[i]}"/>${i >= 4 ? `<text class="pt-n" style="font-size:12px" x="${f2(q[0])}" y="${f2(q[1])}">${i + 1}</text>` : ""}`; })()).join("");
+    const sp = m(spot);
+    return `<svg class="ui-diagram" viewBox="0 0 ${PW} ${PH}" role="img" aria-label="plan of the penalty area with the two cameras"><rect x="0" y="0" width="${PW}" height="${PH}" rx="3" class="grass"/>
+      <path class="grass-band" d="${bandsP.join("")}"/>
+      <path class="chalk" d="${chalk.map((c) => path(c)).join("")}"/><circle cx="${f2(sp[0])}" cy="${f2(sp[1])}" r="1.8" style="fill:var(--chalk)"/>
+      <path class="net" d="${path([[-P, 0], [-P, -ND], [P, -ND], [P, 0]])}"/><path class="post" d="${path([[-P, 0], [P, 0]])}"/>${pts}${cams}
+      <rect x="0.5" y="0.5" width="${PW - 1}" height="${PH - 1}" rx="3" fill="none" stroke="var(--ui-line-strong)"/></svg>`;
   })();
-  root.innerHTML = `<figure class="ui-fig boxed"><div class="ui-panels" style="--n:3;--n-phone:1">
-    <figure><p class="ui-eyebrow">plan</p>${plan}</figure><figure><p class="ui-eyebrow">camera A</p>${view(CAMS.A)}</figure><figure><p class="ui-eyebrow">camera B</p>${view(CAMS.B)}</figure></div></figure>`;
+  root.innerHTML = `<figure class="ui-fig boxed"><div class="ui-panels" style="--n:2;--n-phone:1">
+    <figure class="span"><p class="ui-eyebrow">plan · penalty area, to scale</p>${plan}</figure>
+    <figure><p class="ui-eyebrow">camera A · broadcast, high</p>${view(CAMS.A)}</figure><figure><p class="ui-eyebrow">camera B · phone, head height</p>${view(CAMS.B)}</figure></div></figure>`;
   return Promise.resolve();
 }
 

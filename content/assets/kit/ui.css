@@ -387,10 +387,11 @@ html:has(.ui-modal[open]) { overflow: hidden; }
 /* ---------- Panels: a row of square images, each with a small head and an optional caption ----------
    <div class="ui-panels" style="--n:3; --n-phone:2"><figure><p class="ui-eyebrow">head</p><svg …/>
    <figcaption class="cap"><b style="--tone:…">name</b>one line</figcaption></figure>…</div>
-   --n columns on wide screens, --n-phone (default 1) on phones; .span-phone takes a whole phone row.
+   --n columns on wide screens, --n-phone (default 1) on phones; .span takes a whole row, .span-phone a whole phone row.
    .cards puts each panel on its own sunk card (a set of examples). */
 .ui-panels { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 0.9rem; }
 .ui-panels > * { min-width: 0; margin: 0; }
+.ui-panels > .span { grid-column: 1 / -1; }
 .ui-panels svg, .ui-panels img { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 3px; background: #0f1520; }
 .ui-panels .cap { margin: 0.4rem 0 0; color: var(--muted); font-size: 0.78rem; line-height: 1.45; }
 .ui-panels .cap b { display: block; color: var(--tone, var(--text)); font-weight: 600; font-size: 0.86rem; }
@@ -414,6 +415,13 @@ html:has(.ui-modal[open]) { overflow: hidden; }
 .ui-diagram .lbl { fill: var(--muted); font: 11px var(--ui-mono); }
 .ui-diagram .pt { stroke: #0e131b; stroke-width: 1.5; }
 .ui-diagram .pt-n { fill: #0e131b; font: 600 9px var(--ui-mono); text-anchor: middle; dominant-baseline: central; }
+/* A sports pitch, for diagrams set on one: grass, the lighter mown bands, chalk lines, net and posts. */
+.ui-diagram { --grass: #2c6a3a; --grass-band: #347a43; --chalk: #f1f4f2; }
+.ui-diagram .grass { fill: var(--grass); }
+.ui-diagram .grass-band { fill: var(--grass-band); }
+.ui-diagram .chalk { fill: none; stroke: var(--chalk); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ui-diagram .net { fill: none; stroke: color-mix(in srgb, var(--chalk) 45%, transparent); stroke-width: 0.6; }
+.ui-diagram .post { fill: none; stroke: #fff; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- Figure: the frame for every chart, table or widget in an article ---------- */
 .ui-fig { margin: 1.75rem 0 2rem; }

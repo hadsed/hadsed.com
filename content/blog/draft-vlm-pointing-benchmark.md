@@ -20,7 +20,7 @@ But there are many applications where the intent is complex, the objects are har
 
 < show an image or diagram of a soccer goal in a video clip that needs reconstruction requiring camera pose estimation >
 ![[pointing-figures/widgets.js|goal]]
-> Claude: native diagram for the placeholder above: a regulation goal from two camera poses, seven physical points numbered and colour-matched across views, plus a plan of the pitch with both cameras. The broadcast screenshot (`Pasted image 20261123173359.png`, FIFA/FOX footage) is out of the draft; put it back with `![[Pasted image 20261123173359.png]]` if you want the real frame instead.
+> Claude: native diagram for the placeholder above, redrawn 2026-11-30 to FIFA proportions (goal 7.32 × 2.44 m, goal area 5.5 m, penalty area 16.5 m, spot at 11 m, arc r = 9.15 m): a to-scale plan of the penalty area with both cameras, and each camera's true perspective view (A high broadcast, B a phone at head height). Seven physical points are numbered and colour-matched across the views. The broadcast screenshot (`Pasted image 20261123173359.png`, FIFA/FOX footage) is out of the draft; put it back with `![[Pasted image 20261123173359.png]]` if you want the real frame instead.
 In this article I'll describe a benchmark for point tracking using simple mechanical parts in two different scenes and report costs and performance on open- and closed-source VLMs in a single-shot scenario as well as in a coding harness.
 > Claude: the post is now single-shot only (2026-11-30); this sentence still mentions a coding harness. The harness section, table and notes are out of the draft; the data and code stay in vision-agents.
 # Experimental setup
