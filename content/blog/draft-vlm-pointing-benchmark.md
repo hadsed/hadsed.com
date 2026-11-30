@@ -97,6 +97,7 @@ I've put a small explorer here to review individual samples easily. It's helpful
 ## Single-shot workbench scene
 
 ![[pointing-figures/widgets.js|results-workbench]]
+> Claude: ten models added 2026-11-30 (GPT-6.2 Astra and Sol, GPT-6.1 Terra, GPT-6 Luna, Opus 5.5, Fable 5.2, Gemini 4 Carbon, Argon, Neon, Hydrogen), sealed test half, one answer per cell (the older rows have 1 to 5). Thinking is at the lowest level each API allows: low for GPT-6.2 and Gemini 4, off for Terra and Luna, adaptive for the two Claude models (they refuse disabled). Gemini 4 Neon and Hydrogen still think about 1,450 and 970 tokens per answer at low; Argon and Carbon about 30 and 100. Billed cost per answer: Astra $0.011, Sol $0.003, Terra $0.0009, Luna $0.0001, Opus 5.5 $0.017, Fable 5.2 $0.049, Carbon $0.0055, Argon $0.0048, Neon $0.029, Hydrogen $0.011 (Carbon and Argon at the price through 2026-11-30). Source: vision-agents branch `claude/project-thread-7frmvs`, `study/systems_addendum_v3.json`, rows under `/data/runs-2026-11-30` on the Modal volume.
 
 ## Harness workbench scene
 

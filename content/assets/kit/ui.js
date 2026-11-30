@@ -9,6 +9,8 @@
 //                             checked rows show, then a "Show N more" row; value is "a,b,c". Click the check or the name
 //   [data-for=name][data-when=value]   a panel shown only while control <name> holds <value>
 //   th[data-sort]             click the title to sort the column (numbers if th.num, else text)
+//   tbody tr.ui-group         a group head row (one th across the table); the rows under it, up to the next
+//                             one, are its members, and a column sort orders the rows inside each group
 //   th[data-resize=name]      a column the reader can drag wider or narrower; its cells' .ui-clip text is cut with "…"
 //                             at data-w (default 7.5rem). The width holds for the figure, so a redrawn table keeps it
 //   th[data-info="A · B · C"] hovering the head shows its details above it, one line per " · " part; the column lights up
@@ -226,17 +228,21 @@
   function sortBy(th, dir) {
     const table = th.closest("table"), tbody = table.tBodies[0];
     const col = Array.from(th.parentNode.children).indexOf(th), numeric = th.classList.contains("num");
-    // a row travels with the drawer rows that follow it
-    const groups = [];
+    // a row travels with the drawer rows that follow it; a group head row (tr.ui-group) starts a section,
+    // and rows sort inside their own section, so each group keeps its place and its members
+    const sections = [{head: null, groups: []}];
     for (const tr of Array.from(tbody.rows)) {
       if (tr.classList.contains("ui-more")) continue; // the picker's "Show more" row stays last
-      if (tr.classList.contains("ui-drawer") && groups.length) groups[groups.length - 1].push(tr); else groups.push([tr]);
+      if (tr.classList.contains("ui-group")) { sections.push({head: tr, groups: []}); continue; }
+      const gs = sections[sections.length - 1].groups;
+      if (tr.classList.contains("ui-drawer") && gs.length) gs[gs.length - 1].push(tr); else gs.push([tr]);
     }
+    const groups = sections.flatMap((sec) => sec.groups);
     groups.forEach((g, k) => { if (g[0].dataset.order == null) g[0].dataset.order = k; });
     for (const h of $$("th", th.parentNode)) if (h !== th) h.removeAttribute("aria-sort");
     if (!dir) th.removeAttribute("aria-sort"); else th.setAttribute("aria-sort", dir);
     const key = (g) => cellValue(g[0].cells[col], numeric);
-    groups.sort((a, b) => {
+    for (const sec of sections) sec.groups.sort((a, b) => {
       if (!dir) return a[0].dataset.order - b[0].dataset.order;
       const x = key(a), y = key(b);
       if (numeric) { if (isNaN(x)) return 1; if (isNaN(y)) return -1; }
@@ -244,7 +250,7 @@
       return dir === "ascending" ? c : -c;
     });
     const before = new Map(groups.map((g) => [g[0], g[0].getBoundingClientRect().top]));
-    groups.forEach((g) => g.forEach((tr) => tbody.append(tr)));
+    for (const sec of sections) { if (sec.head) tbody.append(sec.head); sec.groups.forEach((g) => g.forEach((tr) => tbody.append(tr))); }
     const more = tbody.querySelector(":scope > tr.ui-more"); if (more) tbody.append(more);
     // rows glide to their new places
     if (!calm()) for (const g of groups) {

@@ -184,6 +184,14 @@
 .ui-table .best { color: var(--bright); }
 .ui-table .na { color: color-mix(in srgb, var(--muted) 60%, transparent); }
 .ui-table tbody tr:hover > td:not(.ui-drawer-cell) { background: color-mix(in srgb, var(--accent) 2.5%, transparent); }
+/* Group head row: <tr class="ui-group"><th colspan="N" scope="rowgroup">OpenAI <span class="n">4</span></th></tr>.
+   A sort keeps each group's rows under its head (ui.js). */
+.ui-table tr.ui-group > th {
+  padding: 1.1rem 0 0.35rem; font-weight: 400; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--muted); border-bottom-color: var(--ui-line-strong); white-space: nowrap;
+}
+.ui-table tbody tr.ui-group:first-child > th { padding-top: 0.55rem; }
+.ui-table tr.ui-group > th .n { margin-left: 0.5rem; font-family: var(--ui-mono); letter-spacing: 0; color: color-mix(in srgb, var(--muted) 70%, transparent); }
 /* Header tools (ui.js): <th data-sort data-info="Surface loss · N = 31 · …">. The title becomes a sort
    button; an (i) shows on hover and opens the column's details. */
 .ui-th { display: inline-flex; align-items: center; gap: 0.3rem; }

@@ -23,6 +23,9 @@ const CLS_NAME = {precise: "precise", near: "near", mid: "mid", wrong_region: "w
 const CLS_COL = {precise: "#2a9d8f", near: "#8bbf5a", mid: "#5b8fb9", wrong_region: "#d08a2e", background: "#d9534f",
                  wrong_part: "#c0397a", off_canvas: "#a33", undecodable: "#7d8590"};
 const CLS_ORDER = Object.keys(CLS_COL);
+const GROUP_ORDER = {company: ["OpenAI", "Anthropic", "Google", "Alibaba", "Ai2", "Reference"],
+                     tier: ["frontier", "mid", "small", "open weights", "reference"]};
+const GROUP_NAME = {frontier: "Frontier", mid: "Mid", small: "Small", "open weights": "Open weights", reference: "Reference"};
 // grading class -> the kit's badge tone (ui.css .ui-badge[data-tone])
 const TONE = {precise: "precise", near: "near", mid: "mid", wrong_region: "wrong", background: "off", wrong_part: "object", off_canvas: "off", undecodable: "none"};
 const badge = (c, n) => `<span class="ui-badge" data-tone="${TONE[c] || "none"}">${esc(CLS_NAME[c] || c)}${n != null ? ` <b>${n}</b>` : ""}</span>`;
@@ -137,7 +140,8 @@ async function table(root, key, harness) {
   const ncol = 1 + conds.length + (harness ? 3 : 0);
   let systems = sl.systems.slice();
   if (harness) systems.sort((a, b) => famMean(cellRows(sl, a.alias, conds[0]), "surf") - famMean(cellRows(sl, b.alias, conds[0]), "surf"));
-  const rows = systems.map((s, si) => {
+  const rowOf = (s) => {
+    const si = sl.systems.indexOf(s);
     let h = `<tr data-s="${si}"><td class="key"><i class="ui-swatch" style="--c:${esc(s.colour)}"></i><span class="ui-clip">${esc(s.label)}</span></td>`;
     for (const c of conds) {
       const rs = cellRows(sl, s.alias, c);
@@ -152,13 +156,33 @@ async function table(root, key, harness) {
       h += `<td class="num" data-v="${p}">${p} / ${rs.length}</td><td class="num" data-v="${cost.length ? cost.reduce((a, b) => a + b, 0) / cost.length : ""}">${cost.length ? "$" + fmt(cost.reduce((a, b) => a + b, 0) / cost.length, 2) : "—"}</td><td class="num" data-v="${wall.length ? median(wall) : ""}">${wall.length ? Math.round(median(wall)) + " s" : "—"}</td>`;
     }
     return h + `</tr>`;
-  }).join("");
+  };
+  // grouping: by maker or by class (frontier, mid, small, ...); inside a group, best first by mean loss over the columns
+  const canGroup = !harness && systems.every((s) => s.company && s.tier);
+  const avg = (s) => { const v = conds.map((c) => famMean(cellRows(sl, s.alias, c), PIXEL.has(c) ? "px" : "surf")).filter((x) => x != null);
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : Infinity; };
+  const body = (by) => {
+    if (!canGroup || by === "none") return systems.map(rowOf).join("");
+    const key = by === "company" ? "company" : "tier", order = GROUP_ORDER[key];
+    const names = [...new Set(systems.map((s) => s[key]))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+    return names.map((g) => { const ms = systems.filter((s) => s[key] === g).sort((a, b) => avg(a) - avg(b));
+      return `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">${esc(GROUP_NAME[g] || g)}<span class="n">${ms.length}</span></th></tr>` + ms.map(rowOf).join(""); }).join("");
+  };
+  const grouper = canGroup ? `<span class="ui-field"><span class="ui-label">group</span><span class="ui-seg sm" data-name="group"><button value="company" aria-pressed="true">maker</button><button value="tier">class</button><button value="none">none</button></span></span>` : "";
+  const rows = body(canGroup ? "company" : "none");
   const toggle = hasSurf ? `<span class="ui-field"><span class="ui-label">loss</span><span class="ui-seg sm" data-name="loss"><button value="px">pixel</button><button value="surf" aria-pressed="true">surface</button></span></span>` : "";
   root.innerHTML = `<figure class="ui-fig" data-ui-scope>
-    ${toggle ? `<div class="ui-bar">${toggle}</div>` : ""}
+    ${toggle || grouper ? `<div class="ui-bar">${grouper}${toggle}</div>` : ""}
     <div class="ui-table"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div>
     <figcaption>Mean loss over part families, <em>lower is better</em>; the bars under each number are the spread of single answers from 0 to 1. Click a cell for its answers.</figcaption></figure>`;
   const mode = () => root.querySelector('.ui-seg[data-name="loss"]')?.dataset.value || "surf";
+  // a new grouping redraws the body; ui.js then re-applies any column sort inside the groups
+  root.addEventListener("ui:change", (e) => {
+    if (e.detail.name !== "group") return;
+    const tb = root.querySelector("tbody"); tb.innerHTML = body(e.detail.value);
+    for (const [k, v] of Object.entries(lossShown())) for (const el of tb.querySelectorAll(`[data-for="loss"][data-when="${k}"]`)) el.hidden = !v;
+  });
+  const lossShown = () => { const m = mode(); return {px: m === "px", surf: m === "surf"}; };
   // A cell's drawer row is written on its first click, just before ui.js opens it (this listener runs first).
   root.addEventListener("click", (e) => {
     const td = e.target.closest("td[data-drawer]");
