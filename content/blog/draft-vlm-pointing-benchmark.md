@@ -18,14 +18,17 @@ Many studies like [CroPond](https://www.alphaxiv.org/abs/2512.04686) and [MolmoP
 But there are many applications where the intent is complex, the objects are hard to describe, and the precision required from pointing is very high. For instance, the ability to identify a particular part within a drone assembly can be critical to setting up a physics simulation correctly. Camera pose-tracking in a video similarly relies on identifying high-quality keypoints for good results.
 
 < show an image or diagram of a soccer goal in a video clip that needs reconstruction requiring camera pose estimation >
-![[Pasted image 20261123173359.png]]
+![[pointing-figures/widgets.js|goal]]
+> Claude: native diagram for the placeholder above: a regulation goal from two camera poses, seven physical points numbered and colour-matched across views, plus a plan of the pitch with both cameras. The broadcast screenshot (`Pasted image 20261123173359.png`, FIFA/FOX footage) is out of the draft; put it back with `![[Pasted image 20261123173359.png]]` if you want the real frame instead.
 In this article I'll describe a benchmark for point tracking using simple mechanical parts in two different scenes and report costs and performance on open- and closed-source VLMs in a single-shot scenario as well as in a coding harness.
 > Claude: the post is now single-shot only (2026-11-30); this sentence still mentions a coding harness. The harness section, table and notes are out of the draft; the data and code stay in vision-agents.
 # Experimental setup
 For benchmarking VLM pointing capability, I chose a set of parts from [BenchCAD](https://benchcad.com/) and setup a few tasks that rely on painting a surface point in one view of the object and asking the VLM to recover the surface point given a different view that is unmarked.
-![[CleanShot 2026-11-23 at 17.54.25@2x.png]]
+![[pointing-figures/widgets.js|task]]
+> Claude: native replacement for the explorer screenshot. One question per scenario (twisted bracket, workbench grease nipple), every target condition, the true point ringed in green. The one-line condition notes under the images are factual camera settings from the setup note below; edit or cut them in `figure-build/widgets.js` (TASK_NOTE).
 This can be a little too hard of a task. Many mechanical parts have symmetries or smooth surfaces that can be hard even for humans to track. It's also not clear from a visual standpoint if a part rotated somehow or the camera did. To suss out those confounders I also tested on a workbench scene where parts sit on a table and shadows, bench features, and other parts give helpful landmarks to suggest a simple perspective shift in a static scene.
-![[home-from-an-address/plan/pointing-grease-nipple-all.png|Pointing benchmark example]]
+![[pointing-figures/widgets.js|answers]]
+> Claude: native rebuild of the grease nipple figure with the current models (sealed test half, workbench small view change; this question is not on the dropped list). The toggle switches between the model classes of the results table; the zoom window is fixed so the picture holds still.
 
 > Claude: camera setup for each case, for you to write up. Source: `benchmarks/point_correspond/data/render.py`, `exact2d.py` and `workbench.py` on the vision-agents branch `claude/fable-handoff-simplify-6b38a3`.
 >
@@ -85,7 +88,8 @@ $$
 \end{cases}
 $$
 
-![[pointing-grading-classes.png]]
+![[pointing-figures/widgets.js|grading]]
+> Claude: the grading classes figure is now native, with one real test answer per class from the current data (picks in `figure-build/widgets.js`, GRADE_PICKS).
 
 # Results
 ## Qualitative understanding

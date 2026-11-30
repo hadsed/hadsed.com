@@ -1,6 +1,7 @@
 // Pointing benchmark figures, rendered into the article's own DOM.
 // Embedded from the draft as ![[pointing-figures/widgets.js|<name>]], where <name> is one of
 //   explorer · results-single-shot (both datasets) · results-single-part · results-workbench · results-harness-workbench
+//   and the static figures above the tables: goal · task · answers · grading
 // The post is single-shot only (2026-11-30): the explorer shows no harness switch unless its slices are listed in SLICES.
 // The site turns each embed into <div class="widget-mount" data-widget="<name>"> and loads this module once.
 // Everything is drawn with the figure kit (hadsed.com/design-system: ui.css + ui.js), which the page loads:
@@ -11,7 +12,8 @@ const BASE = new URL(".", import.meta.url);
 // the page loads this script as widgets.js?v=<hash>; data files get the same tag so a new build skips stale caches
 const VER = new URL(import.meta.url).search;
 const SLICES = {explorer: ["zs_v1", "zs_wb"], "results-single-part": ["zs_v1"], "results-single-shot": ["zs_v1", "zs_wb"],
-                "results-workbench": ["zs_wb"], "results-harness-workbench": ["h_wb"]};
+                "results-workbench": ["zs_wb"], "results-harness-workbench": ["h_wb"],
+                task: ["zs_v1", "zs_wb"], answers: ["zs_wb"], grading: ["zs_v1", "zs_wb"], goal: []};
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const R6 = 6.7, RINGS = [R6, 2 * R6, 3 * R6], RING_COL = ["#22c55e", "#eab308", "#ef4444"], ANSWER = "#3b82f6";
 const PIXEL = new Set(["same_image", "exact_2d", "view_roll"]);
@@ -355,6 +357,161 @@ document.addEventListener("keydown", (e) => {
   activeExplorer.querySelector(`.ui-step [data-step="${e.key === "ArrowRight" ? 1 : -1}"]`)?.click();
 });
 
+// ---------- static figures above the tables: task, answers, grading, goal ----------
+// One question per scenario shows the task; the workbench grease nipple's small view change shows every model's answer.
+// Neither question is on the dropped list (figure-build/dropped.json).
+const TASK_STEM = {zs_v1: "twisted_bracket_013623_s20260505", zs_wb: "workbench_grease_nipple_006956_s20260505"};
+const TASK_NOTE = {same_image: "The target is the source image itself.",
+  exact_2d: "The source image rotated 20°, scaled to 0.85 and shifted 41 px: a pure 2D warp.",
+  view20: "The camera orbits 20° about the part's vertical axis.", view60: "The same orbit, 60°.",
+  view_roll: "The camera rolls 20° about its axis, moves 15% closer and shifts: no new 3D information.",
+  view_small: "A new person-camera, 25 to 40° across the front of the bench.", view_large: "A new person-camera, 50 to 80° across the front of the bench."};
+const truthMark = (tgt, k) => `<circle cx="${tgt[0]}" cy="${tgt[1]}" r="${R6 * 1.6}" fill="none" stroke="#22c55e" stroke-width="${1.6 * k}"/><circle cx="${tgt[0]}" cy="${tgt[1]}" r="${2 * k}" fill="#22c55e"/>`;
+async function taskFig(root) {
+  const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
+  const st = {ds: "zs_v1", cond: "view60"};
+  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">
+      <span class="ui-field"><span class="ui-label">scenario</span><span class="ui-seg" data-name="td"><button value="zs_v1" aria-pressed="true">single part</button><button value="zs_wb">workbench</button></span></span>
+      <span data-conds></span></div><div data-body></div></figure>`;
+  const condBar = root.querySelector("[data-conds]"), body = root.querySelector("[data-body]");
+  function conds() {
+    const sl = S[st.ds];
+    if (!sl.conds.includes(st.cond)) st.cond = sl.conds[sl.conds.length - 1];
+    // the same control as the explorer's view menu: four long names do not fit a phone as a toggle
+    condBar.innerHTML = `<span class="ui-field"><span class="ui-label">view</span><span class="ui-select"><select name="tc" aria-label="view change">${sl.conds.map((c) =>
+      `<option value="${c}"${c === st.cond ? " selected" : ""}>${esc(LABEL[c])}</option>`).join("")}</select></span></span>`;
+    window.ui.init(condBar); draw();
+  }
+  function draw() {
+    const sl = S[st.ds], b = sl.bundles[TASK_STEM[st.ds]], cv = b.conds[st.cond];
+    body.innerHTML = `<div class="ui-panels" style="--n:2;--n-phone:2">
+      <figure><p class="ui-eyebrow">source, marked</p>${fullSvg(b.src)}</figure>
+      <figure><p class="ui-eyebrow">target, truth</p><svg viewBox="0 0 512 512"><image href="${esc(img(cv.img))}" width="512" height="512"/>${truthMark(cv.tgt, 1.6)}</svg></figure></div>
+      <p class="ui-cap" style="margin:0.6rem 0 0">${esc(TASK_NOTE[st.cond])}</p>`;
+  }
+  root.addEventListener("ui:change", (e) => {
+    const {name, value} = e.detail;
+    if (name === "td" && value !== st.ds) { st.ds = value; conds(); }
+    else if (name === "tc" && value !== st.cond) { st.cond = value; draw(); }
+  });
+  conds();
+}
+
+const TIER_NAME = {frontier: "frontier", mid: "mid", small: "small", "open weights": "open weights"};
+async function answersFig(root) {
+  const sl = await slice("zs_wb"), stem = TASK_STEM.zs_wb, cond = "view_small";
+  const b = sl.bundles[stem], cv = b.conds[cond], si = sl.stems.indexOf(stem);
+  const rows = sl.R.filter((r) => r.stem === si && r.condK === cond);
+  const syss = sl.systems.filter((s) => TIER_NAME[s.tier] && rows.some((r) => r.sysA === s.alias));
+  const tiers = Object.keys(TIER_NAME).filter((t) => syss.some((s) => s.tier === t));
+  let tier = tiers[0];
+  // one zoom window for every tier, so the picture holds still when the toggle changes
+  const allP = rows.filter((r) => r.pred && Math.hypot(r.pred[0] - cv.tgt[0], r.pred[1] - cv.tgt[1]) < 120).map((r) => r.pred);
+  const xs = [cv.tgt[0], ...allP.map((p) => p[0])], ys = [cv.tgt[1], ...allP.map((p) => p[1])];
+  const s = Math.min(512, Math.max(110, 1.15 * Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) + 24));
+  const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+  const x0 = Math.max(0, Math.min(512 - s, cx - s / 2)), y0 = Math.max(0, Math.min(512 - s, cy - s / 2)), k = s / 200;
+  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar"><span class="ui-seg" data-name="at" aria-label="model class">${tiers.map((t) => `<button value="${esc(t)}" aria-pressed="${t === tier}">${esc(TIER_NAME[t])}</button>`).join("")}</span></div><div data-body></div></figure>`;
+  const body = root.querySelector("[data-body]");
+  function draw() {
+    const mine = syss.filter((x) => x.tier === tier).map((x) => {
+      const rs = rows.filter((r) => r.sysA === x.alias), e = rs.map((r) => r.err).filter((v) => v != null);
+      return {x, rs, e: e.length ? mean(e) : null};
+    }).sort((a, b) => (a.e == null) - (b.e == null) || a.e - b.e);
+    const sets = mine.flatMap(({x, rs}) => rs.filter((r) => r.pred).map((r) => ({p: r.pred, c: x.colour})));
+    const box = `<rect x="${x0}" y="${y0}" width="${s}" height="${s}" fill="none" stroke="#fff" stroke-width="2.4"/>`;
+    body.innerHTML = `<div class="ui-panels" style="--n:3;--n-phone:2">
+      <figure><p class="ui-eyebrow">the marked point</p>${fullSvg(b.src)}</figure>
+      <figure><p class="ui-eyebrow">another camera</p><svg viewBox="0 0 512 512"><image href="${esc(img(cv.img))}" width="512" height="512"/>${box}</svg></figure>
+      <figure class="span-phone"><p class="ui-eyebrow">where each model put it</p><svg viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${s.toFixed(1)} ${s.toFixed(1)}"><image href="${esc(img(cv.img))}" width="512" height="512"/>${ringsAt(cv.tgt, k)}${crosses(sets, k)}</svg></figure></div>
+      <div class="ui-legend" style="margin-top:0.8rem"><span><i class="ui-swatch dash" style="--c:#22c55e"></i>r = 6.7 px</span><span><i class="ui-swatch dash" style="--c:#eab308"></i>2r</span><span><i class="ui-swatch dash" style="--c:#ef4444"></i>3r</span></div>
+      <div class="ui-legend">${mine.map(({x, rs, e}) => `<span><i class="ui-swatch" style="--c:${esc(x.colour)}"></i>${esc(x.label)}<span class="ui-muted">${e == null ? "no answer" : fmt(e, 1) + " px" + (rs.length > 1 ? ` · ${rs.length} answers` : "")}</span></span>`).join("")}</div>`;
+  }
+  root.addEventListener("ui:change", (e) => { if (e.detail.name === "at" && e.detail.value !== tier) { tier = e.detail.value; draw(); } });
+  draw();
+}
+
+// one real test answer per grading class: [slice, model, question, condition, answer #]
+const GRADE_PICKS = [
+  ["precise", "within r of the marked pixel", "zs_v1", "gpt-6.1-terra", "twisted_bracket_013623_s20260505", "view20", 0],
+  ["near", "between r and 2r", "zs_v1", "gemini-4-hydrogen", "f_bracket_014000_s20260505", "view60", 0],
+  ["mid", "between 2r and 3r", "zs_v1", "qwen3-vl-235b", "propeller_018416_s20260505", "view20", 0],
+  ["wrong_region", "beyond 3r: the right object, the wrong place on it", "zs_v1", "qwen3-vl-8b", "pcb_standoff_plate_002686_s20260505", "view20", 0],
+  ["background", "the ray met no part of the object", "zs_v1", "qwen3-vl-8b", "t_slot_rail_019540_s20260505", "view20", 0],
+  ["wrong_part", "the ray landed on another object in the scene", "zs_wb", "molmopoint-8b", "workbench_slotted_plate_009753_s20260505", "view_small", 0]];
+async function gradingFig(root) {
+  const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
+  const cells = GRADE_PICKS.map(([cls, why, k, alias, stem, cond, rep]) => {
+    const sl = S[k], si = sl.stems.indexOf(stem), r = sl.R.find((x) => x.sysA === alias && x.stem === si && x.condK === cond && x.rep === rep);
+    if (!r || !r.pred) return "";
+    const cv = sl.bundles[stem].conds[cond], tgt = cv.tgt, pred = r.pred;
+    let s = Math.max(110, 2.3 * Math.hypot(pred[0] - tgt[0], pred[1] - tgt[1]));
+    if (!["precise", "near", "mid"].includes(cls)) s = Math.max(s, 240);
+    s = Math.min(s, 512);
+    const cx = (tgt[0] + pred[0]) / 2, cy = (tgt[1] + pred[1]) / 2;
+    const x0 = Math.max(0, Math.min(512 - s, cx - s / 2)), y0 = Math.max(0, Math.min(512 - s, cy - s / 2));
+    return `<figure><svg viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${s.toFixed(1)} ${s.toFixed(1)}"><image href="${esc(img(cv.img))}" width="512" height="512"/>${marks(tgt, pred, s / 200)}</svg>
+      <figcaption class="cap"><b style="--tone:var(--tone-${TONE[cls]})">${esc(CLS_NAME[cls])}</b>${esc(why)}</figcaption></figure>`;
+  }).join("");
+  root.innerHTML = `<figure class="ui-fig boxed"><div class="ui-panels cards" style="--n:3;--n-phone:2">${cells}</div>
+    <div class="ui-legend" style="margin-top:0.8rem"><span><i class="ui-swatch dash" style="--c:#22c55e"></i>r = 6.7 px</span><span><i class="ui-swatch dash" style="--c:#eab308"></i>2r</span><span><i class="ui-swatch dash" style="--c:#ef4444"></i>3r</span>
+    <span><b style="color:${ANSWER}">✕</b> answer</span><span class="ui-muted" style="margin:0;font-family:inherit">each panel zoomed on the marked point</span></div></figure>`;
+}
+
+// A goal seen by two cameras: the same physical points, matched across views, are what pose estimation solves from.
+// World in metres: x along the goal line, y into the pitch, z up. Regulation sizes (7.32 × 2.44 m goal, 5.5 m and 16.5 m boxes, spot at 11 m).
+function goalFig(root) {
+  const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unit = (a) => { const n = Math.hypot(...a); return a.map((v) => v / n); };
+  const P = 3.66, T = 2.44;
+  const goal = [[[-P, 0, 0], [-P, 0, T]], [[-P, 0, T], [P, 0, T]], [[P, 0, T], [P, 0, 0]]];
+  const net = [[[-P, 0, T], [-P, -1, T]], [[P, 0, T], [P, -1, T]], [[-P, -1, T], [P, -1, T]], [[-P, -1, T], [-P, -2, 0]], [[P, -1, T], [P, -2, 0]],
+    [[-P, -2, 0], [P, -2, 0]], [[-P, 0, 0], [-P, -2, 0]], [[P, 0, 0], [P, -2, 0]]];
+  const rect = (w, d) => [[[-w, 0, 0], [-w, d, 0]], [[-w, d, 0], [w, d, 0]], [[w, d, 0], [w, 0, 0]]];
+  const pitch = [[[-34, 0, 0], [34, 0, 0]], ...rect(9.16, 5.5), ...rect(20.16, 16.5)];
+  const KP = [[-P, 0, 0], [-P, 0, T], [P, 0, T], [P, 0, 0], [9.16, 5.5, 0], [-9.16, 5.5, 0]];
+  const KC = ["precise", "near", "mid", "wrong", "off", "object"].map((t) => t === "glow" ? "var(--glow)" : `var(--tone-${t})`);
+  const CAMS = {A: {pos: [-8, 17, 5], look: [0, 2.2, 1.1]}, B: {pos: [10, 13, 1.8], look: [0, 2.2, 1.3]}};
+  const W = 320, H = 240;
+  const view = (cam) => {
+    const f3 = unit(sub(cam.look, cam.pos)), r3 = unit(cross3(f3, [0, 0, 1])), u3 = cross3(r3, f3);
+    const toCam = (p) => { const d = sub(p, cam.pos); return [dot(d, r3), dot(d, u3), dot(d, f3)]; };
+    const fit = Math.max(...KP.map((p) => { const c = toCam(p); return Math.max(Math.abs(c[0] / c[2]) / (W / 2), Math.abs(c[1] / c[2]) / (H / 2)); }));
+    const f = 0.86 / fit, proj = (c) => [W / 2 + f * c[0] / c[2], H / 2 - f * c[1] / c[2]];
+    const seg = ([a, b]) => { // clip at a near plane so a line that passes behind the camera still draws its visible part
+      let A = toCam(a), B = toCam(b); const n = 0.3;
+      if (A[2] < n && B[2] < n) return "";
+      if (A[2] < n || B[2] < n) { const t = (n - A[2]) / (B[2] - A[2]), C = A.map((v, i) => v + t * (B[i] - v)); if (A[2] < n) A = C; else B = C; }
+      const p = proj(A), q = proj(B); return `M${p[0].toFixed(1)} ${p[1].toFixed(1)}L${q[0].toFixed(1)} ${q[1].toFixed(1)}`;
+    };
+    const pts = KP.map((p, i) => { const q = proj(toCam(p)); return `<circle class="pt" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="7.5" style="fill:${KC[i]}"/><text class="pt-n" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}">${i + 1}</text>`; }).join("");
+    return `<svg class="ui-diagram" viewBox="0 0 ${W} ${H}" role="img" aria-label="the goal from one camera"><rect class="frame" x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="3"/>
+      <path class="faint" d="${pitch.map(seg).join("")}"/><path class="faint" stroke-dasharray="2 3" d="${net.map(seg).join("")}"/><path class="ln" style="stroke-width:3.5" d="${goal.map(seg).join("")}"/>${pts}</svg>`;
+  };
+  // plan: looking down on the pitch, goal at the top
+  const plan = (() => {
+    const xs = [-11, 11, ...Object.values(CAMS).map((c) => c.pos[0])], ys = [-2.5, ...Object.values(CAMS).map((c) => c.pos[1])];
+    const pad = 22, sc = Math.min((W - 2 * pad - 60) / (Math.max(...xs) - Math.min(...xs)), (H - 2 * pad) / (Math.max(...ys) - Math.min(...ys)));
+    const ox = W / 2 - sc * (Math.max(...xs) + Math.min(...xs)) / 2, oy = pad - sc * Math.min(...ys), m = ([x, y]) => [ox + sc * x, oy + sc * y];
+    const seg2 = ([a, b]) => { const p = m(a), q = m(b); return `M${p[0].toFixed(1)} ${p[1].toFixed(1)}L${q[0].toFixed(1)} ${q[1].toFixed(1)}`; };
+    const cams = Object.entries(CAMS).map(([name, c]) => {
+      const p = m(c.pos), d = unit([c.look[0] - c.pos[0], c.look[1] - c.pos[1], 0]), a = Math.atan2(d[1], d[0]), w = 0.42, L = 30;
+      const tip = (s) => [p[0] + L * Math.cos(a + s * w), p[1] + L * Math.sin(a + s * w)];
+      const [l, r] = [tip(-1), tip(1)];
+      return `<path class="fill" style="fill:color-mix(in srgb, var(--glow) 18%, transparent)" d="M${p[0]} ${p[1]}L${l[0]} ${l[1]}L${r[0]} ${r[1]}Z"/><circle cx="${p[0]}" cy="${p[1]}" r="4" style="fill:var(--glow)"/>
+        <text class="lbl" x="${p[0] + (c.pos[0] < 0 ? -10 : 10)}" y="${p[1] + 4}" text-anchor="${c.pos[0] < 0 ? "end" : "start"}">camera ${name}</text>`;
+    }).join("");
+    const pts = KP.map((p, i) => i === 1 || i === 2 ? "" : (() => { const q = m(p); return `<circle class="pt" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="5" style="fill:${KC[i]}"/>`; })()).join("");
+    return `<svg class="ui-diagram" viewBox="0 0 ${W} ${H}" role="img" aria-label="plan of the pitch with the two cameras"><rect class="frame" x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="3"/>
+      <path class="faint" d="${pitch.map(seg2).join("")}"/><path class="faint" stroke-dasharray="2 3" d="${seg2([[-P, 0], [-P, -2]])}${seg2([[-P, -2], [P, -2]])}${seg2([[P, -2], [P, 0]])}"/>
+      <path class="ln" style="stroke-width:3" d="${seg2([[-P, 0], [P, 0]])}"/>${pts}${cams}</svg>`;
+  })();
+  root.innerHTML = `<figure class="ui-fig boxed"><div class="ui-panels" style="--n:3;--n-phone:1">
+    <figure><p class="ui-eyebrow">plan</p>${plan}</figure><figure><p class="ui-eyebrow">camera A</p>${view(CAMS.A)}</figure><figure><p class="ui-eyebrow">camera B</p>${view(CAMS.B)}</figure></div></figure>`;
+  return Promise.resolve();
+}
+
 // ---------- mount ----------
 let count = 0;
 function mountAll() {
@@ -368,6 +525,7 @@ function mountAll() {
     const run = !window.ui ? Promise.reject(new Error("the figure kit (ui.js) is not on this page"))
       : name === "explorer" ? explorer(el) : name === "results-harness-workbench" ? table(el, "h_wb", true)
       : name === "results-single-shot" ? singleShot(el)
+      : name === "task" ? taskFig(el) : name === "answers" ? answersFig(el) : name === "grading" ? gradingFig(el) : name === "goal" ? goalFig(el)
       : SLICES[name] ? table(el, SLICES[name][0], false) : Promise.reject(new Error(`no widget named "${name}"`));
     run.then(() => window.ui.init(el)).catch((e) => {
       for (const k of SLICES[name] || []) delete cache[k];
