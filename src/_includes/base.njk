@@ -14,10 +14,12 @@
   <link rel="canonical" href="https://hadsed.com{{ page.url }}">
   {%- endif %}
   {#- A top-level visit hands over to /lab/home/, which shows this page over the live sky with Fly.
-      Inside that frame (or for crawlers, link previews and browsers without WebGL) the page stays as is. #}
+      Inside that frame (or for crawlers, link previews and browsers without WebGL) the page stays as is.
+      The crawler list matches functions/_middleware.js (BOTS): Search Console's live test sends
+      "Google-InspectionTool" with no "bot" in it, and must not be sent to the noindex /lab/home/. #}
   <script>(function () {
     try {
-      if (window.top !== window || /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|lighthouse/i.test(navigator.userAgent)) return;
+      if (window.top !== window || /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|lighthouse|google|inspection|chatgpt|perplexity|claude|anthropic/i.test(navigator.userAgent)) return;
       var c = document.createElement('canvas');
       if (!(c.getContext('webgl2') || c.getContext('webgl'))) return;
       location.replace('/lab/home/?p=' + encodeURIComponent(location.pathname + location.search) + location.hash);
