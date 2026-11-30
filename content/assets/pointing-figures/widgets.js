@@ -169,7 +169,7 @@ async function table(root, key, harness) {
     return names.map((g) => { const ms = systems.filter((s) => s[key] === g).sort((a, b) => avg(a) - avg(b));
       return `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">${esc(GROUP_NAME[g] || g)}<span class="n">${ms.length}</span></th></tr>` + ms.map(rowOf).join(""); }).join("");
   };
-  const grouper = canGroup ? `<span class="ui-field"><span class="ui-label">group</span><span class="ui-seg sm" data-name="group"><button value="company" aria-pressed="true">maker</button><button value="tier">class</button><button value="access">open / closed</button><button value="none">none</button></span></span>` : "";
+  const grouper = canGroup ? `<span class="ui-field"><span class="ui-label">group</span><span class="ui-seg sm" data-name="group"><button value="company" aria-pressed="true">maker</button><button value="tier">class</button><button value="access">open / closed</button></span></span>` : "";
   const rows = body(canGroup ? "company" : "none");
   const toggle = hasSurf ? `<span class="ui-field"><span class="ui-label">loss</span><span class="ui-seg sm" data-name="loss"><button value="px">pixel</button><button value="surf" aria-pressed="true">surface</button></span></span>` : "";
   root.innerHTML = `<figure class="ui-fig" data-ui-scope>
