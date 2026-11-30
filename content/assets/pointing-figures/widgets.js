@@ -1,6 +1,7 @@
 // Pointing benchmark figures, rendered into the article's own DOM.
 // Embedded from the draft as ![[pointing-figures/widgets.js|<name>]], where <name> is one of
 //   explorer · results-single-shot (both datasets) · results-single-part · results-workbench · results-harness-workbench
+// The post is single-shot only (2026-11-30): the explorer shows no harness switch unless its slices are listed in SLICES.
 // The site turns each embed into <div class="widget-mount" data-widget="<name>"> and loads this module once.
 // Everything is drawn with the figure kit (hadsed.com/design-system: ui.css + ui.js), which the page loads:
 // .ui-fig frame, .ui-bar / .ui-seg / .ui-select / .ui-step controls, .ui-table with sort and column details,
@@ -9,7 +10,7 @@
 const BASE = new URL(".", import.meta.url);
 // the page loads this script as widgets.js?v=<hash>; data files get the same tag so a new build skips stale caches
 const VER = new URL(import.meta.url).search;
-const SLICES = {explorer: ["zs_v1", "zs_wb", "h_v1", "h_wb"], "results-single-part": ["zs_v1"], "results-single-shot": ["zs_v1", "zs_wb"],
+const SLICES = {explorer: ["zs_v1", "zs_wb"], "results-single-part": ["zs_v1"], "results-single-shot": ["zs_v1", "zs_wb"],
                 "results-workbench": ["zs_wb"], "results-harness-workbench": ["h_wb"]};
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const R6 = 6.7, RINGS = [R6, 2 * R6, 3 * R6], RING_COL = ["#22c55e", "#eab308", "#ef4444"], ANSWER = "#3b82f6";
@@ -261,7 +262,7 @@ async function explorer(root) {
   const ex = {mode: "zs", ds: "v1", cond: null, qi: 0, qs: [], sel: new Set()};
   const cur = () => S[(ex.mode === "zs" ? "zs_" : "h_") + (ex.ds === "v1" ? "v1" : "wb")];
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope>
-    <div class="ui-bar"><span class="ui-seg" data-name="xm"><button value="zs" aria-pressed="true">single-shot</button><button value="h">harness</button></span>
+    <div class="ui-bar">${S.h_v1 ? `<span class="ui-seg" data-name="xm"><button value="zs" aria-pressed="true">single-shot</button><button value="h">harness</button></span>` : ""}
       <span class="ui-seg" data-name="xd"><button value="v1" aria-pressed="true">single part</button><button value="wb">workbench</button></span></div>
     <div data-pick></div><div data-body></div></figure>`;
   const pick = root.querySelector("[data-pick]"), body = root.querySelector("[data-body]");
