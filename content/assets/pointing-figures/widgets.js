@@ -220,7 +220,7 @@ async function singleShot(root) {
   await Promise.all([slice("zs_v1"), slice("zs_wb")]);
   const n = root.dataset.n;
   root.innerHTML = `<figure class="ui-fig" data-ui-scope>
-    <div class="ui-bar"><span class="ui-seg" data-name="ds"><button value="v1" aria-pressed="true">single part</button><button value="wb">workbench</button></span></div>
+    <div class="ui-bar"><span class="ui-field"><span class="ui-label">scenario</span><span class="ui-seg" data-name="ds"><button value="v1" aria-pressed="true">single part</button><button value="wb">workbench</button></span></span></div>
     <div class="ui-bar"><span class="ui-field"><span class="ui-label">group</span><span class="ui-seg sm" data-name="group"><button value="company" aria-pressed="true">maker</button><button value="tier">class</button><button value="access">open / closed</button></span></span>
       <span class="ui-field"><span class="ui-label">loss</span><span class="ui-seg sm" data-name="loss"><button value="px">pixel</button><button value="surf" aria-pressed="true">surface</button></span></span></div>
     <div data-for="ds" data-when="v1" data-n="${n}a"></div><div data-for="ds" data-when="wb" data-n="${n}b" hidden></div>
@@ -263,7 +263,7 @@ async function explorer(root) {
   const cur = () => S[(ex.mode === "zs" ? "zs_" : "h_") + (ex.ds === "v1" ? "v1" : "wb")];
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope>
     <div class="ui-bar">${S.h_v1 ? `<span class="ui-seg" data-name="xm"><button value="zs" aria-pressed="true">single-shot</button><button value="h">harness</button></span>` : ""}
-      <span class="ui-seg" data-name="xd"><button value="v1" aria-pressed="true">single part</button><button value="wb">workbench</button></span></div>
+      <span class="ui-field"><span class="ui-label">scenario</span><span class="ui-seg" data-name="xd"><button value="v1" aria-pressed="true">single part</button><button value="wb">workbench</button></span></span></div>
     <div data-pick></div><div data-body></div></figure>`;
   const pick = root.querySelector("[data-pick]"), body = root.querySelector("[data-body]");
   const sysOf = (sl, a) => sl.systems.find((s) => s.alias === a);
