@@ -1,7 +1,8 @@
 // Pointing benchmark figures, rendered into the article's own DOM.
 // Embedded from the draft as ![[pointing-figures/widgets.js|<name>]], where <name> is one of
 //   explorer · results-single-shot (both datasets) · results-single-part · results-workbench · results-harness-workbench
-//   and the static figures above the tables: goal · task · answers · grading
+//   and the static figures above the tables: goal · drone · task · answers · grading
+//   and the discussion figures: progress · misses · open-weights
 // The post is single-shot only (2026-11-30): the explorer shows no harness switch unless its slices are listed in SLICES.
 // The site turns each embed into <div class="widget-mount" data-widget="<name>"> and loads this module once.
 // Everything is drawn with the figure kit (hadsed.com/design-system: ui.css + ui.js), which the page loads:
@@ -13,7 +14,8 @@ const BASE = new URL(".", import.meta.url);
 const VER = new URL(import.meta.url).search;
 const SLICES = {explorer: ["zs_v1", "zs_wb"], "results-single-part": ["zs_v1"], "results-single-shot": ["zs_v1", "zs_wb"],
                 "results-workbench": ["zs_wb"], "results-harness-workbench": ["h_wb"],
-                task: ["zs_v1", "zs_wb"], answers: ["zs_wb"], grading: ["zs_v1", "zs_wb"], goal: []};
+                task: ["zs_v1", "zs_wb"], answers: ["zs_wb"], grading: ["zs_v1", "zs_wb"], goal: [], drone: [],
+                progress: ["zs_v1", "zs_wb"], misses: ["zs_v1", "zs_wb"], "open-weights": ["zs_v1", "zs_wb"]};
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const R6 = 6.7, RINGS = [R6, 2 * R6, 3 * R6], RING_COL = ["#22c55e", "#eab308", "#ef4444"], ANSWER = "#3b82f6";
 const PIXEL = new Set(["same_image", "exact_2d", "view_roll"]);
@@ -372,14 +374,14 @@ async function taskFig(root) {
   const st = {ds: "zs_v1", cond: "view60"};
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">
       <span class="ui-field"><span class="ui-label">scenario</span><span class="ui-seg" data-name="td"><button value="zs_v1" aria-pressed="true">single part</button><button value="zs_wb">workbench</button></span></span>
-      <span data-conds></span></div><div data-body></div></figure>`;
+    </div><div class="ui-bar" data-conds></div><div data-body></div></figure>`;
   const condBar = root.querySelector("[data-conds]"), body = root.querySelector("[data-body]");
   function conds() {
     const sl = S[st.ds];
     if (!sl.conds.includes(st.cond)) st.cond = sl.conds[sl.conds.length - 1];
-    // the same control as the explorer's view menu: four long names do not fit a phone as a toggle
-    condBar.innerHTML = `<span class="ui-field"><span class="ui-label">view</span><span class="ui-select"><select name="tc" aria-label="view change">${sl.conds.map((c) =>
-      `<option value="${c}"${c === st.cond ? " selected" : ""}>${esc(LABEL[c])}</option>`).join("")}</select></span></span>`;
+    // its own line under the scenario: four options, wrapping inside their buttons on a phone (kit .ui-seg.fit)
+    condBar.innerHTML = `<span class="ui-field"><span class="ui-label">view</span><span class="ui-seg fit" data-name="tc">${sl.conds.map((c) =>
+      `<button value="${c}" aria-pressed="${c === st.cond}">${esc(SHORT[c])}</button>`).join("")}</span></span>`;
     window.ui.init(condBar); draw();
   }
   function draw() {
@@ -551,6 +553,184 @@ function goalFig(root) {
   return Promise.resolve();
 }
 
+// ---------- drone: the motivating assembly ----------
+// The X650 quadcopter from the Subassembler project (applied-realities prototypes/subassembly-cutter, app/data/x650:
+// geometry baked from the STEP file). One propulsion arm is coloured by part; renders and anchors from figure-build/drone3d.
+// Anchors are the projected centres of each part, in the 1024 px render frame.
+const DRONE_PARTS = [
+  ["motor", "brushless motor (MN4014)", "#e76f51", [833, 423]],
+  ["mount", "motor mount", "#2a9d8f", [842, 521]],
+  ["tube", "carbon-fibre arm tube", "#3b82f6", [516, 522]],
+  ["clamp", "tube clamp", "#e9c46a", [232, 470]],
+  ["nut", "folding lock sleeve", "#ef476f", [150, 522]],
+  ["hinge", "folding hinge seat", "#9b5de5", [70, 545]],
+  ["screws", "M2 to M3 cap screws", "#22d3ee", [300, 600]]];
+function droneFig(root) {
+  const pt = ([x, y], i, c) => `<circle class="pt" cx="${x}" cy="${y}" r="30" fill="${c}" style="stroke-width:3"/><text class="pt-n" x="${x}" y="${y + 1}" style="font-size:34px">${i + 1}</text>`;
+  root.innerHTML = `<figure class="ui-fig boxed"><div class="ui-panels" style="--n:2;--n-phone:1">
+      <figure><p class="ui-eyebrow">X650 quadcopter, 305 parts</p><svg viewBox="0 0 1024 1024"><image href="${esc(img("drone/whole.png"))}" width="1024" height="1024"/></svg></figure>
+      <figure><p class="ui-eyebrow">one propulsion arm</p><svg viewBox="0 0 1024 1024"><image href="${esc(img("drone/arm.png"))}" width="1024" height="1024"/>
+        <g class="ui-diagram">${DRONE_PARTS.map(([, , c, a], i) => pt(a, i, c)).join("")}</g></svg></figure></div>
+    <div class="ui-legend" style="margin-top:0.8rem">${DRONE_PARTS.map(([, name, c], i) => `<span><i class="ui-swatch" style="--c:${c}"></i>${i + 1} · ${esc(name)}</span>`).join("")}</div></figure>`;
+  return Promise.resolve();
+}
+
+// ---------- discussion: progression inside each maker ----------
+// Three questions per maker and scenario where the oldest model of the chain misses and the newest lands within r.
+// Picked by figure-build/discussion_picks.py (CHAINS there must match PROGRESS_CHAINS here).
+const PROGRESS_CHAINS = {OpenAI: ["gpt-5.5", "gpt", "gpt-6.2-astra"], Anthropic: ["opus-5", "claude-fable-5", "fable-5.2"],
+                         Google: ["gemini", "gemini-robotics", "gemini-4-neon"]};
+const PROGRESS_PICKS = {"OpenAI": {"zs_v1": [["hinge_001555_s20260506", "view60"], ["waffle_plate_017837_s20260505", "view20"], ["mesh_panel_013785_s20260505", "view60"]], "zs_wb": [["workbench_battery_holder_000098_s20260506", "view_large"], ["workbench_t_slot_rail_019540_s20260505", "view_large"], ["workbench_bearing_retainer_cap_002669_s20260505", "view_small"]]}, "Anthropic": {"zs_v1": [["battery_holder_000098_s20260506", "view60"], ["f_bracket_014000_s20260505", "view20"], ["waffle_plate_017837_s20260505", "view20"]], "zs_wb": [["workbench_bearing_retainer_cap_002669_s20260505", "view_large"], ["workbench_f_bracket_014000_s20260505", "view_small"], ["workbench_sprocket_001611_s20260505", "view_large"]]}, "Google": {"zs_v1": [["mesh_panel_013785_s20260505", "view60"], ["battery_holder_000098_s20260506", "view20"], ["cable_routing_panel_004986_s20260505", "view60"]], "zs_wb": [["workbench_sprocket_001611_s20260505", "view_large"], ["workbench_waffle_plate_017837_s20260505", "view_small"], ["workbench_bearing_retainer_cap_002669_s20260505", "view_large"]]}};
+const GEN_COL = ["#9aa3af", "#e0a526", "#3b82f6"];
+const VIEWS = {zs_v1: ["view20", "view60"], zs_wb: ["view_small", "view_large"]};
+const scenarioSeg = (name) => `<span class="ui-field"><span class="ui-label">scenario</span><span class="ui-seg" data-name="${name}"><button value="zs_v1" aria-pressed="true">single part</button><button value="zs_wb">workbench</button></span></span>`;
+const famName = (stem) => short(stem).replace(/_\d+$/, "").replace(/_/g, " ");
+// a modal of whole questions: the marked source beside the target with every listed answer, in its model's colour
+function fillQuestionModal(root, sl, qs, sub) {
+  const dlg = dialogFor(root);
+  const foot = dlg.querySelector(".ui-modal-foot"); foot.hidden = false;
+  foot.textContent = "Rings at r, 2r and 3r, r = 6.7 px; each cross is an answer, in its model's colour. ← → step, Esc closes.";
+  dlg.querySelector("[data-sub]").textContent = sub;
+  dlg.querySelector(".ui-modal-body").innerHTML = qs.map(({stem, cond, sets, legend}) => {
+    const b = sl.bundles[stem], cv = b.conds[cond];
+    return `<div class="ui-slide" data-title="${esc(famName(stem))} · ${esc(LABEL[cond])}" hidden>
+      <div class="ui-pair"><div><p class="h">given: the source, marked</p>${fullView(b.src)}</div><div><p class="h">returned: answers against truth</p>${fullMany(cv.img, cv.tgt, sets)}</div></div>
+      <div class="ui-legend">${legend}</div></div>`;
+  }).join("");
+  return dlg.id;
+}
+async function progressFig(root) {
+  const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
+  const st = {maker: "OpenAI", k: "zs_v1"};
+  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">
+      <span class="ui-field"><span class="ui-label">maker</span><span class="ui-seg" data-name="pm">${Object.keys(PROGRESS_CHAINS).map((m, i) => `<button value="${m}" aria-pressed="${!i}">${m}</button>`).join("")}</span></span>
+      ${scenarioSeg("pk")}</div><div data-body></div></figure>`;
+  const body = root.querySelector("[data-body]");
+  let qs = [];
+  function draw() {
+    const sl = S[st.k], chain = PROGRESS_CHAINS[st.maker].map((a) => sl.systems.find((s) => s.alias === a));
+    const err = (rs) => { const e = rs.map((r) => r.err).filter((x) => x != null); return e.length ? median(e) : null; };
+    qs = PROGRESS_PICKS[st.maker][st.k].map(([stem, cond]) => {
+      const si = sl.stems.indexOf(stem), per = chain.map((s) => sl.R.filter((r) => r.sysA === s.alias && r.stem === si && r.condK === cond));
+      const sets = per.flatMap((rs, g) => rs.filter((r) => r.pred).map((r) => ({p: r.pred, c: GEN_COL[g]})));
+      const legend = chain.map((s, g) => `<span><i class="ui-swatch" style="--c:${GEN_COL[g]}"></i>${esc(s.label)}<span class="ui-muted">${fmt(err(per[g]), 1)} px${per[g].length > 1 ? ` · median of ${per[g].length}` : ""}</span></span>`).join("");
+      return {stem, cond, sets, per, legend};
+    });
+    const cards = qs.map(({stem, cond, sets, per}, i) => {
+      const cv = sl.bundles[stem].conds[cond];
+      return `<figure><div class="ui-tile" data-modal="" data-slide="${i}" aria-label="open ${esc(famName(stem))} full size">${zoomMany(cv.img, cv.tgt, sets)}</div>
+        <figcaption class="cap"><b>${esc(famName(stem))} · ${esc(SHORT[cond])}</b>${per.map((rs, g) => `<span style="color:${GEN_COL[g]}">●</span> ${fmt(err(rs), 1)} px`).join(" &nbsp;")}</figcaption></figure>`;
+    }).join("");
+    // the chain's loss on the view changes of this scenario: the same numbers as the results table
+    const views = VIEWS[st.k];
+    const rows = chain.map((s, g) => {
+      const cells = views.map((c) => { const rs = cellRows(sl, s.alias, c); return `<td class="num" style="white-space:nowrap">${pct(famMean(rs, "surf"))} <span class="ui-muted">${rs.filter((r) => r.cls === "precise").length}/${rs.length}</span></td>`; }).join("");
+      return `<tr><td class="key"><i class="ui-swatch" style="--c:${GEN_COL[g]}"></i><span class="ui-clip">${esc(s.label)}</span></td>${cells}</tr>`;
+    }).join("");
+    body.innerHTML = `<div class="ui-panels cards" style="--n:3;--n-phone:1">${cards}</div>
+      <div class="ui-legend" style="margin-top:0.8rem">${chain.map((s, g) => `<span><i class="ui-swatch" style="--c:${GEN_COL[g]}"></i>${esc(s.label)}</span>`).join("")}<span><i class="ui-swatch dash" style="--c:#22c55e"></i>r = 6.7 px</span></div>
+      <div class="ui-table compact airy" style="margin-top:0.9rem;box-shadow:none"><table><thead><tr><th data-resize="model" data-w="9rem">model</th>${views.map((c) =>
+        `<th class="num" data-info="${esc(LABEL[c])} · Surface loss, as % of the part's size along its surface · Mean over part families; lower is better · Then the answers within r = 6.7 px, of all answers">${esc(SHORT[c])}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
+    window.ui.init(body);
+  }
+  root.addEventListener("ui:change", (e) => {
+    const {name, value} = e.detail;
+    if (name === "pm" && value !== st.maker) { st.maker = value; draw(); }
+    else if (name === "pk" && value !== st.k) { st.k = value; draw(); }
+  });
+  root.addEventListener("click", (e) => {
+    const t = e.target.closest(".ui-tile[data-modal]");
+    if (t) t.dataset.modal = fillQuestionModal(root, S[st.k], qs.map((q) => ({...q, sets: q.sets})), `${st.maker} · ${st.k === "zs_v1" ? "single part" : "workbench"}`);
+  });
+  draw();
+}
+
+// ---------- discussion: the best model of each maker, its five largest errors ----------
+const MISS_MODELS = ["gpt-6.2-astra", "fable-5.2", "gemini-4-neon"];
+async function missesFig(root) {
+  const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
+  const st = {a: MISS_MODELS[0], k: "zs_v1"};
+  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">
+      <span class="ui-field"><span class="ui-label">model</span><span class="ui-seg" data-name="ma">${MISS_MODELS.map((a, i) => `<button value="${a}" aria-pressed="${!i}">${esc(S.zs_v1.systems.find((s) => s.alias === a).label.replace(/^claude-/, ""))}</button>`).join("")}</span></span>
+      ${scenarioSeg("mk")}</div><div data-body></div></figure>`;
+  const body = root.querySelector("[data-body]");
+  const worst = (sl, a) => sl.R.filter((r) => r.sysA === a && r.err != null).sort((x, y) => y.err - x.err).slice(0, 5);
+  let list = [];
+  function draw() {
+    const sl = S[st.k], s = sl.systems.find((x) => x.alias === st.a), all = sl.R.filter((r) => r.sysA === st.a);
+    list = worst(sl, st.a);
+    // the same question among another best model's five largest errors
+    const others = MISS_MODELS.filter((a) => a !== st.a).map((a) => ({a, keys: new Set(worst(sl, a).map((r) => r.stemK + ":" + r.condK))}));
+    const cards = list.map((r, i) => {
+      const cv = sl.bundles[r.stemK].conds[r.condK], tgt = cv.tgt, pred = r.pred;
+      const s0 = Math.min(512, Math.max(110, 2.3 * Math.hypot(pred[0] - tgt[0], pred[1] - tgt[1])));
+      const cx = (tgt[0] + pred[0]) / 2, cy = (tgt[1] + pred[1]) / 2;
+      const x0 = Math.max(0, Math.min(512 - s0, cx - s0 / 2)), y0 = Math.max(0, Math.min(512 - s0, cy - s0 / 2));
+      const shared = others.filter((o) => o.keys.has(r.stemK + ":" + r.condK)).map((o) => sl.systems.find((x) => x.alias === o.a).label.replace(/^claude-/, ""));
+      return `<figure><div class="ui-tile" data-modal="" data-slide="${i}" aria-label="open ${esc(famName(r.stemK))} full size"><svg viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${s0.toFixed(1)} ${s0.toFixed(1)}"><image href="${esc(img(cv.img))}" width="512" height="512"/>${marks(tgt, pred, s0 / 200)}</svg></div>
+        <figcaption class="cap"><b style="--tone:var(--tone-${TONE[r.cls]})">${esc(famName(r.stemK))}</b>${esc(LABEL[r.condK])} · ${fmt(r.err, 1)} px · ${esc(CLS_NAME[r.cls])}${shared.length ? `<br>also a top-five miss for ${esc(shared.join(", "))}` : ""}</figcaption></figure>`;
+    }).join("");
+    const n = {}; for (const r of all) n[r.cls] = (n[r.cls] || 0) + 1;
+    const summary = `<figure style="display:flex;flex-direction:column;justify-content:center;padding:0.9rem"><p class="ui-eyebrow">${esc(s.label)}, all ${all.length} answers</p>
+      <div style="display:flex;flex-wrap:wrap;gap:0.3rem">${CLS_ORDER.filter((c) => n[c]).map((c) => badge(c, n[c])).join("")}</div>
+      <p class="cap" style="padding:0.6rem 0 0">every condition of the ${st.k === "zs_v1" ? "single part" : "workbench"} test half</p></figure>`;
+    body.innerHTML = `<div class="ui-panels cards" style="--n:3;--n-phone:2">${cards}${summary}</div>
+      <div class="ui-legend" style="margin-top:0.8rem"><span><i class="ui-swatch dash" style="--c:#22c55e"></i>r = 6.7 px</span><span><i class="ui-swatch dash" style="--c:#eab308"></i>2r</span><span><i class="ui-swatch dash" style="--c:#ef4444"></i>3r</span>
+      <span><b style="color:${ANSWER}">✕</b> answer</span><span class="ui-muted" style="margin:0;font-family:inherit">largest error first; click for the source</span></div>`;
+  }
+  root.addEventListener("ui:change", (e) => {
+    const {name, value} = e.detail;
+    if (name === "ma" && value !== st.a) { st.a = value; draw(); }
+    else if (name === "mk" && value !== st.k) { st.k = value; draw(); }
+  });
+  root.addEventListener("click", (e) => {
+    const t = e.target.closest(".ui-tile[data-modal]");
+    if (t) t.dataset.modal = fillModal(root, S[st.k], list, `${S[st.k].systems.find((x) => x.alias === st.a).label} · five largest errors`);
+  });
+  draw();
+}
+
+// ---------- discussion: open weights and Meta ----------
+// Open weights are the open-weight roster run before 2026-11-30 plus the two Qwen3.8 models; Meta's two Muse models
+// are open weights too but are shown as their own group. The best closed model is a reference row.
+const OPEN_GROUPS = [["Open weights", ["qwen3.8-27b", "qwen3.8-flash", "gemma4-31b", "qwen3-vl-235b", "qwen3-vl-8b", "molmopoint-8b"], "#2a9d8f"],
+                     ["Meta", ["muse-spark-open", "muse-glimmer-30b"], "#d946ef"]];
+const OPEN_REF = "gpt-6.2-astra";
+// a typical question per scenario (figure-build/discussion_picks.py): both groups' median errors near their overall medians
+const OPEN_PICK = {"zs_v1": ["grease_nipple_006956_s20260505", "view20"], "zs_wb": ["workbench_t_pipe_fitting_000436_s20260505", "view_small"]};
+async function openFig(root) {
+  const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
+  let k = "zs_v1";
+  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("ok")}</div><div data-body></div></figure>`;
+  const body = root.querySelector("[data-body]");
+  function draw() {
+    const sl = S[k], conds = sl.conds, sys = (a) => sl.systems.find((s) => s.alias === a);
+    const avg = (a) => { const v = conds.map((c) => famMean(cellRows(sl, a, c), PIXEL.has(c) ? "px" : "surf")).filter((x) => x != null); return v.reduce((x, y) => x + y, 0) / v.length; };
+    const row = (a, c0) => {
+      const s = sys(a), all = sl.R.filter((r) => r.sysA === a), p = all.filter((r) => r.cls === "precise").length;
+      return `<tr><td class="key"><i class="ui-swatch" style="--c:${c0}"></i><span class="ui-clip">${esc(s.label)}</span></td>${conds.map((c) => `<td class="num">${pct(famMean(cellRows(sl, a, c), PIXEL.has(c) ? "px" : "surf"))}</td>`).join("")}<td class="num" style="white-space:nowrap">${p} / ${all.length}</td></tr>`;
+    };
+    const ncol = conds.length + 2;
+    const groups = OPEN_GROUPS.map(([g, as, c0]) => `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">${esc(g)}<span class="n">${as.length}</span></th></tr>` + as.slice().sort((x, y) => avg(x) - avg(y)).map((a) => row(a, c0)).join("")).join("")
+      + `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">Reference: best closed model</th></tr>` + row(OPEN_REF, "#7d8590");
+    const [stem, cond] = OPEN_PICK[k], b = sl.bundles[stem], cv = b.conds[cond], si = sl.stems.indexOf(stem);
+    const per = OPEN_GROUPS.flatMap(([g, as, c0]) => as.map((a) => ({a, c0, rs: sl.R.filter((r) => r.sysA === a && r.stem === si && r.condK === cond)})));
+    const sets = per.flatMap(({c0, rs}) => rs.filter((r) => r.pred).map((r) => ({p: r.pred, c: c0})));
+    const legend = OPEN_GROUPS.map(([g, as, c0]) => `<span><i class="ui-swatch" style="--c:${c0}"></i>${esc(g)}<span class="ui-muted">${per.filter((x) => x.c0 === c0).map(({a, rs}) => { const e = rs.map((r) => r.err).filter((x) => x != null); return `${esc(sys(a).label)} ${e.length ? fmt(median(e), 0) + " px" : "no answer"}`; }).join(" · ")}</span></span>`).join("");
+    body.innerHTML = `<div class="ui-table compact airy" style="box-shadow:none"><table><thead><tr><th data-resize="model" data-w="9rem">model</th>${conds.map((c) =>
+        `<th class="num" data-info="${esc(LABEL[c])} · ${PIXEL.has(c) ? "Pixel loss, as % of the image diagonal" : "Surface loss, as % of the part's size along its surface"} · Mean over part families; lower is better">${esc(SHORT[c])}</th>`).join("")}<th class="num" data-info="Precise · Answers within r = 6.7 px, every condition">precise</th></tr></thead><tbody>${groups}</tbody></table></div>
+      <p class="ui-eyebrow" style="margin:1.1rem 0 0.35rem">one question, ${esc(famName(stem))}, ${esc(LABEL[cond].toLowerCase())}</p>
+      <div class="ui-panels" style="--n:3;--n-phone:2">
+        <figure><p class="ui-eyebrow">the marked point</p>${fullSvg(b.src)}</figure>
+        <figure><p class="ui-eyebrow">another camera</p>${fullSvg(cv.img)}</figure>
+        <figure class="span-phone"><p class="ui-eyebrow">where each model put it</p>${zoomMany(cv.img, cv.tgt, sets)}</figure></div>
+      <div class="ui-legend" style="margin-top:0.8rem">${legend}</div>`;
+    window.ui.init(body);
+  }
+  root.addEventListener("ui:change", (e) => { if (e.detail.name === "ok" && e.detail.value !== k) { k = e.detail.value; draw(); } });
+  draw();
+}
+
 // ---------- mount ----------
 let count = 0;
 function mountAll() {
@@ -565,6 +745,7 @@ function mountAll() {
       : name === "explorer" ? explorer(el) : name === "results-harness-workbench" ? table(el, "h_wb", true)
       : name === "results-single-shot" ? singleShot(el)
       : name === "task" ? taskFig(el) : name === "answers" ? answersFig(el) : name === "grading" ? gradingFig(el) : name === "goal" ? goalFig(el)
+      : name === "drone" ? droneFig(el) : name === "progress" ? progressFig(el) : name === "misses" ? missesFig(el) : name === "open-weights" ? openFig(el)
       : SLICES[name] ? table(el, SLICES[name][0], false) : Promise.reject(new Error(`no widget named "${name}"`));
     run.then(() => window.ui.init(el)).catch((e) => {
       for (const k of SLICES[name] || []) delete cache[k];
