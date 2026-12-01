@@ -558,20 +558,20 @@ function goalFig(root) {
 // geometry baked from the STEP file). One propulsion arm is coloured by part; renders and anchors from figure-build/drone3d.
 // Anchors are the projected centres of each part, in the 1024 px render frame.
 const DRONE_PARTS = [
-  ["motor", "brushless motor (MN4014)", "#e76f51", [833, 423]],
+  ["motor", "brushless motor", "#e76f51", [833, 423]],
   ["mount", "motor mount", "#2a9d8f", [842, 521]],
-  ["tube", "carbon-fibre arm tube", "#3b82f6", [516, 522]],
+  ["tube", "carbon fiber arm tube", "#3b82f6", [516, 522]],
   ["clamp", "tube clamp", "#e9c46a", [232, 470]],
   ["nut", "folding lock sleeve", "#ef476f", [150, 522]],
   ["hinge", "folding hinge seat", "#9b5de5", [70, 545]],
   ["screws", "M2 to M3 cap screws", "#22d3ee", [300, 600]]];
 function droneFig(root) {
   const pt = ([x, y], i, c) => `<circle class="pt" cx="${x}" cy="${y}" r="30" fill="${c}" style="stroke-width:3"/><text class="pt-n" x="${x}" y="${y + 1}" style="font-size:34px">${i + 1}</text>`;
-  root.innerHTML = `<figure class="ui-fig boxed"><div class="ui-panels" style="--n:2;--n-phone:1">
-      <figure><p class="ui-eyebrow">X650 quadcopter, 305 parts</p><svg viewBox="0 0 1024 1024"><image href="${esc(img("drone/whole.png"))}" width="1024" height="1024"/></svg></figure>
-      <figure><p class="ui-eyebrow">one propulsion arm</p><svg viewBox="0 0 1024 1024"><image href="${esc(img("drone/arm.png"))}" width="1024" height="1024"/>
-        <g class="ui-diagram">${DRONE_PARTS.map(([, , c, a], i) => pt(a, i, c)).join("")}</g></svg></figure></div>
-    <div class="ui-legend" style="margin-top:0.8rem">${DRONE_PARTS.map(([, name, c], i) => `<span><i class="ui-swatch" style="--c:${c}"></i>${i + 1} · ${esc(name)}</span>`).join("")}</div></figure>`;
+  root.innerHTML = `<figure class="ui-fig boxed"><div class="ui-panels cards" style="--n:2;--n-phone:1">
+      <figure><svg viewBox="0 0 1024 1024"><image href="${esc(img("drone/whole.png"))}" width="1024" height="1024"/></svg><figcaption class="cap"><b>quadcopter</b></figcaption></figure>
+      <figure><svg viewBox="0 0 1024 1024"><image href="${esc(img("drone/arm.png"))}" width="1024" height="1024"/>
+        <g class="ui-diagram">${DRONE_PARTS.map(([, , c, a], i) => pt(a, i, c)).join("")}</g></svg><figcaption class="cap"><b>propulsion arm</b></figcaption></figure></div>
+    <ol class="ui-legend" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(11rem,1fr));gap:0.3rem 1.2rem;margin:0.8rem 0 0;padding:0;list-style:none">${DRONE_PARTS.map(([, name, c], i) => `<li><i class="ui-swatch" style="--c:${c}"></i><span class="ui-mono" style="margin-right:0.35em">(${i + 1})</span>${esc(name)}</li>`).join("")}</ol></figure>`;
   return Promise.resolve();
 }
 
