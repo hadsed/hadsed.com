@@ -372,14 +372,14 @@ async function taskFig(root) {
   const st = {ds: "zs_v1", cond: "view60"};
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">
       <span class="ui-field"><span class="ui-label">scenario</span><span class="ui-seg" data-name="td"><button value="zs_v1" aria-pressed="true">single part</button><button value="zs_wb">workbench</button></span></span>
-      <span data-conds></span></div><div data-body></div></figure>`;
+    </div><div class="ui-bar" data-conds></div><div data-body></div></figure>`;
   const condBar = root.querySelector("[data-conds]"), body = root.querySelector("[data-body]");
   function conds() {
     const sl = S[st.ds];
     if (!sl.conds.includes(st.cond)) st.cond = sl.conds[sl.conds.length - 1];
-    // the same control as the explorer's view menu: four long names do not fit a phone as a toggle
-    condBar.innerHTML = `<span class="ui-field"><span class="ui-label">view</span><span class="ui-select"><select name="tc" aria-label="view change">${sl.conds.map((c) =>
-      `<option value="${c}"${c === st.cond ? " selected" : ""}>${esc(LABEL[c])}</option>`).join("")}</select></span></span>`;
+    // its own line under the scenario: four options, wrapping inside their buttons on a phone (kit .ui-seg.fit)
+    condBar.innerHTML = `<span class="ui-field"><span class="ui-label">view</span><span class="ui-seg fit" data-name="tc">${sl.conds.map((c) =>
+      `<button value="${c}" aria-pressed="${c === st.cond}">${esc(SHORT[c])}</button>`).join("")}</span></span>`;
     window.ui.init(condBar); draw();
   }
   function draw() {

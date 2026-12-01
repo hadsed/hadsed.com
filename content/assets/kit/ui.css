@@ -81,6 +81,13 @@
    sizes. .sm only shrinks a toggle that stands on its own (in a table cell, a caption, a card). */
 .ui-bar .ui-seg.sm button { font-size: 0.8rem; padding: 0.22rem 0.7rem; }
 @media (prefers-reduced-motion: reduce) { .ui-seg.is-ready .ui-seg-thumb { transition: none; } }
+/* .fit: a toggle with many or long options. On a phone it fills its line (its .ui-field too) and each label
+   may wrap inside its button, so four or five options fit 320 px. On a wide screen it is a plain toggle. */
+@media (max-width: 600px) {
+  .ui-field:has(> .ui-seg.fit) { display: flex; width: 100%; }
+  .ui-seg.fit { display: flex; flex: 1 1 auto; min-width: 0; }
+  .ui-seg.fit button { flex: 1 1 0; min-width: 0; padding: 0.22rem 0.3rem; white-space: normal; line-height: 1.2; }
+}
 
 /* ---------- Select: a themed menu ----------
    Write a plain <select> inside .ui-select; ui.js puts a button and a menu in front of it and keeps
