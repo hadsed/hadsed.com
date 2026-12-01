@@ -649,43 +649,38 @@ async function progressFig(root) {
 const MISS_MODELS = ["gpt-6.2-astra", "fable-5.2", "gemini-4-neon"];
 async function missesFig(root) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
-  const st = {a: MISS_MODELS[0], k: "zs_v1"};
-  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">
-      <span class="ui-field"><span class="ui-label">model</span><span class="ui-seg" data-name="ma">${MISS_MODELS.map((a, i) => `<button value="${a}" aria-pressed="${!i}">${esc(S.zs_v1.systems.find((s) => s.alias === a).label.replace(/^claude-/, ""))}</button>`).join("")}</span></span>
-      ${scenarioSeg("mk")}</div><div data-body></div></figure>`;
+  let k = "zs_v1";
+  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("mk")}</div><div data-body></div></figure>`;
   const body = root.querySelector("[data-body]");
   const worst = (sl, a) => sl.R.filter((r) => r.sysA === a && r.err != null).sort((x, y) => y.err - x.err).slice(0, 5);
-  let list = [];
+  const name = (sl, a) => sl.systems.find((x) => x.alias === a).label.replace(/^claude-/, "");
+  let lists = [];
   function draw() {
-    const sl = S[st.k], s = sl.systems.find((x) => x.alias === st.a), all = sl.R.filter((r) => r.sysA === st.a);
-    list = worst(sl, st.a);
-    // the same question among another best model's five largest errors
-    const others = MISS_MODELS.filter((a) => a !== st.a).map((a) => ({a, keys: new Set(worst(sl, a).map((r) => r.stemK + ":" + r.condK))}));
-    const cards = list.map((r, i) => {
-      const cv = sl.bundles[r.stemK].conds[r.condK], tgt = cv.tgt, pred = r.pred;
-      const s0 = Math.min(512, Math.max(110, 2.3 * Math.hypot(pred[0] - tgt[0], pred[1] - tgt[1])));
-      const cx = (tgt[0] + pred[0]) / 2, cy = (tgt[1] + pred[1]) / 2;
-      const x0 = Math.max(0, Math.min(512 - s0, cx - s0 / 2)), y0 = Math.max(0, Math.min(512 - s0, cy - s0 / 2));
-      const shared = others.filter((o) => o.keys.has(r.stemK + ":" + r.condK)).map((o) => sl.systems.find((x) => x.alias === o.a).label.replace(/^claude-/, ""));
-      return `<figure><div class="ui-tile" data-modal="" data-slide="${i}" aria-label="open ${esc(famName(r.stemK))} full size"><svg viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${s0.toFixed(1)} ${s0.toFixed(1)}"><image href="${esc(img(cv.img))}" width="512" height="512"/>${marks(tgt, pred, s0 / 200)}</svg></div>
-        <figcaption class="cap"><b style="--tone:var(--tone-${TONE[r.cls]})">${esc(famName(r.stemK))}</b>${esc(LABEL[r.condK])} · ${fmt(r.err, 1)} px · ${esc(CLS_NAME[r.cls])}${shared.length ? `<br>also a top-five miss for ${esc(shared.join(", "))}` : ""}</figcaption></figure>`;
+    const sl = S[k];
+    lists = MISS_MODELS.map((a) => worst(sl, a));
+    // how many of the three best models have this question among their five largest errors
+    const seen = {}; for (const l of lists) for (const r of l) { const key = r.stemK + ":" + r.condK; seen[key] = (seen[key] || 0) + 1; }
+    const rowsHtml = MISS_MODELS.map((a, m) => {
+      const all = sl.R.filter((r) => r.sysA === a), n = {}; for (const r of all) n[r.cls] = (n[r.cls] || 0) + 1;
+      const cards = lists[m].map((r, i) => {
+        const cv = sl.bundles[r.stemK].conds[r.condK], tgt = cv.tgt, pred = r.pred;
+        const s0 = Math.min(512, Math.max(110, 2.3 * Math.hypot(pred[0] - tgt[0], pred[1] - tgt[1])));
+        const cx = (tgt[0] + pred[0]) / 2, cy = (tgt[1] + pred[1]) / 2;
+        const x0 = Math.max(0, Math.min(512 - s0, cx - s0 / 2)), y0 = Math.max(0, Math.min(512 - s0, cy - s0 / 2));
+        const sh = seen[r.stemK + ":" + r.condK];
+        return `<figure><div class="ui-tile" data-modal="" data-row="${m}" data-slide="${i}" aria-label="open ${esc(famName(r.stemK))} full size"><svg viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${s0.toFixed(1)} ${s0.toFixed(1)}"><image href="${esc(img(cv.img))}" width="512" height="512"/>${marks(tgt, pred, s0 / 200)}</svg></div>
+          <figcaption class="cap"><b style="--tone:var(--tone-${TONE[r.cls]})">${esc(famName(r.stemK))}</b>${esc(SHORT[r.condK])} · ${fmt(r.err, 1)} px${sh > 1 ? ` · <span title="among the five largest errors of ${sh} of the three models">${sh} of 3</span>` : ""}</figcaption></figure>`;
+      }).join("");
+      return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.35rem 0.6rem;margin:${m ? "1.1rem" : "0.2rem"} 0 0.45rem"><p class="ui-eyebrow" style="margin:0">${esc(name(sl, a))}</p>${CLS_ORDER.filter((c) => n[c]).map((c) => badge(c, n[c])).join("")}<span class="ui-muted" style="font-size:0.78rem">of ${all.length} answers</span></div>
+        <div class="ui-panels cards" style="--n:5;--n-phone:3">${cards}</div>`;
     }).join("");
-    const n = {}; for (const r of all) n[r.cls] = (n[r.cls] || 0) + 1;
-    const summary = `<figure style="display:flex;flex-direction:column;justify-content:center;padding:0.9rem"><p class="ui-eyebrow">${esc(s.label)}, all ${all.length} answers</p>
-      <div style="display:flex;flex-wrap:wrap;gap:0.3rem">${CLS_ORDER.filter((c) => n[c]).map((c) => badge(c, n[c])).join("")}</div>
-      <p class="cap" style="padding:0.6rem 0 0">every condition of the ${st.k === "zs_v1" ? "single part" : "workbench"} test half</p></figure>`;
-    body.innerHTML = `<div class="ui-panels cards" style="--n:3;--n-phone:2">${cards}${summary}</div>
-      <div class="ui-legend" style="margin-top:0.8rem"><span><i class="ui-swatch dash" style="--c:#22c55e"></i>r = 6.7 px</span><span><i class="ui-swatch dash" style="--c:#eab308"></i>2r</span><span><i class="ui-swatch dash" style="--c:#ef4444"></i>3r</span>
-      <span><b style="color:${ANSWER}">✕</b> answer</span><span class="ui-muted" style="margin:0;font-family:inherit">largest error first; click for the source</span></div>`;
+    body.innerHTML = rowsHtml + `<div class="ui-legend" style="margin-top:0.8rem"><span><i class="ui-swatch dash" style="--c:#22c55e"></i>r = 6.7 px</span><span><i class="ui-swatch dash" style="--c:#eab308"></i>2r</span><span><i class="ui-swatch dash" style="--c:#ef4444"></i>3r</span>
+      <span><b style="color:${ANSWER}">✕</b> answer</span><span class="ui-muted" style="margin:0;font-family:inherit">each model's five largest errors, largest first; "2 of 3" marks a question in more than one row; click for the source</span></div>`;
   }
-  root.addEventListener("ui:change", (e) => {
-    const {name, value} = e.detail;
-    if (name === "ma" && value !== st.a) { st.a = value; draw(); }
-    else if (name === "mk" && value !== st.k) { st.k = value; draw(); }
-  });
+  root.addEventListener("ui:change", (e) => { if (e.detail.name === "mk" && e.detail.value !== k) { k = e.detail.value; draw(); } });
   root.addEventListener("click", (e) => {
     const t = e.target.closest(".ui-tile[data-modal]");
-    if (t) t.dataset.modal = fillModal(root, S[st.k], list, `${S[st.k].systems.find((x) => x.alias === st.a).label} · five largest errors`);
+    if (t) { const m = Number(t.dataset.row); t.dataset.modal = fillModal(root, S[k], lists[m], `${name(S[k], MISS_MODELS[m])} · five largest errors`); }
   });
   draw();
 }
