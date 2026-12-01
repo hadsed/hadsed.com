@@ -567,10 +567,10 @@ const DRONE_PARTS = [
   ["screws", "M2 to M3 cap screws", "#22d3ee", [300, 600]]];
 function droneFig(root) {
   const pt = ([x, y], i, c) => `<circle class="pt" cx="${x}" cy="${y}" r="30" fill="${c}" style="stroke-width:3"/><text class="pt-n" x="${x}" y="${y + 1}" style="font-size:34px">${i + 1}</text>`;
-  root.innerHTML = `<figure class="ui-fig boxed"><div class="ui-panels cards" style="--n:2;--n-phone:1">
-      <figure><svg viewBox="0 0 1024 1024"><image href="${esc(img("drone/whole.png"))}" width="1024" height="1024"/></svg><figcaption class="cap"><b>quadcopter</b></figcaption></figure>
-      <figure><svg viewBox="0 0 1024 1024"><image href="${esc(img("drone/arm.png"))}" width="1024" height="1024"/>
-        <g class="ui-diagram">${DRONE_PARTS.map(([, , c, a], i) => pt(a, i, c)).join("")}</g></svg><figcaption class="cap"><b>propulsion arm</b></figcaption></figure></div>
+  root.innerHTML = `<figure class="ui-fig boxed"><div class="ui-panels" style="--n:2;--n-phone:1">
+      <figure><p class="ui-eyebrow">Quadcopter</p><svg viewBox="0 0 1024 1024" style="border:1px solid var(--ui-line)"><image href="${esc(img("drone/whole.png"))}" width="1024" height="1024"/></svg></figure>
+      <figure><p class="ui-eyebrow">Propulsion arm</p><svg viewBox="0 0 1024 1024" style="border:1px solid var(--ui-line)"><image href="${esc(img("drone/arm.png"))}" width="1024" height="1024"/>
+        <g class="ui-diagram">${DRONE_PARTS.map(([, , c, a], i) => pt(a, i, c)).join("")}</g></svg></figure></div>
     <ol class="ui-legend" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(11rem,1fr));gap:0.3rem 1.2rem;margin:0.8rem 0 0;padding:0;list-style:none">${DRONE_PARTS.map(([, name, c], i) => `<li><i class="ui-swatch" style="--c:${c}"></i><span class="ui-mono" style="margin-right:0.35em">(${i + 1})</span>${esc(name)}</li>`).join("")}</ol></figure>`;
   return Promise.resolve();
 }
