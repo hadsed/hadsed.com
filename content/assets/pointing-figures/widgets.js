@@ -58,7 +58,7 @@ async function getJSON(url, tries = 4) {
 // oranges), and the models a figure compares side by side (the progress chains) differ in both hue and lightness
 const MODEL_COL = {"gpt-5.5": "#22d3ee", "gpt": "#2563eb", "gpt-6.2-astra": "#8b5cf6", "gpt-6.2-sol": "#60a5fa", "gpt-6.1-terra": "#0891b2", "gpt-6-luna": "#7dd3fc",
   "opus-5": "#f472b6", "claude-fable-5": "#d946ef", "fable-5.2": "#9f1239", "opus-5.5": "#a855f7",
-  "gemini": "#ca8a04", "gemini-robotics": "#9a3412", "gemini-4-neon": "#fb923c", "gemini-4-carbon": "#f59e0b", "gemini-4-argon": "#ea580c", "gemini-4-hydrogen": "#65a30d", "gemma4-31b": "#a16207"};
+  "gemini": "#ca8a04", "gemini-robotics": "#9a3412", "gemini-4-neon": "#fb923c", "gemini-4-carbon": "#f59e0b", "gemini-4-argon": "#facc15", "gemini-4-hydrogen": "#65a30d", "gemma4-31b": "#a16207"};
 async function slice(k) {
   if (!cache[k]) cache[k] = getJSON(new URL(`data-${k}.json${VER}`, BASE)).then((d) => {
     const R = d.rows.map((a) => { const o = {}; d.cols.forEach((c, i) => { o[c] = a[i]; }); return o; });
@@ -594,7 +594,7 @@ function droneFig(root) {
 // Three questions per maker and scenario where the oldest model of the chain misses and the newest lands within r.
 // Picked by figure-build/discussion_picks.py (CHAINS there must match PROGRESS_CHAINS here).
 const PROGRESS_CHAINS = {OpenAI: ["gpt-5.5", "gpt", "gpt-6.2-astra"], Anthropic: ["opus-5", "claude-fable-5", "fable-5.2"],
-                         Google: ["gemini", "gemini-robotics", "gemini-4-neon"]};
+                         Google: ["gemini", "gemini-robotics", "gemini-4-argon", "gemini-4-neon"]};
 const PROGRESS_PICKS = {"OpenAI": {"zs_v1": [["hinge_001555_s20260506", "view60"], ["waffle_plate_017837_s20260505", "view20"], ["mesh_panel_013785_s20260505", "view60"]], "zs_wb": [["workbench_battery_holder_000098_s20260506", "view_large"], ["workbench_t_slot_rail_019540_s20260505", "view_large"], ["workbench_bearing_retainer_cap_002669_s20260505", "view_small"]]}, "Anthropic": {"zs_v1": [["battery_holder_000098_s20260506", "view60"], ["f_bracket_014000_s20260505", "view20"], ["waffle_plate_017837_s20260505", "view20"]], "zs_wb": [["workbench_bearing_retainer_cap_002669_s20260505", "view_large"], ["workbench_f_bracket_014000_s20260505", "view_small"], ["workbench_sprocket_001611_s20260505", "view_large"]]}, "Google": {"zs_v1": [["mesh_panel_013785_s20260505", "view60"], ["battery_holder_000098_s20260506", "view20"], ["cable_routing_panel_004986_s20260505", "view60"]], "zs_wb": [["workbench_sprocket_001611_s20260505", "view_large"], ["workbench_waffle_plate_017837_s20260505", "view_small"], ["workbench_bearing_retainer_cap_002669_s20260505", "view_large"]]}};
 const VIEWS = {zs_v1: ["view20", "view60"], zs_wb: ["view_small", "view_large"]};
 const scenarioSeg = (name) => `<span class="ui-field"><span class="ui-label">scenario</span><span class="ui-seg" data-name="${name}"><button value="zs_v1" aria-pressed="true">single part</button><button value="zs_wb">workbench</button></span></span>`;
@@ -659,7 +659,7 @@ async function progressFig(root) {
 // ---------- discussion: the best model of each maker, every answer it got wrong ----------
 // "Wrong" is every graded answer outside r (not precise), largest pixel error first. Each model's row pages
 // through them five at a time; a card opens the row's whole list in the modal.
-const MISS_MODELS = ["gpt-6.2-astra", "fable-5.2", "gemini-4-neon"];
+const MISS_MODELS = ["gpt-6.2-astra", "fable-5.2", "gemini-4-neon", "gemini-4-argon"];
 const missesOf = (sl, a) => sl.R.filter((r) => r.sysA === a && r.err != null && r.cls !== "precise").sort((x, y) => y.err - x.err);
 const shortName = (sl, a) => sl.systems.find((x) => x.alias === a).label.replace(/^claude-/, "");
 async function missesFig(root) {
@@ -702,9 +702,9 @@ async function missesFig(root) {
   draw();
 }
 
-// ---------- discussion: where the three best models' misses overlap ----------
+// ---------- discussion: where the best models' misses overlap ----------
 // One column per question that at least one of them got wrong, one row per model; each square is that model's
-// grading class on the question. Columns: missed by all three first, then two, then one. A square opens the question.
+// grading class on the question. Columns: most models wrong first. A square opens the question.
 async function overlapFig(root) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
   let k = "zs_v1", qs = [];
