@@ -780,6 +780,72 @@ async function degradeFig(root) {
   conds();
 }
 
+// ---------- discussion: the cost frontier ----------
+// One dot per model on one view change: mean billed dollars per answer (log) against total loss (log). A model is on
+// the frontier when no cheaper model has a lower loss; the dashed staircase joins them. Self-hosted MolmoPoint (no
+// billed cost) and the reference rows are left out.
+async function frontierFig(root) {
+  const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
+  const st = {k: "zs_v1", cond: "view20"};
+  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("fk")}</div><div class="ui-bar" data-conds></div><div data-body></div>
+    <figcaption>One dot per model. Lower left is better. Ringed dots are on the frontier: no cheaper model has a lower loss. Hover a dot for its name. MolmoPoint-8B runs on my own GPU with no billed cost, so it is not shown.</figcaption></figure>`;
+  const condBar = root.querySelector("[data-conds]"), body = root.querySelector("[data-body]");
+  function conds() {
+    const vs = VIEWS[st.k]; if (!vs.includes(st.cond)) st.cond = vs[0];
+    condBar.innerHTML = `<span class="ui-field"><span class="ui-label">view</span><span class="ui-seg" data-name="fc">${vs.map((c) => `<button value="${c}" aria-pressed="${c === st.cond}">${esc(TOG[c])}</button>`).join("")}</span></span>`;
+    window.ui.init(condBar); draw();
+  }
+  function draw() {
+    const sl = S[st.k], c = st.cond;
+    const pts = sl.systems.filter((s) => s.company !== "Reference").map((s) => {
+      const rs = cellRows(sl, s.alias, c), cs = rs.map((r) => r.cost).filter((x) => x != null);
+      const cost = cs.length ? cs.reduce((a, b) => a + b, 0) / cs.length : 0, loss = famMean(rs, "surf");
+      return {s, cost, loss, prec: rs.filter((r) => r.cls === "precise").length, n: rs.length};
+    }).filter((p) => p.cost > 0 && p.loss != null && p.loss > 0);
+    pts.sort((a, b) => a.cost - b.cost || a.loss - b.loss);
+    let best = Infinity; for (const p of pts) { p.on = p.loss < best; if (p.on) best = p.loss; }
+    // one SVG unit to one CSS pixel, so labels keep their size on a phone
+    const W = Math.round(Math.max(300, Math.min(640, body.clientWidth || 640))), H = Math.round(W * 0.52 + 40), L = 52, R = 14, T = 12, B = 40;
+    const lx = (v) => Math.log10(v), pad = 0.15;
+    const x0 = lx(Math.min(...pts.map((p) => p.cost))) - pad, x1 = lx(Math.max(...pts.map((p) => p.cost))) + pad;
+    const y0 = lx(Math.min(...pts.map((p) => p.loss))) - pad, y1 = lx(Math.max(...pts.map((p) => p.loss))) + pad;
+    const X = (v) => L + ((lx(v) - x0) / (x1 - x0)) * (W - L - R), Y = (v) => T + (1 - (lx(v) - y0) / (y1 - y0)) * (H - T - B);
+    // ticks at 1, 2 and 5 times a power of ten inside the range (1 and 3 when the range is wide)
+    const dec = (a, b) => { const m = W < 460 ? [1] : b - a > 2.5 ? [1, 3] : [1, 2, 5], out = [];
+      for (let e = Math.floor(a); e <= Math.ceil(b); e++) for (const k of m) { const v = k * 10 ** e; if (lx(v) >= a && lx(v) <= b) out.push(v); } return out; };
+    const money = (v) => v >= 0.01 ? "$" + +v.toFixed(2) : "$" + +v.toPrecision(1);
+    const grid = dec(x0, x1).map((v) => `<line class="grid" x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - B}"/><text class="tick" x="${X(v)}" y="${H - B + 14}" text-anchor="middle">${money(v)}</text>`).join("")
+      + dec(y0, y1).map((v) => `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tick" x="${L - 6}" y="${Y(v) + 3}" text-anchor="end">${+(v * 100).toPrecision(2)}%</text>`).join("");
+    const on = pts.filter((p) => p.on);
+    const path = on.map((p, i) => (i ? `H${X(p.cost).toFixed(1)}V${Y(p.loss).toFixed(1)}` : `M${X(p.cost).toFixed(1)} ${Y(p.loss).toFixed(1)}`)).join("") + `H${W - R}`;
+    const tip = (p) => `${shortName(sl, p.s.alias)} · ${money(p.cost)} per answer · loss ${pct(p.loss)}`;
+    const dots = pts.filter((p) => !p.on).map((p) => `<circle class="dot" cx="${X(p.cost).toFixed(1)}" cy="${Y(p.loss).toFixed(1)}" r="5" style="--c:${esc(p.s.colour)}"><title>${esc(tip(p))}</title></circle>`).join("")
+      // each frontier label takes the first of eight spots around its dot that overlaps no placed label and no dot
+      + (() => { const boxes = [], hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+        const dotBoxes = pts.map((p) => ({x: X(p.cost) - 6, y: Y(p.loss) - 6, w: 12, h: 12}));
+        return on.map((p) => { const x = X(p.cost), y = Y(p.loss), name = shortName(sl, p.s.alias), w = name.length * 6.1, h = 11;
+          const spots = [[9, -14], [9, 4], [-9 - w, -14], [-9 - w, 4], [-w / 2, -22], [-w / 2, 10], [14, -5], [-14 - w, -5]]
+            .map(([dx, dy]) => ({x: x + dx, y: y + dy, w, h})).filter((b) => b.x >= L && b.x + b.w <= W - 2 && b.y >= 0 && b.y + b.h <= H - B);
+          // no free spot (a crowded phone plot): the dot goes unlabelled; the table below names it
+          const b = spots.find((c) => !boxes.some((o) => hit(c, o)) && !dotBoxes.some((o) => hit(c, o)));
+          if (b) boxes.push(b);
+          return `<circle class="dot on" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.5" style="--c:${esc(p.s.colour)}"><title>${esc(tip(p))}</title></circle>` + (b ? `<text class="dot-lbl" x="${b.x.toFixed(1)}" y="${(b.y + 9).toFixed(1)}">${esc(name)}</text>` : ""); }).join(""); })();
+    const axes = `<line class="axis" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/><line class="axis" x1="${L}" x2="${L}" y1="${T}" y2="${H - B}"/>
+      <text class="ax-lbl" x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">$ per answer (log)</text><text class="ax-lbl" transform="translate(12 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">total loss (log)</text>`;
+    const rows = on.map((p) => `<tr><td class="key"><i class="ui-swatch" style="--c:${esc(p.s.colour)}"></i><span class="ui-clip">${esc(shortName(sl, p.s.alias))}</span></td><td class="num">${money(p.cost)}</td><td class="num">${pct(p.loss)}</td><td class="num">${p.prec}/${p.n}</td></tr>`).join("");
+    body.innerHTML = `<svg class="ui-plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="cost against total loss, one dot per model">${grid}${axes}<path class="front" d="${path}"/>${dots}</svg>
+      <div class="ui-table compact airy" style="margin-top:0.6rem"><table><thead><tr><th data-resize="model" data-w="9rem">on the frontier</th><th class="num">$ / answer</th>
+        <th class="num" data-info="Total loss · Surface loss, as % of the part's size along its surface · Mean over part families; lower is better">loss</th><th class="num" data-info="Precise · Answers within r, of all answers">precise</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    window.ui.init(body);
+  }
+  root.addEventListener("ui:change", (e) => {
+    const {name, value} = e.detail;
+    if (name === "fk" && value !== st.k) { st.k = value; conds(); }
+    else if (name === "fc" && value !== st.cond) { st.cond = value; draw(); }
+  });
+  conds();
+}
+
 // ---------- discussion: open weights and Meta ----------
 // Open weights are the open-weight roster run before 2026-11-30 plus the two Qwen3.8 models; Meta's two Muse models
 // are open weights too but are shown as their own group. The best closed model is a reference row.
@@ -875,7 +941,7 @@ function mountAll() {
       : name === "explorer" ? explorer(el) : name === "results-harness-workbench" ? table(el, "h_wb", true)
       : name === "results-single-shot" ? singleShot(el)
       : name === "task" ? taskFig(el) : name === "answers" ? answersFig(el) : name === "grading" ? gradingFig(el) : name === "goal" ? goalFig(el)
-      : name === "drone" ? droneFig(el) : name === "progress" ? progressFig(el) : name === "misses" ? missesFig(el) : name === "misses-overlap" ? overlapFig(el) : name === "degradation" ? degradeFig(el) : name === "open-weights" ? openFig(el) : name === "open-weights-table" ? openTable(el)
+      : name === "drone" ? droneFig(el) : name === "progress" ? progressFig(el) : name === "misses" ? missesFig(el) : name === "misses-overlap" ? overlapFig(el) : name === "frontier" ? frontierFig(el) : name === "degradation" ? degradeFig(el) : name === "open-weights" ? openFig(el) : name === "open-weights-table" ? openTable(el)
       : SLICES[name] ? table(el, SLICES[name][0], false) : Promise.reject(new Error(`no widget named "${name}"`));
     run.then(() => window.ui.init(el)).catch((e) => {
       for (const k of SLICES[name] || []) delete cache[k];

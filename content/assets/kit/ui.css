@@ -565,3 +565,19 @@ html:has(.ui-modal[open]) { overflow: hidden; }
 .ui-stack { display: flex; width: 100%; min-width: 6rem; height: 0.7rem; border-radius: 2px; overflow: hidden; background: var(--ui-sunk); vertical-align: middle; }
 .ui-stack > i { display: block; width: var(--w); background: var(--c); }
 .ui-stack > i + i { box-shadow: inset 1px 0 0 rgba(0, 0, 0, 0.35); }
+
+/* ---------- Scatter plot: one dot per series on two axes (inline SVG) ----------
+   <svg class="ui-plot" viewBox="0 0 W H"> with .grid (gridlines), .axis (axis lines), .tick (tick labels),
+   .ax-lbl (axis titles), .front (a frontier or trend line), <circle class="dot" style="--c:…"> and .dot-lbl
+   (a label next to a dot). A dot with .on sits on the frontier; the others are dimmed. A <title> in each dot
+   gives its hover text. */
+.ui-plot { display: block; width: 100%; height: auto; overflow: visible; font-family: var(--ui-mono); }
+.ui-plot .grid { stroke: color-mix(in srgb, var(--rule) 30%, transparent); stroke-width: 1; }
+.ui-plot .axis { stroke: var(--ui-line-strong); stroke-width: 1; }
+.ui-plot .tick { fill: var(--muted); font-size: 10px; }
+.ui-plot .ax-lbl { fill: var(--muted); font-size: 10.5px; letter-spacing: 0.06em; }
+.ui-plot .front { fill: none; stroke: var(--glow); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.ui-plot .dot { fill: var(--c); stroke: #0e131b; stroke-width: 1.2; opacity: 0.55; cursor: default; }
+.ui-plot .dot.on { opacity: 1; stroke: var(--bright, #fff); stroke-width: 1.4; }
+.ui-plot .dot:hover { opacity: 1; }
+.ui-plot .dot-lbl { fill: var(--text); font-size: 10px; }

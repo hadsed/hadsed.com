@@ -30,7 +30,19 @@ In this article I'll describe a benchmark for point tracking using simple mechan
 # Experimental setup
 For benchmarking VLM pointing capability, I chose a set of parts from [BenchCAD](https://benchcad.com/) and setup a few tasks that rely on painting a surface point in one view of the object and asking the VLM to recover the surface point given a different view that is unmarked.
 ![[pointing-figures/widgets.js|task]]
-This can be a little too hard of a task. Many mechanical parts have symmetries or smooth surfaces that can be hard even for humans to track. It's also not clear from a visual standpoint if a part rotated somehow or the camera did. To suss out those confounders I also tested on a workbench scene where parts sit on a table and shadows, bench features, and other parts give helpful landmarks to suggest a simple perspective shift in a static scene.
+We have a small ladder of tasks for single parts:
+- **Same image:** target image is the same as source image, so this is basic point recovery
+- **Exact 2D:** a small image transform that rotates by 20 deg, scales to 0.85, and shifts 40 px to create the target
+- **Small view:** a small 20 deg azimuthal view change between source and target
+- **Large view:** a larger 60 deg azimuthal view change between source and target
+
+The **same image** task may seem simple, but in setting up prompts and target painting on the source image there were many models (particularly open source ones) which failed this task. It's a useful baseline in that regard, and a good way to validate that even open source models have this capability.
+
+**Exact 2D** also seems simple, but as we'll see in the results section [ turn that into a link ] this is not a perfectly solved problem. Having these two basic tasks gives some ability to "zoom in" to the capabilities of models that fail the harder tasks, in a similar spirit to an ablation study.
+
+But view changes on single parts floating in space can be too hard a task. Many mechanical parts have symmetries or smooth surfaces that can be hard even for humans to track. It's also not clear from a visual standpoint if a part rotated somehow or the camera did. To suss out those confounders I also tested on a workbench scene where parts sit on a table and shadows, bench features, and other parts give helpful landmarks to suggest a simple perspective shift in a static scene.
+
+(**Exact 2D** transforms are different for the workbench scene: there's a 20 deg camera roll, a 15% zoom, and a shift. The angles for **small view** are sampled from 25 to 40 deg, and for **large view** they're 50 to 80 deg.)
 ![[pointing-figures/widgets.js|answers]]
 
 The scenes are in meters, and each part has its own scale (9 mm to 1.07 m). Camera distance is computed as a function of part size (the diagonal of the bounding box) so the amount of image space is made roughly equivalent.
@@ -95,7 +107,7 @@ The results are in the table below. The cells show the mean metric, either pixel
 ![[pointing-figures/widgets.js|results-single-shot]]
 
 # Discussion
-There are several interesting points to note from the above results.
+![[pointing-figures/widgets.js|frontier]]
 ## Frontier progress
 When I first started building this benchmark we were at GPT-5.5, and results were pretty bad. GPT-5.6 was the turning point. I've grouped the models together so you can see this across the other vendors too.
 
@@ -110,12 +122,20 @@ In general Astra and Gemini models don't make catastrophic mistakes, just slight
 
 Gemini Neon and Argon seem to specialize. Neon is presented as especially good for working with 3D assets and Blender, while Argon is .... The single-shot experiment results [ turn this into a link back ] show that. Neon has a total loss of 1.8% for single-part with large view change, compared to the best model Astra-6.2 at 1.3%. For the workbench scene, Argon achieves the best loss at 5.4% compared to Astra-6.2 at 3.8%. In both cases they rank #2, which is impressive for two models that are not technically the smartest.
 
-In the below figure I collect the samples which were wrong for any of the top models from each vendor so we can compare. Click into any cell to view the sample.
+In the below figure I collect the samples which were wrong for any of the top models from each vendor so we can compare (note that Neon is present for single part and Argon for the workbench). Click into any cell to view the sample.
 
 ![[pointing-figures/widgets.js|misses-overlap]]
-
 ## Degradation along the frontier
+There is a tendency to say that smart models mostly have point tracking figured out and faster models retain some of that capability. This trend holds in general, but the Gemini-4 models subvert this notion as we discussed in the previous section.
 ![[pointing-figures/widgets.js|degradation]]
+We'll focus on the **large view** change task since it gives the most resolution into the degradation effect. The threshold to focus on is "wrong place" in orange, meaning it is essentially outside the target zone.
+
+For single parts, Sol-6.2 does a reasonable job at keeping the loss down at 4.3% vs Astra-6.2 at 1.3%, and even beats Fable-5.2. Terra-6.1 and Luna-6 make a lot more mistakes so we should not consider them in the same capability class.
+
+Neon does better than the other Gemini models, and even better than Sol-6.2. It makes one "wrong place" mistake but overall is quite impressive. It's worth noting that all other Gemini models hold up well, and Hydrogen does comparably to Sol-6.2.
+
+The trend holds up in the workbench scene too: Astra-6.2 is the clear winner, Terra-6.1 and Luna-6 do poorly, Sol-6.2 is comparable to Fable-5.2, and Neon seems to win. The Gemini results are interesting however, because while Neon technically does worse in 
+
 > Claude: each maker's current models from its largest class to its smallest (the class is the maker's own label: frontier, mid, small), on one view change at a time: the share of answers in each grading class, the share within r, and the total loss. Google's order is by class, so Neon (mid) sits after Carbon and Argon although it is Google's best here.
 > Claude: sources for why Neon can beat Carbon here. (1) [Introducing Gemini 4 Neon](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/), Google's launch post: "While Carbon tackles your hardest, long-horizon projects and Hydrogen handles fast everyday execution, Neon balances depth and efficiency." It also says each model has its own thinking levels ("Neon's four levels scale steadily"). (2) [Gemini 4 Neon model card](https://deepmind.google/models/model-cards/gemini-4-neon/): "Gemini 4 Neon is adapted from Gemini 4 Carbon" (same architecture and training data), built for "complex coding, analytical reasoning, and production-grade enterprise workflows". (3) [Gemini 4 Carbon is now available](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-carbon-now-available/): Carbon has "frontier visual understanding" and "stronger visual design, spatial reasoning". None of the three names pointing or spatial work as a Neon strength. Our own data gives the more direct reason: at the same "low" setting, Neon thinks about 1,450 tokens per answer, Carbon about 100 and Argon about 30 (appendix, Model costs). The setting has the same name across models but a different token budget, so Neon is the only one of the three that reasons at length before it points.
 
@@ -126,6 +146,10 @@ In the below figure I collect the samples which were wrong for any of the top mo
 ![[pointing-figures/widgets.js|open-weights]]
 ![[pointing-figures/widgets.js|open-weights-table]]
 > Claude: groups as in the results table. Open weights: Qwen3.8-27B, Qwen3.8 Flash, Gemma 4 31B, Qwen3-VL-235B, Qwen3-VL-8B, MolmoPoint-8B. Meta: Muse Spark Open 816B and Muse Glimmer 30B (also open weights, shown on their own). GPT-6.2 Astra is the reference row. Single part, small view surface loss: open weights 12.8% to 63.9% (best Qwen3.8-27B), Meta 25.6% and 40.3%; workbench small view: open weights 28.4% to 64.9%, Meta 35.1% and 37.2%. Meta's two models also miss on Same image, where the answer is the marked pixel itself: Muse Spark has 11 of 31 within r on the single part (median 11.5 px off), Muse Glimmer 1 of 31 (median 27 px); every open-weights model except Qwen3-VL-8B (1 of 31) gets most of them: 28 to 31 of 31, or 82 to 84 of 93 answers for Gemma 4 and Qwen3-VL-235B. The example question is a typical one, picked so both groups' median errors sit near their overall medians (`discussion_picks.py`, OPEN_PICK). I have no release dates for the Muse models in the data; the "newer" point needs your source.
+
+# Conclusion
+- This benchmark is pretty much solved, although not for Fable yet
+- 
 
 # Appendix
 ## Model prompts
