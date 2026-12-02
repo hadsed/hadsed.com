@@ -58,7 +58,8 @@ async function getJSON(url, tries = 4) {
 // oranges), and the models a figure compares side by side (the progress chains) differ in both hue and lightness
 const MODEL_COL = {"gpt-5.5": "#22d3ee", "gpt": "#2563eb", "gpt-6.2-astra": "#8b5cf6", "gpt-6.2-sol": "#60a5fa", "gpt-6.1-terra": "#0891b2", "gpt-6-luna": "#7dd3fc",
   "opus-5": "#f472b6", "claude-fable-5": "#d946ef", "fable-5.2": "#9f1239", "opus-5.5": "#a855f7",
-  "gemini": "#ca8a04", "gemini-robotics": "#9a3412", "gemini-4-neon": "#fb923c", "gemini-4-carbon": "#f59e0b", "gemini-4-argon": "#facc15", "gemini-4-hydrogen": "#65a30d", "gemma4-31b": "#a16207"};
+  "gemini": "#ca8a04", "gemini-robotics": "#9a3412", "gemini-4-neon": "#fb923c", "gemini-4-carbon": "#f59e0b", "gemini-4-argon": "#facc15", "gemini-4-hydrogen": "#65a30d", "gemma4-31b": "#a16207",
+  "muse-spark-open": "#cbd5e1", "muse-glimmer-30b": "#94a3b8", "qwen3-vl-235b": "#2dd4bf"};
 async function slice(k) {
   if (!cache[k]) cache[k] = getJSON(new URL(`data-${k}.json${VER}`, BASE)).then((d) => {
     const R = d.rows.map((a) => { const o = {}; d.cols.forEach((c, i) => { o[c] = a[i]; }); return o; });
@@ -847,16 +848,17 @@ async function frontierFig(root) {
 }
 
 // ---------- discussion: open weights and Meta ----------
-// Open weights are the open-weight roster run before 2026-11-30 plus the two Qwen3.8 models; Meta's two Muse models
-// are open weights too but are shown as their own group. The best closed model is a reference row.
-// colors: cyan, magenta and orange, of one lightness, so no group stands out by colour alone
-const OPEN_GROUPS = [["Open weights", ["qwen3.8-27b", "qwen3.8-flash", "gemma4-31b", "qwen3-vl-235b", "qwen3-vl-8b", "molmopoint-8b"], "#22d3ee"],
-                     ["Meta", ["muse-spark-open", "muse-glimmer-30b"], "#e879f9"]];
+// Every open-weights model, grouped by its maker (all of them publish weights); the best closed model is a reference row.
+// colors: one per maker, bright enough to read on the grey renders and apart from the orange reference
+const OPEN_GROUPS = [["Alibaba", ["qwen3.8-27b", "qwen3.8-flash", "qwen3-vl-235b", "qwen3-vl-8b"], "#22d3ee"],
+                     ["Meta", ["muse-spark-open", "muse-glimmer-30b"], "#e879f9"],
+                     ["Google", ["gemma4-31b"], "#facc15"],
+                     ["Ai2", ["molmopoint-8b"], "#a3e635"]];
 const OPEN_REF = "gpt-6.2-astra", OPEN_REF_COL = "#fb923c";
 // the question each scenario opens on (figure-build/discussion_picks.py): both groups' median errors near their overall medians
 const OPEN_PICK = {"zs_v1": ["grease_nipple_006956_s20260505", "view20"], "zs_wb": ["workbench_t_pipe_fitting_000436_s20260505", "view_small"]};
 const OPEN_ROWS = () => [...OPEN_GROUPS.flatMap(([g, as, c0]) => as.map((a) => ({a, g, c0}))), {a: OPEN_REF, g: "Reference", c0: OPEN_REF_COL}];
-// one question at a time: source, target, and every open-weights, Meta and reference answer on the target, zoomed;
+// one question at a time: source, target, and every open-weights and reference answer on the target, zoomed;
 // a table of each model's error on that question below. ← → (or the flipper) step through the scenario's questions.
 async function openFig(root) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
@@ -883,14 +885,14 @@ async function openFig(root) {
     const per = OPEN_ROWS().map((x) => ({...x, rs: sl.R.filter((r) => r.sysA === x.a && r.stem === stem && r.condK === st.cond)}));
     const sets = per.flatMap(({c0, rs}) => rs.filter((r) => r.pred).map((r) => ({p: r.pred, c: c0})));
     const rows = per.map(({a, g, c0, rs}) => { const e = rs.map((r) => r.err).filter((x) => x != null), m = e.length ? median(e) : null;
-      return `<tr><td class="key"><i class="ui-swatch" style="--c:${c0}"></i><span class="ui-clip">${esc(sys(a).label)}</span></td><td>${esc(g === "Reference" ? "best closed" : g.toLowerCase())}</td><td class="num" data-v="${m ?? ""}">${m == null ? "no answer" : fmt(m, 1) + " px"}</td><td class="tags">${rs[0] ? badge(rs[0].cls) : ""}</td></tr>`; }).join("");
+      return `<tr><td class="key"><i class="ui-swatch" style="--c:${c0}"></i><span class="ui-clip">${esc(sys(a).label)}</span></td><td>${esc(g === "Reference" ? "best closed" : g)}</td><td class="num" data-v="${m ?? ""}">${m == null ? "no answer" : fmt(m, 1) + " px"}</td><td class="tags">${rs[0] ? badge(rs[0].cls) : ""}</td></tr>`; }).join("");
     body.innerHTML = `<p class="ui-eyebrow" style="margin:0.2rem 0 0.5rem;color:var(--text)">${esc(famName(sl.stems[stem]))}</p>
       <div class="ui-panels" style="--n:3;--n-phone:2">
         <figure><p class="ui-eyebrow">source</p>${fullSvg(b.src)}</figure>
         <figure><p class="ui-eyebrow">target</p>${fullSvg(cv.img)}</figure>
         <figure class="span-phone"><p class="ui-eyebrow">target zoomed</p>${zoomMany(cv.img, cv.tgt, sets)}</figure></div>
       ${RING_LEGEND()}
-      <div class="ui-table compact airy" style="margin-top:0.9rem;box-shadow:none"><table><thead><tr><th data-sort data-resize="model" data-w="9rem">model</th><th data-sort>group</th><th class="num" data-sort data-info="Pixel error · From the answer to the truth in the target image${sl.R.some((r) => r.rep > 0) ? " · Median over the model's answers" : ""}">pixel error</th><th>class</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      <div class="ui-table compact airy" style="margin-top:0.9rem;box-shadow:none"><table><thead><tr><th data-sort data-resize="model" data-w="9rem">model</th><th data-sort>maker</th><th class="num" data-sort data-info="Pixel error · From the answer to the truth in the target image${sl.R.some((r) => r.rep > 0) ? " · Median over the model's answers" : ""}">pixel error</th><th>class</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     window.ui.init(body);
   }
   root.addEventListener("ui:change", (e) => {

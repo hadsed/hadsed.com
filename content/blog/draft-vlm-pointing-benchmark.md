@@ -46,6 +46,8 @@ But view changes on single parts floating in space can be too hard a task. Many 
 ![[pointing-figures/widgets.js|answers]]
 
 The scenes are in meters, and each part has its own scale (9 mm to 1.07 m). Camera distance is computed as a function of part size (the diagonal of the bounding box) so the amount of image space is made roughly equivalent.
+
+It is interesting to measure frontier capabilities with this probe, so Open AI, Anthropic, and Gemini frontier models are included. It is also interesting to measure open source model capabilities to see the gaps. Thinking level is probably the highest configuration lever for cost and performance. I found more thinking doesn't help, and in many cases hurts, so I report data with thinking set to the lowest possible. Open source models are the exception since their performance is so poor in most configurations that it won't return an answer. For those we set the lowest reasonable thinking level. The chart in [Model costs] (link it) shows the configuration for each.
 # Losses and error
 ## Pixel loss
 **Pixel loss** (conditions that stay in the image plane)
@@ -120,7 +122,7 @@ There are still some cases where the smartest models still miss the mark, shown 
 ![[pointing-figures/widgets.js|misses]]
 In general Astra and Gemini models don't make catastrophic mistakes, just slight imprecision. Fable seems less spatially intelligent given the symmetry mistakes and significant inaccuracy.
 
-Gemini Neon and Argon seem to specialize. Neon is presented as especially good for working with 3D assets and Blender, while Argon is .... The single-shot experiment results [ turn this into a link back ] show that. Neon has a total loss of 1.8% for single-part with large view change, compared to the best model Astra-6.2 at 1.3%. For the workbench scene, Argon achieves the best loss at 5.4% compared to Astra-6.2 at 3.8%. In both cases they rank #2, which is impressive for two models that are not technically the smartest.
+Gemini Neon and Argon seem to specialize. The single-shot experiment results [ turn this into a link back ] show that. Neon has a total loss of 1.8% for single-part with large view change, compared to the best model Astra-6.2 at 1.3%. For the workbench scene, Argon achieves the best loss at 5.4% compared to Astra-6.2 at 3.8%. In both cases they rank #2, which is impressive for two models that are not technically the smartest.
 
 In the below figure I collect the samples which were wrong for any of the top models from each vendor so we can compare (note that Neon is present for single part and Argon for the workbench). Click into any cell to view the sample.
 
@@ -134,18 +136,13 @@ For single parts, Sol-6.2 does a reasonable job at keeping the loss down at 4.3%
 
 Neon does better than the other Gemini models, and even better than Sol-6.2. It makes one "wrong place" mistake but overall is quite impressive. It's worth noting that all other Gemini models hold up well, and Hydrogen does comparably to Sol-6.2.
 
-The trend holds up in the workbench scene too: Astra-6.2 is the clear winner, Terra-6.1 and Luna-6 do poorly, Sol-6.2 is comparable to Fable-5.2, and Neon seems to win. The Gemini results are interesting however, because while Neon technically does worse in 
-
-> Claude: each maker's current models from its largest class to its smallest (the class is the maker's own label: frontier, mid, small), on one view change at a time: the share of answers in each grading class, the share within r, and the total loss. Google's order is by class, so Neon (mid) sits after Carbon and Argon although it is Google's best here.
-> Claude: sources for why Neon can beat Carbon here. (1) [Introducing Gemini 4 Neon](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/), Google's launch post: "While Carbon tackles your hardest, long-horizon projects and Hydrogen handles fast everyday execution, Neon balances depth and efficiency." It also says each model has its own thinking levels ("Neon's four levels scale steadily"). (2) [Gemini 4 Neon model card](https://deepmind.google/models/model-cards/gemini-4-neon/): "Gemini 4 Neon is adapted from Gemini 4 Carbon" (same architecture and training data), built for "complex coding, analytical reasoning, and production-grade enterprise workflows". (3) [Gemini 4 Carbon is now available](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-carbon-now-available/): Carbon has "frontier visual understanding" and "stronger visual design, spatial reasoning". None of the three names pointing or spatial work as a Neon strength. Our own data gives the more direct reason: at the same "low" setting, Neon thinks about 1,450 tokens per answer, Carbon about 100 and Argon about 30 (appendix, Model costs). The setting has the same name across models but a different token budget, so Neon is the only one of the three that reasons at length before it points.
-
-
+The trend holds up in the workbench scene too: Astra-6.2 is the clear winner, Terra-6.1 and Luna-6 do poorly, Sol-6.2 is comparable to Fable-5.2 and Argon, and Neon wins from the Gemini models. Neon technically does worse on loss due to one "off the part" mistake, but it maintains a larger set of "precise" answers than the others.
 ## Open weights and Meta
 > Claude: discussion point 3 for you to write: where open weights are, and Meta's two models against them.
 
 ![[pointing-figures/widgets.js|open-weights]]
 ![[pointing-figures/widgets.js|open-weights-table]]
-> Claude: groups as in the results table. Open weights: Qwen3.8-27B, Qwen3.8 Flash, Gemma 4 31B, Qwen3-VL-235B, Qwen3-VL-8B, MolmoPoint-8B. Meta: Muse Spark Open 816B and Muse Glimmer 30B (also open weights, shown on their own). GPT-6.2 Astra is the reference row. Single part, small view surface loss: open weights 12.8% to 63.9% (best Qwen3.8-27B), Meta 25.6% and 40.3%; workbench small view: open weights 28.4% to 64.9%, Meta 35.1% and 37.2%. Meta's two models also miss on Same image, where the answer is the marked pixel itself: Muse Spark has 11 of 31 within r on the single part (median 11.5 px off), Muse Glimmer 1 of 31 (median 27 px); every open-weights model except Qwen3-VL-8B (1 of 31) gets most of them: 28 to 31 of 31, or 82 to 84 of 93 answers for Gemma 4 and Qwen3-VL-235B. The example question is a typical one, picked so both groups' median errors sit near their overall medians (`discussion_picks.py`, OPEN_PICK). I have no release dates for the Muse models in the data; the "newer" point needs your source.
+> Claude: every model here publishes its weights, so the groups are the makers: Alibaba (Qwen3.8-27B, Qwen3.8 Flash, Qwen3-VL-235B, Qwen3-VL-8B), Meta (Muse Spark Open 816B, Muse Glimmer 30B), Google (Gemma 4 31B), Ai2 (MolmoPoint-8B). GPT-6.2 Astra is the reference row. Single part, small view surface loss: open weights 12.8% to 63.9% (best Qwen3.8-27B), Meta 25.6% and 40.3%; workbench small view: open weights 28.4% to 64.9%, Meta 35.1% and 37.2%. Meta's two models also miss on Same image, where the answer is the marked pixel itself: Muse Spark has 11 of 31 within r on the single part (median 11.5 px off), Muse Glimmer 1 of 31 (median 27 px); every open-weights model except Qwen3-VL-8B (1 of 31) gets most of them: 28 to 31 of 31, or 82 to 84 of 93 answers for Gemma 4 and Qwen3-VL-235B. The example question is a typical one, picked so both groups' median errors sit near their overall medians (`discussion_picks.py`, OPEN_PICK). I have no release dates for the Muse models in the data; the "newer" point needs your source.
 
 # Conclusion
 - This benchmark is pretty much solved, although not for Fable yet
@@ -197,14 +194,14 @@ Billed cost per answer, in US dollars, mean over every answer in both scenarios.
 | <span style="color:#fb923c">■</span> gemini-4-neon | Google | low | 1,451 | 0.028 |
 | <span style="color:#65a30d">■</span> gemini-4-hydrogen | Google | low | 966 | 0.011 |
 | <span style="color:#f59e0b">■</span> gemini-4-carbon | Google | low | 100 | 0.0048 |
-| <span style="color:#ea580c">■</span> gemini-4-argon | Google | low | 31 | 0.0048 |
+| <span style="color:#facc15">■</span> gemini-4-argon | Google | low | 31 | 0.0048 |
 | <span style="color:#9a3412">■</span> gemini-robotics-er-2 | Google | off | 734 | 0.0047 |
 | <span style="color:#ca8a04">■</span> gemini-3.1-pro | Google | off | 305 | 0.0030 |
 | <span style="color:#0d9488">■</span> qwen3.8-27b | Alibaba | xhigh | 6,533 | 0.012 |
-| <span style="color:#0369a1">■</span> muse-spark-open-816b | Meta | medium | 2,417 | 0.011 |
+| <span style="color:#cbd5e1">■</span> muse-spark-open-816b | Meta | medium | 2,417 | 0.011 |
 | <span style="color:#5eead4">■</span> qwen3.8-flash | Alibaba | on | 5,023 | 0.0024 |
-| <span style="color:#facc15">■</span> muse-glimmer-30b | Meta | medium | 1,697 | 0.0023 |
-| <span style="color:#0891b2">■</span> qwen3-vl-235b | Alibaba | none | 25 | 0.0003 |
+| <span style="color:#94a3b8">■</span> muse-glimmer-30b | Meta | medium | 1,697 | 0.0023 |
+| <span style="color:#2dd4bf">■</span> qwen3-vl-235b | Alibaba | none | 25 | 0.0003 |
 | <span style="color:#a16207">■</span> gemma-4-31b | Google | off | 28 | 0.0002 |
 | <span style="color:#7c3aed">■</span> qwen3-vl-8b | Alibaba | none | 24 | 0.0001 |
 | <span style="color:#4f46e5">■</span> MolmoPoint-8B | Ai2 | none | 18 | 0 |
