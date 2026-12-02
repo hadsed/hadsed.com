@@ -550,7 +550,7 @@ function goalFig(root) {
       <rect x="0.5" y="0.5" width="${PW - 1}" height="${PH - 1}" rx="3" fill="none" stroke="var(--ui-line-strong)"/></svg>`;
   })();
   const photo = `<svg viewBox="0 0 2560 1706" style="aspect-ratio:auto" role="img" aria-label="camera A's photo with the six points"><image href="${esc(img("goal/photo.png"))}" width="2560" height="1706"/>
-    <g class="ui-diagram">${KPX.map(([x, y], i) => `<circle class="pt" cx="${x}" cy="${y}" r="34" style="fill:${RED};stroke-width:6"/><text class="pt-n" x="${x}" y="${y + 2}" style="font-size:40px;fill:#fff">${i + 1}</text>`).join("")}</g></svg>`;
+    <g class="ui-diagram">${KPX.map(([x, y], i) => `<circle class="pt" cx="${x}" cy="${y}" r="50" style="fill:${RED};stroke-width:8"/><text class="pt-n" x="${x}" y="${y + 3}" style="font-size:58px;fill:#fff">${i + 1}</text>`).join("")}</g></svg>`;
   root.innerHTML = `<figure class="ui-fig boxed"><div class="ui-panels" style="--n:2;--n-phone:1">
     <figure class="span"><p class="ui-eyebrow">Camera A</p>${photo}</figure>
     <figure><p class="ui-eyebrow">Top-down</p>${plan}</figure><figure><p class="ui-eyebrow">Camera B, reconstructed</p>${view(CAMS.B)}</figure></div></figure>`;
