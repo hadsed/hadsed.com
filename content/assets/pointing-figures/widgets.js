@@ -818,7 +818,7 @@ async function frontierFig(root) {
     const grid = dec(x0, x1).map((v) => `<line class="grid" x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - B}"/><text class="tick" x="${X(v)}" y="${H - B + 14}" text-anchor="middle">${money(v)}</text>`).join("")
       + dec(y0, y1).map((v) => `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tick" x="${L - 6}" y="${Y(v) + 3}" text-anchor="end">${+(v * 100).toPrecision(2)}%</text>`).join("");
     const on = pts.filter((p) => p.on);
-    const path = on.map((p, i) => (i ? `H${X(p.cost).toFixed(1)}V${Y(p.loss).toFixed(1)}` : `M${X(p.cost).toFixed(1)} ${Y(p.loss).toFixed(1)}`)).join("") + `H${W - R}`;
+    const path = on.map((p, i) => (i ? `H${X(p.cost).toFixed(1)}V${Y(p.loss).toFixed(1)}` : `M${X(p.cost).toFixed(1)} ${Y(p.loss).toFixed(1)}`)).join("");
     const tip = (p) => `${shortName(sl, p.s.alias)} · ${money(p.cost)} per answer · loss ${pct(p.loss)}`;
     const dots = pts.filter((p) => !p.on).map((p) => `<circle class="dot" cx="${X(p.cost).toFixed(1)}" cy="${Y(p.loss).toFixed(1)}" r="5" style="--c:${esc(p.s.colour)}" data-tip="${esc(tip(p))}"></circle>`).join("")
       // each frontier label takes the first of eight spots around its dot that overlaps no placed label and no dot
