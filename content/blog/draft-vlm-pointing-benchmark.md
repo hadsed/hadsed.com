@@ -96,14 +96,14 @@ The results are in the table below. The cells show the mean metric, either pixel
 
 # Discussion
 There are several interesting points to note from the above results.
-## Progress within each maker
+## Frontier progress
 When I first started building this benchmark we were at GPT-5.5, and results were pretty bad. GPT-5.6 was the turning point. I've grouped the models together so you can see this across the other vendors too.
 
 ![[pointing-figures/widgets.js|progress]]
 This seemed to coincide with applications that showcased CAD, digital asset creation, 3D simple scenes, and robotics capabilities later in the summer and fall. Gemini Robotics ER was the first model which had decent performance on this task, quickly followed by Fable and GPT-5.6.
 
 Clearly now the latest frontier-class models don't have much trouble with this task in general (though the next section shows there are still hard cases). It would be interesting to modify this benchmark to make it more challenging so we can track further progress.
-## What is still hard
+## Challenging cases
 There are still some cases where the frontier models still miss the mark, shown below.
 ![[pointing-figures/widgets.js|misses]]
 In general Astra and Gemini Neon models don't make catastrophic mistakes, but rather just suffer from imprecision in some cases. Fable seems less spatially intelligent as can be seen by mistakes of symmetry or significant inaccuracy.
@@ -131,27 +131,21 @@ Every model gets the same text for a condition, with no system prompt, and answe
 
 Same image:
 
-```
-The image shows one 3D object. Exactly ONE point on the object is marked with an unfilled yellow circle crossed by four short red arms. The arms stop just short of the exact center, so the marked point itself stays visible.
-
-Return the pixel coordinates of the CENTER of that marker. The image is {w} x {h} pixels. Coordinates have their origin at the TOP-LEFT corner: u grows rightward, v grows downward. Continuous values are allowed; be as precise as you can.
-```
+> The image shows one 3D object. Exactly ONE point on the object is marked with an unfilled yellow circle crossed by four short red arms. The arms stop just short of the exact center, so the marked point itself stays visible.
+>
+> Return the pixel coordinates of the CENTER of that marker. The image is {w} x {h} pixels. Coordinates have their origin at the TOP-LEFT corner: u grows rightward, v grows downward. Continuous values are allowed; be as precise as you can.
 
 Exact 2D:
 
-```
-Two images show the SAME object. The first image is the source; the second image is the target. In the source, exactly ONE point on the object is marked with an unfilled yellow circle crossed by four short red arms. The arms stop just short of the exact center, so the marked point itself stays visible. The target shows the same picture transformed in the image plane (rotated, scaled, and shifted); nothing is marked in it.
-
-Return the pixel coordinates, IN THE TARGET IMAGE, of the same physical point. The target is {w} x {h} pixels. Coordinates have their origin at the TOP-LEFT corner: u grows rightward, v grows downward. Continuous values are allowed; be as precise as you can. Do not copy the source pixel location; locate the point on the object in the target.
-```
+> Two images show the SAME object. The first image is the source; the second image is the target. In the source, exactly ONE point on the object is marked with an unfilled yellow circle crossed by four short red arms. The arms stop just short of the exact center, so the marked point itself stays visible. The target shows the same picture transformed in the image plane (rotated, scaled, and shifted); nothing is marked in it.
+>
+> Return the pixel coordinates, IN THE TARGET IMAGE, of the same physical point. The target is {w} x {h} pixels. Coordinates have their origin at the TOP-LEFT corner: u grows rightward, v grows downward. Continuous values are allowed; be as precise as you can. Do not copy the source pixel location; locate the point on the object in the target.
 
 Small and large view change, single part and workbench:
 
-```
-Two images show the SAME rigid object from two different camera viewpoints. The first image is the source; the second image is the target. In the source, exactly ONE point on the object's surface is marked with an unfilled yellow circle crossed by four short red arms. The arms stop just short of the exact center, so the marked point itself stays visible. Nothing is marked in the target.
-
-Return the pixel coordinates, IN THE TARGET IMAGE, of that same physical point on the object's surface. The target is {w} x {h} pixels. Coordinates have their origin at the TOP-LEFT corner: u grows rightward, v grows downward. Continuous values are allowed; be as precise as you can. The camera moved, so do not copy the source pixel location; find the point by the object's shape.
-```
+> Two images show the SAME rigid object from two different camera viewpoints. The first image is the source; the second image is the target. In the source, exactly ONE point on the object's surface is marked with an unfilled yellow circle crossed by four short red arms. The arms stop just short of the exact center, so the marked point itself stays visible. Nothing is marked in the target.
+>
+> Return the pixel coordinates, IN THE TARGET IMAGE, of that same physical point on the object's surface. The target is {w} x {h} pixels. Coordinates have their origin at the TOP-LEFT corner: u grows rightward, v grows downward. Continuous values are allowed; be as precise as you can. The camera moved, so do not copy the source pixel location; find the point by the object's shape.
 
 Camera roll (workbench) uses the exact 2D prompt with one sentence changed: "The target is a second photo of the same scene from almost the same place: the camera was rolled about its viewing direction, moved a little closer and shifted sideways; nothing is marked in it."
 
@@ -160,36 +154,36 @@ Coordinate frame. Some models are trained to point in a 0 to 1000 frame. Each mo
 Source: vision-agents `benchmarks/point_correspond/run/same_image.py`.
 
 ## Model costs
-Billed cost per answer, in US dollars, mean over every answer in both scenarios. Thinking is set to the lowest level each API allows. The older rows have 3 to 5 answers per question; the rest have one. MolmoPoint-8B ran on my own GPU on Modal, so it has no billed cost.
+Billed cost per answer, in US dollars, mean over every answer in both scenarios. Thinking is set to the lowest level each API allows, except for the models that ran through OpenRouter (Qwen3.8, Muse, Gemma 4), which ran at the model's own default. The older rows have 3 to 5 answers per question; the rest have one. MolmoPoint-8B ran on my own GPU on Modal, so it has no billed cost.
 
-| model | maker | thinking | output tokens per answer | thinking tokens per answer | $ per answer | answers |
-| --- | --- | --- | ---: | ---: | ---: | ---: |
-| claude-fable-5 | Anthropic | cannot be disabled | 878 | in output | 0.082 | 590 |
-| claude-fable-5.2 | Anthropic | cannot be disabled | 1,011 | in output | 0.047 | 223 |
-| claude-opus-5 | Anthropic | off | 806 | 0 | 0.027 | 1,115 |
-| claude-opus-5.5 | Anthropic | cannot be disabled | 622 | in output | 0.016 | 223 |
-| gpt-6.2-astra | OpenAI | low | 118 | 94 | 0.011 | 223 |
-| gpt-5.5 | OpenAI | off | 19 | 0 | 0.0089 | 669 |
-| gpt-5.6-sol | OpenAI | off | 27 | 0 | 0.0045 | 1,115 |
-| gpt-6.2-sol | OpenAI | low | 118 | 93 | 0.0028 | 223 |
-| gpt-6.1-terra | OpenAI | off | 19 | 0 | 0.0009 | 223 |
-| gpt-6-luna | OpenAI | off | 16 | 0 | 0.0001 | 223 |
-| gemini-4-neon | Google | low | 1,451 | 1,423 | 0.028 | 223 |
-| gemini-4-hydrogen | Google | low | 966 | 936 | 0.011 | 223 |
-| gemini-4-carbon | Google | low | 100 | 69 | 0.0048 | 223 |
-| gemini-4-argon | Google | low | 31 | 0 | 0.0048 | 223 |
-| gemini-robotics-er-2 | Google | off | 734 | 707 | 0.0047 | 1,115 |
-| gemini-3.1-pro | Google | off | 305 | 279 | 0.0030 | 1,115 |
-| qwen3.8-27b | Alibaba | provider default | 6,533 | 6,431 | 0.012 | 221 |
-| muse-spark-open-816b | Meta | provider default | 2,417 | 2,407 | 0.011 | 213 |
-| qwen3.8-flash | Alibaba | provider default | 5,023 | 4,980 | 0.0024 | 223 |
-| muse-glimmer-30b | Meta | provider default | 1,697 | ~1,700 | 0.0023 | 223 |
-| qwen3-vl-235b | Alibaba | none | 25 | 0 | 0.0003 | 669 |
-| gemma-4-31b | Google | none | 28 | 0 | 0.0002 | 669 |
-| qwen3-vl-8b | Alibaba | none | 24 | 0 | 0.0001 | 223 |
-| MolmoPoint-8B | Ai2 | none | 18 | 0 | 0 | 223 |
+| model | maker | thinking | tokens per answer | $ per answer |
+| --- | --- | --- | ---: | ---: |
+| <span style="color:#d946ef">■</span> claude-fable-5 | Anthropic | adaptive | 878 | 0.082 |
+| <span style="color:#9f1239">■</span> claude-fable-5.2 | Anthropic | adaptive | 1,011 | 0.047 |
+| <span style="color:#f472b6">■</span> claude-opus-5 | Anthropic | off | 806 | 0.027 |
+| <span style="color:#a855f7">■</span> claude-opus-5.5 | Anthropic | adaptive | 622 | 0.016 |
+| <span style="color:#8b5cf6">■</span> gpt-6.2-astra | OpenAI | low | 118 | 0.011 |
+| <span style="color:#22d3ee">■</span> gpt-5.5 | OpenAI | off | 19 | 0.0089 |
+| <span style="color:#2563eb">■</span> gpt-5.6-sol | OpenAI | off | 27 | 0.0045 |
+| <span style="color:#60a5fa">■</span> gpt-6.2-sol | OpenAI | low | 118 | 0.0028 |
+| <span style="color:#0891b2">■</span> gpt-6.1-terra | OpenAI | off | 19 | 0.0009 |
+| <span style="color:#7dd3fc">■</span> gpt-6-luna | OpenAI | off | 16 | 0.0001 |
+| <span style="color:#fb923c">■</span> gemini-4-neon | Google | low | 1,451 | 0.028 |
+| <span style="color:#65a30d">■</span> gemini-4-hydrogen | Google | low | 966 | 0.011 |
+| <span style="color:#f59e0b">■</span> gemini-4-carbon | Google | low | 100 | 0.0048 |
+| <span style="color:#ea580c">■</span> gemini-4-argon | Google | low | 31 | 0.0048 |
+| <span style="color:#9a3412">■</span> gemini-robotics-er-2 | Google | off | 734 | 0.0047 |
+| <span style="color:#ca8a04">■</span> gemini-3.1-pro | Google | off | 305 | 0.0030 |
+| <span style="color:#0d9488">■</span> qwen3.8-27b | Alibaba | xhigh | 6,533 | 0.012 |
+| <span style="color:#0369a1">■</span> muse-spark-open-816b | Meta | medium | 2,417 | 0.011 |
+| <span style="color:#5eead4">■</span> qwen3.8-flash | Alibaba | on | 5,023 | 0.0024 |
+| <span style="color:#7dd3fc">■</span> muse-glimmer-30b | Meta | medium | 1,697 | 0.0023 |
+| <span style="color:#0891b2">■</span> qwen3-vl-235b | Alibaba | none | 25 | 0.0003 |
+| <span style="color:#a16207">■</span> gemma-4-31b | Google | off | 28 | 0.0002 |
+| <span style="color:#7c3aed">■</span> qwen3-vl-8b | Alibaba | none | 24 | 0.0001 |
+| <span style="color:#4f46e5">■</span> MolmoPoint-8B | Ai2 | none | 18 | 0 |
 
-"Cannot be disabled": the Claude 5.x models refuse a request with thinking off, so they run with adaptive thinking. Output tokens count everything the model generates, thinking included; the thinking column is the part of that the provider reports as thinking. Anthropic reports thinking inside output tokens with no split ("in output"). Gemini leaves thinking out of its output count, so its thinking is total minus prompt minus output. Muse Glimmer reports slightly more thinking than output tokens. Fable 5.2 generates 1,011 tokens per answer against 118 for GPT-6.2 Astra, about 8.5 times as many. Opus 5 ran with thinking off and still generates 806. Gemini 3.1 Pro and Gemini Robotics-ER 2 report thinking tokens at the "off" setting too. Their $ per answer was computed before the billing fix that counts Gemini thinking, so it is low: with thinking billed, Gemini 3.1 Pro is about $0.0058 per answer. Token counts are means over the test-half answers of each model. "Low" thinking still costs tokens: Gemini 4 Neon thinks about 1,450 tokens per answer and Hydrogen about 970, against 30 for Argon and 100 for Carbon. Qwen3.8-27B is expensive for its size because it reasons at length by default. The open-weights models ran through OpenRouter.
+Thinking settings. Adaptive: the Claude 5.x models refuse a request with thinking off, so they run with adaptive thinking. Off, low: the setting sent to the API. For the OpenRouter models the run sent no setting, so each ran at the default that OpenRouter lists for it: xhigh for Qwen3.8-27B (it also offers low and none), reasoning on for Qwen3.8 Flash (no levels), medium for both Muse models (low is the floor), and off for Gemma 4 31B. None: the model has no thinking mode. Tokens per answer count everything the model generates, thinking included, as a mean over the test-half answers. Gemini leaves thinking out of its output count, so for Gemini it is total minus prompt tokens. Fable 5.2 generates 1,011 tokens per answer against 118 for GPT-6.2 Astra, about 8.5 times as many. Opus 5 ran with thinking off and still generates 806. "Low" thinking still costs tokens: about 1,450 for Gemini 4 Neon and 970 for Hydrogen, against 30 for Argon and 100 for Carbon. Gemini 3.1 Pro and Gemini Robotics-ER 2 think at the "off" setting too, and their $ per answer was computed before the billing fix that counts Gemini thinking, so it is low: with thinking billed, Gemini 3.1 Pro is about $0.0058 per answer. Qwen3.8-27B is expensive for its size because it ran at xhigh. The open-weights models ran through OpenRouter.
 
 ## List of models which completely failed the task
 These models were tried and left out of the results.

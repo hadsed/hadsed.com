@@ -54,10 +54,16 @@ async function getJSON(url, tries = 4) {
     catch (e) { if (i + 1 >= tries) throw e; await new Promise((ok) => setTimeout(ok, 800 * 2 ** i)); }
   }
 }
+// one colour per model, used by every widget: each maker keeps its hue family (OpenAI blues, Anthropic pinks, Google
+// oranges), and the models a figure compares side by side (the progress chains) differ in both hue and lightness
+const MODEL_COL = {"gpt-5.5": "#22d3ee", "gpt": "#2563eb", "gpt-6.2-astra": "#8b5cf6", "gpt-6.2-sol": "#60a5fa", "gpt-6.1-terra": "#0891b2", "gpt-6-luna": "#7dd3fc",
+  "opus-5": "#f472b6", "claude-fable-5": "#d946ef", "fable-5.2": "#9f1239", "opus-5.5": "#a855f7",
+  "gemini": "#ca8a04", "gemini-robotics": "#9a3412", "gemini-4-neon": "#fb923c", "gemini-4-carbon": "#f59e0b", "gemini-4-argon": "#ea580c", "gemini-4-hydrogen": "#65a30d", "gemma4-31b": "#a16207"};
 async function slice(k) {
   if (!cache[k]) cache[k] = getJSON(new URL(`data-${k}.json${VER}`, BASE)).then((d) => {
     const R = d.rows.map((a) => { const o = {}; d.cols.forEach((c, i) => { o[c] = a[i]; }); return o; });
     for (const r of R) { r.sysA = d.systems[r.sys].alias; r.condK = d.conds[r.cond]; r.stemK = d.stems[r.stem]; r.key = k; }
+    for (const x of d.systems) if (MODEL_COL[x.alias]) x.colour = MODEL_COL[x.alias];
     return Object.assign(d, {R, key: k});
   });
   return cache[k];
@@ -590,8 +596,6 @@ function droneFig(root) {
 const PROGRESS_CHAINS = {OpenAI: ["gpt-5.5", "gpt", "gpt-6.2-astra"], Anthropic: ["opus-5", "claude-fable-5", "fable-5.2"],
                          Google: ["gemini", "gemini-robotics", "gemini-4-neon"]};
 const PROGRESS_PICKS = {"OpenAI": {"zs_v1": [["hinge_001555_s20260506", "view60"], ["waffle_plate_017837_s20260505", "view20"], ["mesh_panel_013785_s20260505", "view60"]], "zs_wb": [["workbench_battery_holder_000098_s20260506", "view_large"], ["workbench_t_slot_rail_019540_s20260505", "view_large"], ["workbench_bearing_retainer_cap_002669_s20260505", "view_small"]]}, "Anthropic": {"zs_v1": [["battery_holder_000098_s20260506", "view60"], ["f_bracket_014000_s20260505", "view20"], ["waffle_plate_017837_s20260505", "view20"]], "zs_wb": [["workbench_bearing_retainer_cap_002669_s20260505", "view_large"], ["workbench_f_bracket_014000_s20260505", "view_small"], ["workbench_sprocket_001611_s20260505", "view_large"]]}, "Google": {"zs_v1": [["mesh_panel_013785_s20260505", "view60"], ["battery_holder_000098_s20260506", "view20"], ["cable_routing_panel_004986_s20260505", "view60"]], "zs_wb": [["workbench_sprocket_001611_s20260505", "view_large"], ["workbench_waffle_plate_017837_s20260505", "view_small"], ["workbench_bearing_retainer_cap_002669_s20260505", "view_large"]]}};
-// oldest to newest; bright and of one lightness, so each reads on the grey renders and none stands out by itself
-const GEN_COL = ["#c084fc", "#fb923c", "#22d3ee"];
 const VIEWS = {zs_v1: ["view20", "view60"], zs_wb: ["view_small", "view_large"]};
 const scenarioSeg = (name) => `<span class="ui-field"><span class="ui-label">scenario</span><span class="ui-seg" data-name="${name}"><button value="zs_v1" aria-pressed="true">single part</button><button value="zs_wb">workbench</button></span></span>`;
 // a modal of whole questions: the marked source beside the target with every listed answer, in its model's colour
@@ -619,9 +623,9 @@ async function progressFig(root) {
     const err = (rs) => { const e = rs.map((r) => r.err).filter((x) => x != null); return e.length ? median(e) : null; };
     qs = PROGRESS_PICKS[st.maker][st.k].map(([stem, cond]) => {
       const si = sl.stems.indexOf(stem), per = chain.map((s) => sl.R.filter((r) => r.sysA === s.alias && r.stem === si && r.condK === cond));
-      const sets = per.flatMap((rs, g) => rs.filter((r) => r.pred).map((r) => ({p: r.pred, c: GEN_COL[g]})));
+      const sets = per.flatMap((rs, g) => rs.filter((r) => r.pred).map((r) => ({p: r.pred, c: chain[g].colour})));
       const legend = `<div class="ui-table compact airy" style="margin-top:0.85rem;box-shadow:none"><table><thead><tr><th>model</th><th class="num">pixel error</th></tr></thead><tbody>${chain.map((s, g) =>
-        `<tr><td class="key"><i class="ui-swatch" style="--c:${GEN_COL[g]}"></i><span class="ui-clip">${esc(s.label)}</span></td><td class="num">${err(per[g]) == null ? "no answer" : fmt(err(per[g]), 1) + " px"}</td></tr>`).join("")}</tbody></table></div>`;
+        `<tr><td class="key"><i class="ui-swatch" style="--c:${chain[g].colour}"></i><span class="ui-clip">${esc(s.label)}</span></td><td class="num">${err(per[g]) == null ? "no answer" : fmt(err(per[g]), 1) + " px"}</td></tr>`).join("")}</tbody></table></div>`;
       return {stem, cond, sets, per, legend};
     });
     const cards = qs.map(({stem, cond, sets, per}, i) => {
@@ -633,7 +637,7 @@ async function progressFig(root) {
     const views = VIEWS[st.k];
     const rows = chain.map((s, g) => {
       const cells = views.map((c) => { const rs = cellRows(sl, s.alias, c); return `<td class="num" style="white-space:nowrap">${pct(famMean(rs, "surf"))} <span class="ui-muted">${rs.filter((r) => r.cls === "precise").length}/${rs.length}</span></td>`; }).join("");
-      return `<tr><td class="key"><i class="ui-swatch" style="--c:${GEN_COL[g]}"></i><span class="ui-clip">${esc(s.label)}</span></td>${cells}</tr>`;
+      return `<tr><td class="key"><i class="ui-swatch" style="--c:${chain[g].colour}"></i><span class="ui-clip">${esc(s.label)}</span></td>${cells}</tr>`;
     }).join("");
     body.innerHTML = `<div class="ui-panels cards compact" style="--n:3;--n-phone:3">${cards}</div>
       <div class="ui-table compact airy" style="margin-top:0.9rem;box-shadow:none"><table><thead><tr><th data-resize="model" data-w="9rem">model</th>${views.map((c) =>
@@ -715,13 +719,12 @@ async function overlapFig(root) {
     const wrong = (r) => r && r.cls !== "precise";
     qs = [...by.values()].filter((q) => q.rs.some(wrong)).map((q) => ({...q, n: q.rs.filter(wrong).length, sev: q.rs.reduce((a, r) => a + (r ? SEV[r.cls] ?? 7 : 0), 0)}));
     qs.sort((a, b) => b.n - a.n || b.rs.map((r) => wrong(r) ? 1 : 0).join("").localeCompare(a.rs.map((r) => wrong(r) ? 1 : 0).join("")) || b.sev - a.sev);
-    const cols = qs.length, groups = [3, 2, 1].map((n) => [n, qs.filter((q) => q.n === n).length]).filter(([, c]) => c);
+    const cols = qs.length;
     const cell = (q, m, i) => { const r = q.rs[m];
       return r ? `<button class="cell" style="--c:var(--tone-${TONE[r.cls]})" data-modal="" data-slide="${i}" title="${esc(famName(q.stem))} · ${esc(LABEL[q.cond].toLowerCase())} · ${esc(CLS_NAME[r.cls])}" aria-label="${esc(famName(q.stem))}, ${esc(CLS_NAME[r.cls])}"></button>` : `<span class="cell none"></span>`; };
     const used = CLS_ORDER.filter((c) => qs.some((q) => q.rs.some((r) => r && r.cls === c)));
     body.innerHTML = `<div class="ui-heat" style="--cols:${cols};margin-top:0.3rem">
-        ${sys.map((s, m) => `<span class="lbl">${esc(shortName(sl, s.alias))}</span><span class="cells">${qs.map((q, i) => cell(q, m, i)).join("")}</span>`).join("")}
-        <span class="sep">${groups.map(([n, c]) => `<span style="grid-column:span ${c}" title="wrong for ${n === 3 ? "all three" : n === 2 ? "two" : "one"} of the models">${n === 3 ? "all 3" : n + " of 3"}</span>`).join("")}</span></div>
+        ${sys.map((s, m) => `<span class="lbl">${esc(shortName(sl, s.alias))}</span><span class="cells">${qs.map((q, i) => cell(q, m, i)).join("")}</span>`).join("")}</div>
       <div class="ui-legend boxed" style="margin-top:0.9rem">${used.map((c) => `<span><i class="ui-swatch" style="--c:var(--tone-${TONE[c]})"></i>${esc(CLS_NAME[c])}</span>`).join("")}</div>`;
   }
   root.addEventListener("ui:change", (e) => { if (e.detail.name === "ovk" && e.detail.value !== k) { k = e.detail.value; draw(); } });
