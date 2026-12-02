@@ -913,17 +913,21 @@ async function openTable(root) {
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("otk")}</div><div data-body></div></figure>`;
   const body = root.querySelector("[data-body]");
   function draw() {
+    // first answer per question only, so every model is scored on the same question set (some ran three repeats);
+    // a question a model never answered counts against it in "precise"
     const sl = S[k], conds = sl.conds, sys = (a) => sl.systems.find((s) => s.alias === a);
-    const avg = (a) => { const v = conds.map((c) => famMean(cellRows(sl, a, c), PIXEL.has(c) ? "px" : "surf")).filter((x) => x != null); return v.reduce((x, y) => x + y, 0) / v.length; };
+    const R0 = sl.R.filter((r) => !r.rep), nQ = new Set(R0.map((r) => r.stem + "|" + r.condK)).size;
+    const cell = (a, c) => R0.filter((r) => r.sysA === a && r.condK === c);
+    const avg = (a) => { const v = conds.map((c) => famMean(cell(a, c), PIXEL.has(c) ? "px" : "surf")).filter((x) => x != null); return v.reduce((x, y) => x + y, 0) / v.length; };
     const row = (a, c0) => {
-      const s = sys(a), all = sl.R.filter((r) => r.sysA === a), p = all.filter((r) => r.cls === "precise").length;
-      return `<tr><td class="key"><i class="ui-swatch" style="--c:${c0}"></i><span class="ui-clip">${esc(s.label)}</span></td>${conds.map((c) => `<td class="num">${pct(famMean(cellRows(sl, a, c), PIXEL.has(c) ? "px" : "surf"))}</td>`).join("")}<td class="num" style="white-space:nowrap">${p} / ${all.length}</td></tr>`;
+      const s = sys(a), p = R0.filter((r) => r.sysA === a && r.cls === "precise").length;
+      return `<tr><td class="key"><i class="ui-swatch" style="--c:${c0}"></i><span class="ui-clip">${esc(s.label)}</span></td>${conds.map((c) => `<td class="num">${pct(famMean(cell(a, c), PIXEL.has(c) ? "px" : "surf"))}</td>`).join("")}<td class="num" style="white-space:nowrap">${p} / ${nQ}</td></tr>`;
     };
     const ncol = conds.length + 2;
     const groups = OPEN_GROUPS.map(([g, as, c0]) => `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">${esc(g)}<span class="n">${as.length}</span></th></tr>` + as.slice().sort((x, y) => avg(x) - avg(y)).map((a) => row(a, c0)).join("")).join("")
       + `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">Reference: best closed model</th></tr>` + row(OPEN_REF, OPEN_REF_COL);
     body.innerHTML = `<div class="ui-table"><table><thead><tr><th data-resize="model" data-w="9rem">model</th>${conds.map((c) =>
-        `<th class="num" data-info="${esc(LABEL[c])} · ${PIXEL.has(c) ? "Pixel loss, as % of the image diagonal" : "Surface loss, as % of the part's size along its surface"} · Mean over part families; lower is better">${esc(SHORT[c])}</th>`).join("")}<th class="num" data-info="Precise · Answers within r, every condition">precise</th></tr></thead><tbody>${groups}</tbody></table></div>`;
+        `<th class="num" data-info="${esc(LABEL[c])} · ${PIXEL.has(c) ? "Pixel loss, as % of the image diagonal" : "Surface loss, as % of the part's size along its surface"} · Mean over part families, first answer per question; lower is better">${esc(SHORT[c])}</th>`).join("")}<th class="num" data-info="Precise · Questions answered within r, every condition · First answer per question; a question with no answer counts as a miss">precise</th></tr></thead><tbody>${groups}</tbody></table></div>`;
     window.ui.init(body);
   }
   root.addEventListener("ui:change", (e) => { if (e.detail.name === "otk" && e.detail.value !== k) { k = e.detail.value; draw(); } });
