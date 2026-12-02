@@ -115,6 +115,7 @@ In general Astra and Gemini Neon models don't make catastrophic mistakes, but ra
 ## Degradation along the frontier
 ![[pointing-figures/widgets.js|degradation]]
 > Claude: each maker's current models from its largest class to its smallest (the class is the maker's own label: frontier, mid, small), on one view change at a time: the share of answers in each grading class, the share within r, and the total loss. Google's order is by class, so Neon (mid) sits after Carbon and Argon although it is Google's best here.
+> Claude: sources for why Neon can beat Carbon here. (1) [Introducing Gemini 4 Neon](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/), Google's launch post: "While Carbon tackles your hardest, long-horizon projects and Hydrogen handles fast everyday execution, Neon balances depth and efficiency." It also says each model has its own thinking levels ("Neon's four levels scale steadily"). (2) [Gemini 4 Neon model card](https://deepmind.google/models/model-cards/gemini-4-neon/): "Gemini 4 Neon is adapted from Gemini 4 Carbon" (same architecture and training data), built for "complex coding, analytical reasoning, and production-grade enterprise workflows". (3) [Gemini 4 Carbon is now available](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-carbon-now-available/): Carbon has "frontier visual understanding" and "stronger visual design, spatial reasoning". None of the three names pointing or spatial work as a Neon strength. Our own data gives the more direct reason: at the same "low" setting, Neon thinks about 1,450 tokens per answer, Carbon about 100 and Argon about 30 (appendix, Model costs). The setting has the same name across models but a different token budget, so Neon is the only one of the three that reasons at length before it points.
 
 
 ## Open weights and Meta
@@ -161,34 +162,34 @@ Source: vision-agents `benchmarks/point_correspond/run/same_image.py`.
 ## Model costs
 Billed cost per answer, in US dollars, mean over every answer in both scenarios. Thinking is set to the lowest level each API allows. The older rows have 3 to 5 answers per question; the rest have one. MolmoPoint-8B ran on my own GPU on Modal, so it has no billed cost.
 
-| model | maker | thinking | $ per answer | answers |
-| --- | --- | --- | ---: | ---: |
-| claude-fable-5 | Anthropic | cannot be disabled | 0.082 | 590 |
-| claude-fable-5.2 | Anthropic | cannot be disabled | 0.047 | 223 |
-| claude-opus-5 | Anthropic | off | 0.027 | 1,115 |
-| claude-opus-5.5 | Anthropic | cannot be disabled | 0.016 | 223 |
-| gpt-6.2-astra | OpenAI | low | 0.011 | 223 |
-| gpt-5.5 | OpenAI | off | 0.0089 | 669 |
-| gpt-5.6-sol | OpenAI | off | 0.0045 | 1,115 |
-| gpt-6.2-sol | OpenAI | low | 0.0028 | 223 |
-| gpt-6.1-terra | OpenAI | off | 0.0009 | 223 |
-| gpt-6-luna | OpenAI | off | 0.0001 | 223 |
-| gemini-4-neon | Google | low | 0.028 | 223 |
-| gemini-4-hydrogen | Google | low | 0.011 | 223 |
-| gemini-4-carbon | Google | low | 0.0048 | 223 |
-| gemini-4-argon | Google | low | 0.0048 | 223 |
-| gemini-robotics-er-2 | Google | off | 0.0047 | 1,115 |
-| gemini-3.1-pro | Google | off | 0.0030 | 1,115 |
-| qwen3.8-27b | Alibaba | provider default | 0.012 | 221 |
-| muse-spark-open-816b | Meta | provider default | 0.011 | 213 |
-| qwen3.8-flash | Alibaba | provider default | 0.0024 | 223 |
-| muse-glimmer-30b | Meta | provider default | 0.0023 | 223 |
-| qwen3-vl-235b | Alibaba | none | 0.0003 | 669 |
-| gemma-4-31b | Google | none | 0.0002 | 669 |
-| qwen3-vl-8b | Alibaba | none | 0.0001 | 223 |
-| MolmoPoint-8B | Ai2 | none | 0 | 223 |
+| model | maker | thinking | output tokens per answer | thinking tokens per answer | $ per answer | answers |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| claude-fable-5 | Anthropic | cannot be disabled | 878 | in output | 0.082 | 590 |
+| claude-fable-5.2 | Anthropic | cannot be disabled | 1,011 | in output | 0.047 | 223 |
+| claude-opus-5 | Anthropic | off | 806 | 0 | 0.027 | 1,115 |
+| claude-opus-5.5 | Anthropic | cannot be disabled | 622 | in output | 0.016 | 223 |
+| gpt-6.2-astra | OpenAI | low | 118 | 94 | 0.011 | 223 |
+| gpt-5.5 | OpenAI | off | 19 | 0 | 0.0089 | 669 |
+| gpt-5.6-sol | OpenAI | off | 27 | 0 | 0.0045 | 1,115 |
+| gpt-6.2-sol | OpenAI | low | 118 | 93 | 0.0028 | 223 |
+| gpt-6.1-terra | OpenAI | off | 19 | 0 | 0.0009 | 223 |
+| gpt-6-luna | OpenAI | off | 16 | 0 | 0.0001 | 223 |
+| gemini-4-neon | Google | low | 1,451 | 1,423 | 0.028 | 223 |
+| gemini-4-hydrogen | Google | low | 966 | 936 | 0.011 | 223 |
+| gemini-4-carbon | Google | low | 100 | 69 | 0.0048 | 223 |
+| gemini-4-argon | Google | low | 31 | 0 | 0.0048 | 223 |
+| gemini-robotics-er-2 | Google | off | 734 | 707 | 0.0047 | 1,115 |
+| gemini-3.1-pro | Google | off | 305 | 279 | 0.0030 | 1,115 |
+| qwen3.8-27b | Alibaba | provider default | 6,533 | 6,431 | 0.012 | 221 |
+| muse-spark-open-816b | Meta | provider default | 2,417 | 2,407 | 0.011 | 213 |
+| qwen3.8-flash | Alibaba | provider default | 5,023 | 4,980 | 0.0024 | 223 |
+| muse-glimmer-30b | Meta | provider default | 1,697 | ~1,700 | 0.0023 | 223 |
+| qwen3-vl-235b | Alibaba | none | 25 | 0 | 0.0003 | 669 |
+| gemma-4-31b | Google | none | 28 | 0 | 0.0002 | 669 |
+| qwen3-vl-8b | Alibaba | none | 24 | 0 | 0.0001 | 223 |
+| MolmoPoint-8B | Ai2 | none | 18 | 0 | 0 | 223 |
 
-"Cannot be disabled": the Claude 5.x models refuse a request with thinking off, so they run with adaptive thinking. "Low" thinking still costs tokens: Gemini 4 Neon thinks about 1,450 tokens per answer and Hydrogen about 970, against 30 for Argon and 100 for Carbon. Qwen3.8-27B is expensive for its size because it reasons at length by default. The open-weights models ran through OpenRouter.
+"Cannot be disabled": the Claude 5.x models refuse a request with thinking off, so they run with adaptive thinking. Output tokens count everything the model generates, thinking included; the thinking column is the part of that the provider reports as thinking. Anthropic reports thinking inside output tokens with no split ("in output"). Gemini leaves thinking out of its output count, so its thinking is total minus prompt minus output. Muse Glimmer reports slightly more thinking than output tokens. Fable 5.2 generates 1,011 tokens per answer against 118 for GPT-6.2 Astra, about 8.5 times as many. Opus 5 ran with thinking off and still generates 806. Gemini 3.1 Pro and Gemini Robotics-ER 2 report thinking tokens at the "off" setting too. Their $ per answer was computed before the billing fix that counts Gemini thinking, so it is low: with thinking billed, Gemini 3.1 Pro is about $0.0058 per answer. Token counts are means over the test-half answers of each model. "Low" thinking still costs tokens: Gemini 4 Neon thinks about 1,450 tokens per answer and Hydrogen about 970, against 30 for Argon and 100 for Carbon. Qwen3.8-27B is expensive for its size because it reasons at length by default. The open-weights models ran through OpenRouter.
 
 ## List of models which completely failed the task
 These models were tried and left out of the results.
@@ -204,3 +205,17 @@ Stopped after partial runs, with 20 to 70% of answers that did not parse:
 - Mistral Large 4
 - Nemotron 3.5 Super VL
 - GLM-5.3 Flash
+
+Excluded after the September probe (same 42 development images):
+- GLM-4.6V: median error 19.7 px, 5% of answers within 8 px, and one empty answer.
+- Inkling: median error 33.7 px, 14% within 8 px.
+- Qwen3.6-27B: median error 18.7 px on 14 images, at 15 to 35 s per call.
+- DeepSeek V4 Flash (vision preview): median error 44 px in the 0 to 1000 frame (max 450 px) and 23.9 px in pixels (max 275 px), with one answer that ran to the 16k token cap.
+- Gemini Robotics-ER 1.6 (preview): retired by Google before the runs; Gemini Robotics-ER 2 replaced it.
+
+Failed in the July prototype, before the current benchmark existed:
+- UI-TARS 1.5 7B: the parser rejected every coordinate tuple the provider returned.
+- Molmo2 8B: two Fireworks deployments never returned an answer.
+- Nemotron 3 Nano Omni 30B: returns box centers only, no point; dropped in the September redesign without a run.
+- MAI-UI-8B, POINTS-GUI-G-8B, GUI-Actor-7B and GroundNext-7B: listed as candidates, never deployed.
+- Qwen3-VL-8B and CroPond-7B were rarely within 8 px on the 20-part prototype. Qwen3-VL-8B stayed in for the results; CroPond failed again on the September probe (above).
