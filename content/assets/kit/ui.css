@@ -542,3 +542,24 @@ html:has(.ui-modal[open]) { overflow: hidden; }
 /* the tags never widen the name column: they take its width and wrap inside it */
 .ui-table td.key .ui-narrow-only { width: 0; min-width: 100%; }
 .ui-table td.key .ui-narrow-only .ui-badge { white-space: normal; }
+
+/* ---------- Heatmap: one row per series, one small square per item, coloured by a tone ----------
+   <div class="ui-heat" style="--cols:24"><span class="lbl">model</span><span class="cells">
+     <button class="cell" style="--c:var(--tone-near)" title="…" data-modal="…" data-slide="0"></button>…</span>…</div>
+   Rows line up because every row has --cols cells; a cell with no value takes .none. */
+/* a square never gets smaller than about 0.6rem: a narrow screen scrolls the squares sideways, the labels stay put */
+.ui-heat { display: grid; grid-template-columns: max-content minmax(calc(var(--cols, 20) * 0.62rem), 1fr); gap: 0.3rem 0.7rem; align-items: center; overflow-x: auto; padding-bottom: 0.2rem; }
+.ui-heat .lbl { position: sticky; left: 0; z-index: 1; background: #111823; padding-right: 0.4rem; }
+.ui-heat .lbl { color: var(--muted); font-size: 0.78rem; white-space: nowrap; }
+.ui-heat .cells { display: grid; grid-template-columns: repeat(var(--cols, 20), minmax(0, 1fr)); gap: 2px; }
+.ui-heat .cell { display: block; aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 2px; background: var(--c, var(--ui-line)); cursor: pointer; }
+.ui-heat .cell.none { background: var(--ui-sunk); cursor: default; }
+.ui-heat .cell:hover, .ui-heat .cell:focus-visible { outline: 1.5px solid var(--bright); outline-offset: 1px; }
+.ui-heat .sep { grid-column: 2; display: grid; grid-template-columns: repeat(var(--cols, 20), minmax(0, 1fr)); gap: 2px; color: var(--muted); font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.ui-heat .sep > span { border-top: 1px solid var(--ui-line-strong); padding-top: 0.2rem; white-space: nowrap; overflow: hidden; }
+
+/* ---------- Stacked bar: shares of a whole, one segment per class ----------
+   <span class="ui-stack"><i style="--c:var(--tone-precise);--w:62%" title="precise 62%"></i>…</span> */
+.ui-stack { display: flex; width: 100%; min-width: 6rem; height: 0.7rem; border-radius: 2px; overflow: hidden; background: var(--ui-sunk); vertical-align: middle; }
+.ui-stack > i { display: block; width: var(--w); background: var(--c); }
+.ui-stack > i + i { box-shadow: inset 1px 0 0 rgba(0, 0, 0, 0.35); }

@@ -2,7 +2,7 @@
 // Embedded from the draft as ![[pointing-figures/widgets.js|<name>]], where <name> is one of
 //   explorer · results-single-shot (both datasets) · results-single-part · results-workbench · results-harness-workbench
 //   and the static figures above the tables: goal · drone · task · answers · grading
-//   and the discussion figures: progress · misses · open-weights (one question at a time) · open-weights-table
+//   and the discussion figures: progress · misses · misses-overlap · degradation · open-weights (one question at a time) · open-weights-table
 // The post is single-shot only (2026-11-30): the explorer shows no harness switch unless its slices are listed in SLICES.
 // The site turns each embed into <div class="widget-mount" data-widget="<name>"> and loads this module once.
 // Everything is drawn with the figure kit (hadsed.com/design-system: ui.css + ui.js), which the page loads:
@@ -15,7 +15,7 @@ const VER = new URL(import.meta.url).search;
 const SLICES = {explorer: ["zs_v1", "zs_wb"], "results-single-part": ["zs_v1"], "results-single-shot": ["zs_v1", "zs_wb"],
                 "results-workbench": ["zs_wb"], "results-harness-workbench": ["h_wb"],
                 task: ["zs_v1", "zs_wb"], answers: ["zs_wb"], grading: ["zs_v1", "zs_wb"], goal: [], drone: [],
-                progress: ["zs_v1", "zs_wb"], misses: ["zs_v1", "zs_wb"], "open-weights": ["zs_v1", "zs_wb"], "open-weights-table": ["zs_v1", "zs_wb"]};
+                progress: ["zs_v1", "zs_wb"], misses: ["zs_v1", "zs_wb"], "misses-overlap": ["zs_v1", "zs_wb"], degradation: ["zs_v1", "zs_wb"], "open-weights": ["zs_v1", "zs_wb"], "open-weights-table": ["zs_v1", "zs_wb"]};
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const R6 = 6.7, RINGS = [R6, 2 * R6, 3 * R6], RING_COL = ["#22c55e", "#eab308", "#ef4444"], ANSWER = "#3b82f6";
 const PIXEL = new Set(["same_image", "exact_2d", "view_roll"]);
@@ -652,39 +652,128 @@ async function progressFig(root) {
   draw();
 }
 
-// ---------- discussion: the best model of each maker, its five largest errors ----------
+// ---------- discussion: the best model of each maker, every answer it got wrong ----------
+// "Wrong" is every graded answer outside r (not precise), largest pixel error first. Each model's row pages
+// through them five at a time; a card opens the row's whole list in the modal.
 const MISS_MODELS = ["gpt-6.2-astra", "fable-5.2", "gemini-4-neon"];
+const missesOf = (sl, a) => sl.R.filter((r) => r.sysA === a && r.err != null && r.cls !== "precise").sort((x, y) => y.err - x.err);
+const shortName = (sl, a) => sl.systems.find((x) => x.alias === a).label.replace(/^claude-/, "");
 async function missesFig(root) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
-  let k = "zs_v1";
+  let k = "zs_v1", lists = [], page = [];
+  const PER = 5;
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("mk")}</div><div data-body></div></figure>`;
   const body = root.querySelector("[data-body]");
-  const worst = (sl, a) => sl.R.filter((r) => r.sysA === a && r.err != null).sort((x, y) => y.err - x.err).slice(0, 5);
-  const name = (sl, a) => sl.systems.find((x) => x.alias === a).label.replace(/^claude-/, "");
-  let lists = [];
+  const card = (sl, r, m, i) => {
+    const cv = sl.bundles[r.stemK].conds[r.condK], tgt = cv.tgt, pred = r.pred;
+    const s0 = Math.min(512, Math.max(110, 2.3 * Math.hypot(pred[0] - tgt[0], pred[1] - tgt[1])));
+    const cx = (tgt[0] + pred[0]) / 2, cy = (tgt[1] + pred[1]) / 2;
+    const x0 = Math.max(0, Math.min(512 - s0, cx - s0 / 2)), y0 = Math.max(0, Math.min(512 - s0, cy - s0 / 2));
+    return `<figure><div class="ui-tile" data-modal="" data-row="${m}" data-slide="${i}" aria-label="open ${esc(famName(r.stemK))} full size"><svg viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${s0.toFixed(1)} ${s0.toFixed(1)}"><image href="${esc(img(cv.img))}" width="512" height="512"/>${marks(tgt, pred, s0 / 200)}</svg></div>
+      <figcaption class="cap">${esc(famName(r.stemK))}</figcaption></figure>`;
+  };
+  // empty cards keep the row's height and columns when the last page is short
+  const blank = `<figure aria-hidden="true" style="visibility:hidden"><svg viewBox="0 0 1 1"></svg><figcaption class="cap">&nbsp;</figcaption></figure>`;
+  const rowCards = (m) => { const sl = S[k], l = lists[m], p = page[m];
+    return l.slice(p * PER, p * PER + PER).map((r, j) => card(sl, r, m, p * PER + j)).join("") + blank.repeat(Math.max(0, PER - (l.length - p * PER))); };
   function draw() {
     const sl = S[k];
-    lists = MISS_MODELS.map((a) => worst(sl, a));
-    const rowsHtml = MISS_MODELS.map((a, m) => {
-      const cards = lists[m].map((r, i) => {
-        const cv = sl.bundles[r.stemK].conds[r.condK], tgt = cv.tgt, pred = r.pred;
-        const s0 = Math.min(512, Math.max(110, 2.3 * Math.hypot(pred[0] - tgt[0], pred[1] - tgt[1])));
-        const cx = (tgt[0] + pred[0]) / 2, cy = (tgt[1] + pred[1]) / 2;
-        const x0 = Math.max(0, Math.min(512 - s0, cx - s0 / 2)), y0 = Math.max(0, Math.min(512 - s0, cy - s0 / 2));
-        return `<figure><div class="ui-tile" data-modal="" data-row="${m}" data-slide="${i}" aria-label="open ${esc(famName(r.stemK))} full size"><svg viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${s0.toFixed(1)} ${s0.toFixed(1)}"><image href="${esc(img(cv.img))}" width="512" height="512"/>${marks(tgt, pred, s0 / 200)}</svg></div>
-          <figcaption class="cap">${esc(famName(r.stemK))}</figcaption></figure>`;
-      }).join("");
-      return `<p class="ui-eyebrow" style="margin:${m ? "1.1rem" : "0.2rem"} 0 0.45rem">${esc(name(sl, a))}</p>
-        <div class="ui-panels cards compact" style="--n:5;--n-phone:3">${cards}</div>`;
-    }).join("");
-    body.innerHTML = rowsHtml + RING_LEGEND(ANSWER);
+    lists = MISS_MODELS.map((a) => missesOf(sl, a)); page = MISS_MODELS.map(() => 0);
+    body.innerHTML = MISS_MODELS.map((a, m) => { const n = lists[m].length, pages = Math.max(1, Math.ceil(n / PER));
+      return `<div class="ui-bar" style="margin:${m ? "1rem" : "0.2rem"} 0 0.45rem"><p class="ui-eyebrow" style="margin:0">${esc(shortName(sl, a))}</p><span class="ui-muted" style="font-size:0.78rem">${n} wrong</span>
+          <span class="ui-gap"></span><span class="ui-step" data-name="mp${m}" data-total="${pages}" data-value="1"><button class="ui-icon" data-step="-1" aria-label="previous five">←</button><output>1 / ${pages}</output><button class="ui-icon" data-step="1" aria-label="next five">→</button></span></div>
+        <div class="ui-panels cards compact" data-row="${m}" style="--n:5;--n-phone:3">${rowCards(m)}</div>`; }).join("") + RING_LEGEND(ANSWER);
+    window.ui.init(body);
   }
-  root.addEventListener("ui:change", (e) => { if (e.detail.name === "mk" && e.detail.value !== k) { k = e.detail.value; draw(); } });
+  root.addEventListener("ui:change", (e) => {
+    const {name, value} = e.detail;
+    if (name === "mk" && value !== k) { k = value; draw(); return; }
+    const mm = /^mp(\d)$/.exec(name || "");
+    if (mm) { const m = Number(mm[1]), p = Number(value) - 1; if (p === page[m]) return; page[m] = p; body.querySelector(`.ui-panels[data-row="${m}"]`).innerHTML = rowCards(m); }
+  });
   root.addEventListener("click", (e) => {
     const t = e.target.closest(".ui-tile[data-modal]");
-    if (t) { const m = Number(t.dataset.row); t.dataset.modal = fillModal(root, S[k], lists[m], name(S[k], MISS_MODELS[m])); }
+    if (t) { const m = Number(t.dataset.row); t.dataset.modal = fillModal(root, S[k], lists[m], shortName(S[k], MISS_MODELS[m])); }
   });
   draw();
+}
+
+// ---------- discussion: where the three best models' misses overlap ----------
+// One column per question that at least one of them got wrong, one row per model; each square is that model's
+// grading class on the question. Columns: missed by all three first, then two, then one. A square opens the question.
+async function overlapFig(root) {
+  const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
+  let k = "zs_v1", qs = [];
+  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("ovk")}</div><div data-body></div></figure>`;
+  const body = root.querySelector("[data-body]");
+  const SEV = {precise: 0, near: 1, mid: 2, wrong_region: 3, background: 4, wrong_part: 5, off_canvas: 6, undecodable: 7};
+  function draw() {
+    const sl = S[k], sys = MISS_MODELS.map((a) => sl.systems.find((s) => s.alias === a));
+    const by = new Map();
+    for (const r of sl.R) { const m = MISS_MODELS.indexOf(r.sysA); if (m < 0) continue; const key = r.stem + ":" + r.condK;
+      if (!by.has(key)) by.set(key, {stem: r.stemK, cond: r.condK, rs: MISS_MODELS.map(() => null)}); const q = by.get(key); if (!q.rs[m]) q.rs[m] = r; }
+    const wrong = (r) => r && r.cls !== "precise";
+    qs = [...by.values()].filter((q) => q.rs.some(wrong)).map((q) => ({...q, n: q.rs.filter(wrong).length, sev: q.rs.reduce((a, r) => a + (r ? SEV[r.cls] ?? 7 : 0), 0)}));
+    qs.sort((a, b) => b.n - a.n || b.rs.map((r) => wrong(r) ? 1 : 0).join("").localeCompare(a.rs.map((r) => wrong(r) ? 1 : 0).join("")) || b.sev - a.sev);
+    const cols = qs.length, groups = [3, 2, 1].map((n) => [n, qs.filter((q) => q.n === n).length]).filter(([, c]) => c);
+    const cell = (q, m, i) => { const r = q.rs[m];
+      return r ? `<button class="cell" style="--c:var(--tone-${TONE[r.cls]})" data-modal="" data-slide="${i}" title="${esc(famName(q.stem))} · ${esc(LABEL[q.cond].toLowerCase())} · ${esc(CLS_NAME[r.cls])}" aria-label="${esc(famName(q.stem))}, ${esc(CLS_NAME[r.cls])}"></button>` : `<span class="cell none"></span>`; };
+    const used = CLS_ORDER.filter((c) => qs.some((q) => q.rs.some((r) => r && r.cls === c)));
+    body.innerHTML = `<div class="ui-heat" style="--cols:${cols};margin-top:0.3rem">
+        ${sys.map((s, m) => `<span class="lbl">${esc(shortName(sl, s.alias))}</span><span class="cells">${qs.map((q, i) => cell(q, m, i)).join("")}</span>`).join("")}
+        <span class="sep">${groups.map(([n, c]) => `<span style="grid-column:span ${c}" title="wrong for ${n === 3 ? "all three" : n === 2 ? "two" : "one"} of the models">${n === 3 ? "all 3" : n + " of 3"}</span>`).join("")}</span></div>
+      <div class="ui-legend boxed" style="margin-top:0.9rem">${used.map((c) => `<span><i class="ui-swatch" style="--c:var(--tone-${TONE[c]})"></i>${esc(CLS_NAME[c])}</span>`).join("")}</div>`;
+  }
+  root.addEventListener("ui:change", (e) => { if (e.detail.name === "ovk" && e.detail.value !== k) { k = e.detail.value; draw(); } });
+  root.addEventListener("click", (e) => {
+    const t = e.target.closest(".ui-heat .cell[data-modal]");
+    if (!t) return;
+    const sl = S[k], sys = MISS_MODELS.map((a) => sl.systems.find((s) => s.alias === a));
+    t.dataset.modal = fillQuestionModal(root, sl, qs.map((q) => ({stem: q.stem, cond: q.cond,
+      sets: q.rs.flatMap((r, m) => r && r.pred ? [{p: r.pred, c: sys[m].colour}] : []),
+      legend: `<div class="ui-table compact airy" style="margin-top:0.85rem;box-shadow:none"><table><thead><tr><th>model</th><th class="num">pixel error</th><th>class</th></tr></thead><tbody>${q.rs.map((r, m) =>
+        `<tr><td class="key"><i class="ui-swatch" style="--c:${esc(sys[m].colour)}"></i><span class="ui-clip">${esc(shortName(sl, sys[m].alias))}</span></td><td class="num">${r && r.err != null ? fmt(r.err, 1) + " px" : "no answer"}</td><td>${r ? badge(r.cls) : ""}</td></tr>`).join("")}</tbody></table></div>`})));
+  });
+  draw();
+}
+
+// ---------- discussion: degradation across the frontier ----------
+// Each maker's current models, from its largest class to its smallest (the class is the maker's own: frontier, mid,
+// small), and how their answers on a view change spread over the grading classes.
+const DEGRADE = {OpenAI: ["gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna"], Anthropic: ["fable-5.2", "opus-5.5"],
+                 Google: ["gemini-4-carbon", "gemini-4-argon", "gemini-4-neon", "gemini-4-hydrogen"]};
+async function degradeFig(root) {
+  const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
+  const st = {k: "zs_v1", cond: "view20"};
+  root.innerHTML = `<figure class="ui-fig" data-ui-scope><div class="ui-bar">${scenarioSeg("dk")}</div><div class="ui-bar" data-conds></div><div data-body></div></figure>`;
+  const condBar = root.querySelector("[data-conds]"), body = root.querySelector("[data-body]");
+  function conds() {
+    const vs = VIEWS[st.k]; if (!vs.includes(st.cond)) st.cond = vs[0];
+    condBar.innerHTML = `<span class="ui-field"><span class="ui-label">view</span><span class="ui-seg" data-name="dc">${vs.map((c) => `<button value="${c}" aria-pressed="${c === st.cond}">${esc(TOG[c])}</button>`).join("")}</span></span>`;
+    window.ui.init(condBar); draw();
+  }
+  function draw() {
+    const sl = S[st.k], c = st.cond;
+    const used = new Set();
+    const row = (a) => { const s = sl.systems.find((x) => x.alias === a); if (!s) return "";
+      const rs = cellRows(sl, a, c), n = {}; for (const r of rs) n[r.cls] = (n[r.cls] || 0) + 1;
+      const segs = CLS_ORDER.filter((k) => n[k]).map((k) => { used.add(k); const w = (100 * n[k]) / rs.length;
+        return `<i style="--c:var(--tone-${TONE[k]});--w:${w.toFixed(2)}%" title="${esc(CLS_NAME[k])} ${n[k]} of ${rs.length}"></i>`; }).join("");
+      const p = n.precise || 0;
+      return `<tr><td class="key"><span class="ui-clip">${esc(shortName(sl, a))}</span></td><td class="ui-muted">${esc(s.tier)}</td><td style="width:42%"><span class="ui-stack">${segs}</span></td>
+        <td class="num" data-v="${p / rs.length}">${Math.round((100 * p) / rs.length)}%</td><td class="num">${pct(famMean(rs, "surf"))}</td></tr>`; };
+    const rows = Object.entries(DEGRADE).map(([mk, as]) => `<tr class="ui-group"><th colspan="5" scope="rowgroup">${esc(mk)}</th></tr>` + as.map(row).join("")).join("");
+    body.innerHTML = `<div class="ui-table"><table><thead><tr><th data-resize="model" data-w="8rem">model</th><th>class</th><th>answers by grading class</th>
+        <th class="num" data-info="Precise · Answers within r, of all answers">precise</th><th class="num" data-info="Total loss · Surface loss, as % of the part's size along its surface · Mean over questions; lower is better">loss</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="ui-legend boxed" style="margin-top:0.8rem">${CLS_ORDER.filter((k) => used.has(k)).map((k) => `<span><i class="ui-swatch" style="--c:var(--tone-${TONE[k]})"></i>${esc(CLS_NAME[k])}</span>`).join("")}</div>`;
+    window.ui.init(body);
+  }
+  root.addEventListener("ui:change", (e) => {
+    const {name, value} = e.detail;
+    if (name === "dk" && value !== st.k) { st.k = value; conds(); }
+    else if (name === "dc" && value !== st.cond) { st.cond = value; draw(); }
+  });
+  conds();
 }
 
 // ---------- discussion: open weights and Meta ----------
@@ -782,7 +871,7 @@ function mountAll() {
       : name === "explorer" ? explorer(el) : name === "results-harness-workbench" ? table(el, "h_wb", true)
       : name === "results-single-shot" ? singleShot(el)
       : name === "task" ? taskFig(el) : name === "answers" ? answersFig(el) : name === "grading" ? gradingFig(el) : name === "goal" ? goalFig(el)
-      : name === "drone" ? droneFig(el) : name === "progress" ? progressFig(el) : name === "misses" ? missesFig(el) : name === "open-weights" ? openFig(el) : name === "open-weights-table" ? openTable(el)
+      : name === "drone" ? droneFig(el) : name === "progress" ? progressFig(el) : name === "misses" ? missesFig(el) : name === "misses-overlap" ? overlapFig(el) : name === "degradation" ? degradeFig(el) : name === "open-weights" ? openFig(el) : name === "open-weights-table" ? openTable(el)
       : SLICES[name] ? table(el, SLICES[name][0], false) : Promise.reject(new Error(`no widget named "${name}"`));
     run.then(() => window.ui.init(el)).catch((e) => {
       for (const k of SLICES[name] || []) delete cache[k];

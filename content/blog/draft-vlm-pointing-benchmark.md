@@ -23,8 +23,8 @@ These capabilities become important in applications where the intent can be subt
 ![[pointing-figures/widgets.js|drone]]
 
 Camera pose-tracking in a sports video similarly relies on identifying high-quality keypoints for good 3D reconstruction results.
-![[Pasted image 20261201162608.png]]
 ![[pointing-figures/widgets.js|goal]]
+![[soccer-figure.jpg]]
 
 In this article I'll describe a benchmark for point tracking using simple mechanical parts in two different scenes and report costs and performance on open- and closed-source VLMs in a single-shot scenario.
 # Experimental setup
@@ -32,25 +32,10 @@ For benchmarking VLM pointing capability, I chose a set of parts from [BenchCAD]
 ![[pointing-figures/widgets.js|task]]
 This can be a little too hard of a task. Many mechanical parts have symmetries or smooth surfaces that can be hard even for humans to track. It's also not clear from a visual standpoint if a part rotated somehow or the camera did. To suss out those confounders I also tested on a workbench scene where parts sit on a table and shadows, bench features, and other parts give helpful landmarks to suggest a simple perspective shift in a static scene.
 ![[pointing-figures/widgets.js|answers]]
-> Claude: native rebuild of the grease nipple figure with the current models (sealed test half, workbench small view change; this question is not on the dropped list). The toggle switches between the model classes of the results table; the zoom window is fixed so the picture holds still.
 
-The scenes are in meters, and each part has its own scale. Camera distance is computed as a function of part size (the diagonal of the bounding box)
-
-> Claude: camera setup for each case, for you to write up. Source: `benchmarks/point_correspond/data/render.py`, `exact2d.py` and `workbench.py` on the vision-agents branch `claude/fable-handoff-simplify-6b38a3`.
->
-> - **3D unit.** Scenes are in metres, with each part at its native CAD scale (9 mm to 1.07 m). Camera distances are given in part diameters D, the diagonal of the part's bounding box, so a small part and a big part get the same framing. All images are 512 × 512 px.
-> - **Single part, source view.** Random azimuth (0 to 360°), elevation 25 to 65° above the horizon, distance 2.2 to 3.0 D. The lens is set so that the part's bounding sphere fills 72% of the half-frame.
-> - **Same image.** The target image is the source view itself. No camera change.
-> - **Exact 2D transform (single part).** No new render. The source image is rotated 20° in the plane, scaled to 0.85 and shifted by 8% of the short side (41 px). This is a pure 2D warp.
-> - **Small and large view change (single part).** The source camera orbits 20° (small) or 60° (large) about the vertical axis through the part centre. Distance, elevation and lens stay the same, so only the viewing direction changes. The direction (left or right) is random per part, and is the same for both.
-> - **Workbench, source view.** A person standing at the front of the bench: eye height 1.3 to 1.8 m over a 0.9 m bench (scaled to the part), looking down 20 to 45°, from 20 to 60° to one side of straight on. Distance 2 to 7 D. The lens makes the part span 32 to 50% of the frame.
-> - **Camera roll (workbench).** The workbench's version of the exact 2D case, as a real camera move: the source camera rolls 20° about its optical axis, moves 15% closer and shifts so the part moves 8% of the short side. No new 3D information.
-> - **Small and large view change (workbench).** A new person-camera that steps across the front of the bench by 25 to 40° (small) or 50 to 80° (large) of azimuth. Each view draws its own eye height, pitch and lens, so the distance also changes inside the 2 to 7 D band.
-
+The scenes are in meters, and each part has its own scale (9 mm to 1.07 m). Camera distance is computed as a function of part size (the diagonal of the bounding box) so the amount of image space is made roughly equivalent.
 # Losses and error
-
-> Claude: units, for you to write up. Pixel distances are in pixels of the 512 × 512 image the model answered about (the diagonal is 724 px). Pixel loss is that distance as a fraction of the diagonal, so 1% ≈ 7.2 px, close to the 6.7 px precise radius r. Surface loss has no unit: the geodesic distance g and the part's geodesic diameter G are both in metres, and the ratio cancels them. The figures show both losses as percents (% of the image diagonal, % of the part's size along its surface). Grading classes use pixels, not surface distance, since 2026-09-10: in surface terms the human tolerance clicks varied 16× across parts, in pixels only 1.7×.
-
+## Pixel loss
 **Pixel loss** (conditions that stay in the image plane)
 
 $$
@@ -60,7 +45,7 @@ $$
 - $\hat{u}$: the pixel the system answered
 - $u^{*}$: the marked point's pixel in the same image
 - $W, H$: the image size, 512 × 512 here, so the divisor is the diagonal
-
+## Surface loss
 **Surface loss** (conditions where the camera moves)
 
 $$
@@ -69,7 +54,7 @@ $$
 
 - $g$: the geodesic distance across the part's surface, from where the answer's ray lands to the true point
 - $G$: the part's geodesic diameter, the longest such distance anywhere on it
-
+## Total loss
 **Total loss** (the number in every cell)
 
 $$
@@ -80,6 +65,8 @@ $$
 - $A_f$: the answers given on family $f$
 - $\ell$: the pixel or surface loss, depending on the condition
 
+I use the total loss when we need a single measure of performance, say, to sort the results tables below.
+## Grading classes
 **Grading classes**, with $d = \lVert \hat{u} - u^{*} \rVert$ in the answered image and $r = 6.7$ px:
 
 $$
@@ -94,8 +81,8 @@ $$
 \end{cases}
 $$
 
+The grading classes use pixel distance because when I tested my own click errors they varied by 1.7x of each other. With surface distance there was a 16x variance across multiple clicks. The interface for the models is essentially image pixel selection, and oblique angles can amplify surface distances even when they're small in pixel space. For these reasons, pixel distance is the natural choice.
 ![[pointing-figures/widgets.js|grading]]
-> Claude: the grading classes figure is now native, with one real test answer per class from the current data (picks in `figure-build/widgets.js`, GRADE_PICKS).
 
 # Results
 ## Qualitative understanding
@@ -103,28 +90,32 @@ I've put a small explorer here to review individual samples easily. It's helpful
 
 ![[pointing-figures/widgets.js|explorer]]
 ## Single-shot experiments
+The results are in the table below. The cells show the mean metric, either pixel or surface loss. The histogram in each cell shows the distribution of that metric for that model-task pair. Clicking a cell opens an inline explorer for reviewing individual samples. Lower is better.
 
 ![[pointing-figures/widgets.js|results-single-shot]]
-> Claude: ten models added 2026-11-30 (GPT-6.2 Astra and Sol, GPT-6.1 Terra, GPT-6 Luna, Opus 5.5, Fable 5.2, Gemini 4 Carbon, Argon, Neon, Hydrogen), sealed test half, one answer per cell (the older rows have 1 to 5). Thinking is at the lowest level each API allows: low for GPT-6.2 and Gemini 4, off for Terra and Luna, adaptive for the two Claude models (they refuse disabled). Gemini 4 Neon and Hydrogen still think about 1,450 and 970 tokens per answer at low; Argon and Carbon about 30 and 100. Billed cost per answer: Astra $0.011, Sol $0.003, Terra $0.0009, Luna $0.0001, Opus 5.5 $0.017, Fable 5.2 $0.049, Carbon $0.0055, Argon $0.0048, Neon $0.029, Hydrogen $0.011 (Carbon and Argon at the price through 2026-11-30). Source: vision-agents branch `claude/project-thread-7frmvs`, `study/systems_addendum_v3.json`, rows under `/data/runs-2026-11-30` on the Modal volume.
->
-> Claude: 16 single-part view questions dropped 2026-11-30 (Had's review of every missed view question): symmetry leaves the marked point ambiguous, with no texture, lighting or asymmetric feature to break it. Parts: bearing retainer cap, double simplex sprocket, impeller, motor end cap, pulley, sprocket, tee nut (both view changes); fan shroud and grease nipple (large view only). Single part now has N = 21 questions for Small view (was 28) and 16 for Large view (was 25); Same image and Exact 2D keep all 31, since a pixel copy is not ambiguous. No workbench questions dropped. Effect: Large view losses fall sharply for the top models (GPT-6.2 Astra 10.4% to 1.3%, Gemini 4 Neon 10.6% to 1.8%, GPT-6.2 Sol 11.9% to 4.3%) and the top three keep their order. List and reason: `figure-build/dropped.json` here and vision-agents `study/dropped_2026-11-30.json`.
->
-> Claude: models excluded after the 42-fixture coordinate probe (no sealed test calls): LFM2.5-VL-3B (median 107 px in the 0-1000 frame, answers cluster at round values), Moondream 3.1 (0 of 42 parsed in the 0-1000 frame; 16 of 42 in pixels with a median of 324 px), CroPond-7B on its authors' eval path (median 78 px, 1 of 42 within 6.7 px, the same in all three coordinate frames; no better on 12 dev parts with two images, about 55 px, 0 precise). Source: vision-agents `study/systems_addendum_v2.json`, `_v3.json`, and `_v4.json` (branch `claude/project-thread-ftnmjk`).
->
-> Claude: four open-weights models added 2026-11-30 through OpenRouter, one answer per cell, provider-default reasoning (no thinking field): Qwen3.8-27B and Qwen3.8 Flash (Alibaba), Muse Spark Open 816B-A42B and Muse Glimmer 30B (Meta). Each was probed in both coordinate conventions and run in the better one (pixels for Qwen3.8-27B; the 0 to 1000 frame for the other three). Coverage: 239 of 239 answers for Glimmer and Flash, 237 for Qwen3.8-27B, 228 for Muse Spark (two view lanes hit their caps). Unusable answers: Qwen3.8-27B 20, Qwen3.8 Flash 9, the Muse models 0. Billed cost per answer: Qwen3.8-27B $0.016 (long reasoning), Muse Spark $0.012, Qwen3.8 Flash $0.0025, Muse Glimmer $0.0023. Best of the four on the small view change: Qwen3.8-27B, 12.8% single part and 33.7% workbench (GPT-6.2 Astra: 0.8% and 2.2%). Five more were tried and left out after partial runs with 20 to 70% unparsed answers: Kimi K3.1 Pro, DeepSeek V4.1 Flash, Mistral Large 4, Nemotron 3.5 Super VL, GLM-5.3 Flash. Open-weights spend for the day: about $11.50 including probes and the partial runs.
 
 # Discussion
+There are several interesting points to note from the above results.
 ## Progress within each maker
-> Claude: discussion point 1 for you to write: how each maker's models improved, single part and workbench.
+When I first started building this benchmark we were at GPT-5.5, and results were pretty bad. GPT-5.6 was the turning point. I've grouped the models together so you can see this across the other vendors too.
 
 ![[pointing-figures/widgets.js|progress]]
-> Claude: three questions per maker and scenario where the oldest model of the chain misses and the newest lands within r; click a card for the source. Chains, old to new: GPT-5.5 → GPT-5.6 Sol → GPT-6.2 Astra; Claude Opus 5 → Fable 5 → Fable 5.2; Gemini 3.1 Pro → Gemini Robotics-ER 2 → Gemini 4 Neon (Neon, not Carbon, because it is Google's best here). Rule and picks: `figure-build/discussion_picks.py` (writes PROGRESS_PICKS in `widgets.js`). The older models have 3 to 5 answers per question, so the captions give their median. Surface loss on the view changes, oldest → newest. Single part, small / large view: OpenAI 31.3% / 48.0% → 0.85% / 1.3%; Anthropic 19.5% / 40.4% → 2.2% / 8.9%; Google 21.9% / 40.3% → 0.8% / 1.8%. Workbench, small / large view: OpenAI 34.3% / 40.6% → 2.2% / 3.8%; Anthropic 24.2% / 29.7% → 8.4% / 6.2%; Google 21.9% / 29.8% → 2.7% / 7.2%.
+This seemed to coincide with applications that showcased CAD, digital asset creation, 3D simple scenes, and robotics capabilities later in the summer and fall. Gemini Robotics ER was the first model which had decent performance on this task, quickly followed by Fable and GPT-5.6.
 
+Clearly now the latest frontier-class models don't have much trouble with this task in general (though the next section shows there are still hard cases). It would be interesting to modify this benchmark to make it more challenging so we can track further progress.
 ## What is still hard
-> Claude: discussion point 2 for you to write: the mistakes of the best model of each maker.
-
+There are still some cases where the frontier models still miss the mark, shown below.
 ![[pointing-figures/widgets.js|misses]]
-> Claude: each maker's best model (GPT-6.2 Astra, Claude Fable 5.2, Gemini 4 Neon) and its five largest pixel errors over every condition of the test half, computed in `widgets.js` (no hand picks). Precise answers: single part Astra 94 / 99, Neon 94 / 99, Fable 5.2 82 / 99; workbench Astra 113 / 124, Neon 100 / 124, Fable 5.2 82 / 124. Astra's and Neon's worst single-part errors are about 21 px (just past 3r); Fable 5.2 has two misses near 150 px (wing nut and slotted plate, large view). The same questions recur across makers: worm screw (large view) and parallel key (large view) are in the top five of all three on the single part; twisted drill (large view) is in all three on the workbench. Of the thirty, two are not 3D view changes: Neon's duct elbow under the exact 2D transform (single part, 8.6 px) and its T pipe fitting under camera roll (workbench, 13.5 px).
+In general Astra and Gemini Neon models don't make catastrophic mistakes, but rather just suffer from imprecision in some cases. Fable seems less spatially intelligent as can be seen by mistakes of symmetry or significant inaccuracy.
+
+> Claude: each maker's best model (GPT-6.2 Astra, Claude Fable 5.2, Gemini 4 Neon) and every answer it got wrong (outside r), largest pixel error first, five per page. Single part: Astra 5, Fable 17, Neon 5 wrong; workbench: 11, 42, 24. The grid below has one column per question that any of the three got wrong, each square that model's grading class; click a square for the question. Single part: 19 questions (2 wrong for all three, 4 for two, 13 for one); workbench: 52 (5, 15, 32).
+
+![[pointing-figures/widgets.js|misses-overlap]]
+
+## Degradation along the frontier
+![[pointing-figures/widgets.js|degradation]]
+> Claude: each maker's current models from its largest class to its smallest (the class is the maker's own label: frontier, mid, small), on one view change at a time: the share of answers in each grading class, the share within r, and the total loss. Google's order is by class, so Neon (mid) sits after Carbon and Argon although it is Google's best here.
+
 
 ## Open weights and Meta
 > Claude: discussion point 3 for you to write: where open weights are, and Meta's two models against them.
@@ -132,3 +123,84 @@ I've put a small explorer here to review individual samples easily. It's helpful
 ![[pointing-figures/widgets.js|open-weights]]
 ![[pointing-figures/widgets.js|open-weights-table]]
 > Claude: groups as in the results table. Open weights: Qwen3.8-27B, Qwen3.8 Flash, Gemma 4 31B, Qwen3-VL-235B, Qwen3-VL-8B, MolmoPoint-8B. Meta: Muse Spark Open 816B and Muse Glimmer 30B (also open weights, shown on their own). GPT-6.2 Astra is the reference row. Single part, small view surface loss: open weights 12.8% to 63.9% (best Qwen3.8-27B), Meta 25.6% and 40.3%; workbench small view: open weights 28.4% to 64.9%, Meta 35.1% and 37.2%. Meta's two models also miss on Same image, where the answer is the marked pixel itself: Muse Spark has 11 of 31 within r on the single part (median 11.5 px off), Muse Glimmer 1 of 31 (median 27 px); every open-weights model except Qwen3-VL-8B (1 of 31) gets most of them: 28 to 31 of 31, or 82 to 84 of 93 answers for Gemma 4 and Qwen3-VL-235B. The example question is a typical one, picked so both groups' median errors sit near their overall medians (`discussion_picks.py`, OPEN_PICK). I have no release dates for the Muse models in the data; the "newer" point needs your source.
+
+# Appendix
+## Model prompts
+Every model gets the same text for a condition, with no system prompt, and answers through structured output as a JSON object with two numbers, `u` and `v`. There is one call per answer and no retry when the answer does not parse. The wording was frozen before the sealed test half was run; the runner refuses to start if the text differs from the frozen copy.
+
+Same image:
+
+```
+The image shows one 3D object. Exactly ONE point on the object is marked with an unfilled yellow circle crossed by four short red arms. The arms stop just short of the exact center, so the marked point itself stays visible.
+
+Return the pixel coordinates of the CENTER of that marker. The image is {w} x {h} pixels. Coordinates have their origin at the TOP-LEFT corner: u grows rightward, v grows downward. Continuous values are allowed; be as precise as you can.
+```
+
+Exact 2D:
+
+```
+Two images show the SAME object. The first image is the source; the second image is the target. In the source, exactly ONE point on the object is marked with an unfilled yellow circle crossed by four short red arms. The arms stop just short of the exact center, so the marked point itself stays visible. The target shows the same picture transformed in the image plane (rotated, scaled, and shifted); nothing is marked in it.
+
+Return the pixel coordinates, IN THE TARGET IMAGE, of the same physical point. The target is {w} x {h} pixels. Coordinates have their origin at the TOP-LEFT corner: u grows rightward, v grows downward. Continuous values are allowed; be as precise as you can. Do not copy the source pixel location; locate the point on the object in the target.
+```
+
+Small and large view change, single part and workbench:
+
+```
+Two images show the SAME rigid object from two different camera viewpoints. The first image is the source; the second image is the target. In the source, exactly ONE point on the object's surface is marked with an unfilled yellow circle crossed by four short red arms. The arms stop just short of the exact center, so the marked point itself stays visible. Nothing is marked in the target.
+
+Return the pixel coordinates, IN THE TARGET IMAGE, of that same physical point on the object's surface. The target is {w} x {h} pixels. Coordinates have their origin at the TOP-LEFT corner: u grows rightward, v grows downward. Continuous values are allowed; be as precise as you can. The camera moved, so do not copy the source pixel location; find the point by the object's shape.
+```
+
+Camera roll (workbench) uses the exact 2D prompt with one sentence changed: "The target is a second photo of the same scene from almost the same place: the camera was rolled about its viewing direction, moved a little closer and shifted sideways; nothing is marked in it."
+
+Coordinate frame. Some models are trained to point in a 0 to 1000 frame. Each model was probed in both frames on 42 development images and run in the better one. The Gemini models, Gemma 4, the Qwen3-VL models, Qwen3.8 Flash and both Meta models use the 0 to 1000 frame; there the coordinate paragraph reads "Return the coordinates ... as integers in 0-1000: u = 1000 * (pixel u / image width), v = 1000 * (pixel v / image height)." All other models, Qwen3.8-27B included, answer in pixels. MolmoPoint-8B answers with its own point tokens, so it gets the first paragraph of the prompt and one sentence: "Point to the CENTER of that marker." for same image, and "Point to that same physical point in the second image." for the rest.
+
+Source: vision-agents `benchmarks/point_correspond/run/same_image.py`.
+
+## Model costs
+Billed cost per answer, in US dollars, mean over every answer in both scenarios. Thinking is set to the lowest level each API allows. The older rows have 3 to 5 answers per question; the rest have one. MolmoPoint-8B ran on my own GPU on Modal, so it has no billed cost.
+
+| model | maker | thinking | $ per answer | answers |
+| --- | --- | --- | ---: | ---: |
+| claude-fable-5 | Anthropic | cannot be disabled | 0.082 | 590 |
+| claude-fable-5.2 | Anthropic | cannot be disabled | 0.047 | 223 |
+| claude-opus-5 | Anthropic | off | 0.027 | 1,115 |
+| claude-opus-5.5 | Anthropic | cannot be disabled | 0.016 | 223 |
+| gpt-6.2-astra | OpenAI | low | 0.011 | 223 |
+| gpt-5.5 | OpenAI | off | 0.0089 | 669 |
+| gpt-5.6-sol | OpenAI | off | 0.0045 | 1,115 |
+| gpt-6.2-sol | OpenAI | low | 0.0028 | 223 |
+| gpt-6.1-terra | OpenAI | off | 0.0009 | 223 |
+| gpt-6-luna | OpenAI | off | 0.0001 | 223 |
+| gemini-4-neon | Google | low | 0.028 | 223 |
+| gemini-4-hydrogen | Google | low | 0.011 | 223 |
+| gemini-4-carbon | Google | low | 0.0048 | 223 |
+| gemini-4-argon | Google | low | 0.0048 | 223 |
+| gemini-robotics-er-2 | Google | off | 0.0047 | 1,115 |
+| gemini-3.1-pro | Google | off | 0.0030 | 1,115 |
+| qwen3.8-27b | Alibaba | provider default | 0.012 | 221 |
+| muse-spark-open-816b | Meta | provider default | 0.011 | 213 |
+| qwen3.8-flash | Alibaba | provider default | 0.0024 | 223 |
+| muse-glimmer-30b | Meta | provider default | 0.0023 | 223 |
+| qwen3-vl-235b | Alibaba | none | 0.0003 | 669 |
+| gemma-4-31b | Google | none | 0.0002 | 669 |
+| qwen3-vl-8b | Alibaba | none | 0.0001 | 223 |
+| MolmoPoint-8B | Ai2 | none | 0 | 223 |
+
+"Cannot be disabled": the Claude 5.x models refuse a request with thinking off, so they run with adaptive thinking. "Low" thinking still costs tokens: Gemini 4 Neon thinks about 1,450 tokens per answer and Hydrogen about 970, against 30 for Argon and 100 for Carbon. Qwen3.8-27B is expensive for its size because it reasons at length by default. The open-weights models ran through OpenRouter.
+
+## List of models which completely failed the task
+These models were tried and left out of the results.
+
+Failed the coordinate probe (42 development images, no calls on the test half):
+- LFM2.5-VL-3B: median error 107 px in the 0 to 1000 frame, with answers clustered at round values.
+- Moondream 3.1: 0 of 42 answers parsed in the 0 to 1000 frame; in pixels, 16 of 42 parsed with a median error of 324 px.
+- CroPond-7B, on its authors' own evaluation code: median error 78 px and 1 of 42 within 6.7 px, the same in all three coordinate frames. On 12 two-image development parts it was no better: about 55 px, none precise.
+
+Stopped after partial runs, with 20 to 70% of answers that did not parse:
+- Kimi K3.1 Pro
+- DeepSeek V4.1 Flash
+- Mistral Large 4
+- Nemotron 3.5 Super VL
+- GLM-5.3 Flash
