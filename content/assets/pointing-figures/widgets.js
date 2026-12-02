@@ -801,7 +801,8 @@ async function frontierFig(root) {
     const pts = sl.systems.filter((s) => s.company !== "Reference" && (st.acc === "all" || s.access === st.acc)).map((s) => {
       const rs = cellRows(sl, s.alias, c), cs = rs.map((r) => r.cost).filter((x) => x != null);
       const cost = cs.length ? cs.reduce((a, b) => a + b, 0) / cs.length : 0, loss = famMean(rs, "surf");
-      return {s, cost, loss, prec: rs.filter((r) => r.cls === "precise").length, n: rs.length};
+      const r0 = rs.filter((r) => !r.rep);
+      return {s, cost, loss, prec: r0.filter((r) => r.cls === "precise").length, n: r0.length};
     }).filter((p) => p.cost > 0 && p.loss != null && p.loss > 0);
     pts.sort((a, b) => a.cost - b.cost || a.loss - b.loss);
     let best = Infinity; for (const p of pts) { p.on = p.loss < best; if (p.on) best = p.loss; }
@@ -836,7 +837,7 @@ async function frontierFig(root) {
     const rows = on.map((p) => `<tr><td class="key"><i class="ui-swatch" style="--c:${esc(p.s.colour)}"></i><span class="ui-clip">${esc(shortName(sl, p.s.alias))}</span></td><td class="num">${money(p.cost)}</td><td class="num">${pct(p.loss)}</td><td class="num">${p.prec}/${p.n}</td></tr>`).join("");
     body.innerHTML = `<svg class="ui-plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="cost against total loss, one dot per model">${grid}${axes}<path class="front" d="${path}"/>${dots}</svg>
       <div class="ui-table compact airy" style="margin-top:0.6rem"><table><thead><tr><th data-resize="model" data-w="9rem">on the frontier</th><th class="num">$ / answer</th>
-        <th class="num" data-info="Total loss · Surface loss, as % of the part's size along its surface · Mean over part families; lower is better">loss</th><th class="num" data-info="Precise · Answers within r, of all answers">precise</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+        <th class="num" data-info="Total loss · Surface loss, as % of the part's size along its surface · Mean over part families; lower is better">loss</th><th class="num" data-info="Precise · Questions in this view answered within r · First answer per question">precise</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     window.ui.init(body);
   }
   root.addEventListener("ui:change", (e) => {
@@ -913,21 +914,20 @@ async function openTable(root) {
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("otk")}</div><div data-body></div></figure>`;
   const body = root.querySelector("[data-body]");
   function draw() {
-    // first answer per question only, so every model is scored on the same question set (some ran three repeats);
-    // a question a model never answered counts against it in "precise"
+    // first answer per question only, so every model is scored on the same question set (some ran three repeats)
     const sl = S[k], conds = sl.conds, sys = (a) => sl.systems.find((s) => s.alias === a);
-    const R0 = sl.R.filter((r) => !r.rep), nQ = new Set(R0.map((r) => r.stem + "|" + r.condK)).size;
+    const R0 = sl.R.filter((r) => !r.rep);
     const cell = (a, c) => R0.filter((r) => r.sysA === a && r.condK === c);
     const avg = (a) => { const v = conds.map((c) => famMean(cell(a, c), PIXEL.has(c) ? "px" : "surf")).filter((x) => x != null); return v.reduce((x, y) => x + y, 0) / v.length; };
     const row = (a, c0) => {
-      const s = sys(a), p = R0.filter((r) => r.sysA === a && r.cls === "precise").length;
-      return `<tr><td class="key"><i class="ui-swatch" style="--c:${c0}"></i><span class="ui-clip">${esc(s.label)}</span></td>${conds.map((c) => `<td class="num">${pct(famMean(cell(a, c), PIXEL.has(c) ? "px" : "surf"))}</td>`).join("")}<td class="num" style="white-space:nowrap">${p} / ${nQ}</td></tr>`;
+      const s = sys(a);
+      return `<tr><td class="key"><i class="ui-swatch" style="--c:${c0}"></i><span class="ui-clip">${esc(s.label)}</span></td>${conds.map((c) => `<td class="num">${pct(famMean(cell(a, c), PIXEL.has(c) ? "px" : "surf"))}</td>`).join("")}</tr>`;
     };
-    const ncol = conds.length + 2;
+    const ncol = conds.length + 1;
     const groups = OPEN_GROUPS.map(([g, as, c0]) => `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">${esc(g)}<span class="n">${as.length}</span></th></tr>` + as.slice().sort((x, y) => avg(x) - avg(y)).map((a) => row(a, c0)).join("")).join("")
       + `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">Reference: best closed model</th></tr>` + row(OPEN_REF, OPEN_REF_COL);
     body.innerHTML = `<div class="ui-table"><table><thead><tr><th data-resize="model" data-w="9rem">model</th>${conds.map((c) =>
-        `<th class="num" data-info="${esc(LABEL[c])} · ${PIXEL.has(c) ? "Pixel loss, as % of the image diagonal" : "Surface loss, as % of the part's size along its surface"} · Mean over part families, first answer per question; lower is better">${esc(SHORT[c])}</th>`).join("")}<th class="num" data-info="Precise · Questions answered within r, every condition · First answer per question; a question with no answer counts as a miss">precise</th></tr></thead><tbody>${groups}</tbody></table></div>`;
+        `<th class="num" data-info="${esc(LABEL[c])} · ${PIXEL.has(c) ? "Pixel loss, as % of the image diagonal" : "Surface loss, as % of the part's size along its surface"} · Mean over part families, first answer per question; lower is better">${esc(SHORT[c])}</th>`).join("")}</tr></thead><tbody>${groups}</tbody></table></div>`;
     window.ui.init(body);
   }
   root.addEventListener("ui:change", (e) => { if (e.detail.name === "otk" && e.detail.value !== k) { k = e.detail.value; draw(); } });
