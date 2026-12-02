@@ -579,5 +579,14 @@ html:has(.ui-modal[open]) { overflow: hidden; }
 .ui-plot .front { fill: none; stroke: var(--glow); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .ui-plot .dot { fill: var(--c); stroke: #0e131b; stroke-width: 1.2; opacity: 0.55; cursor: default; }
 .ui-plot .dot.on { opacity: 1; stroke: var(--bright, #fff); stroke-width: 1.4; }
-.ui-plot .dot:hover { opacity: 1; }
+.ui-plot .dot:hover, .ui-plot .dot.is-tip { opacity: 1; }
+/* [data-tip] on a dot: ui.js shows .ui-tip at once on hover or tap (a native <title> waits about a second) */
+.ui-tip {
+  position: fixed; z-index: 80; pointer-events: none; padding: 0.25rem 0.5rem; white-space: nowrap;
+  font: 0.72rem/1.4 var(--ui-mono); color: var(--text);
+  border: 1px solid var(--ui-line-strong); border-radius: 4px; background: #141b27; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, calc(-100% - 9px));
+}
+.ui-tip.below { transform: translate(-50%, 9px); }
+.ui-tip[hidden] { display: none; }
 .ui-plot .dot-lbl { fill: var(--text); font-size: 10px; }

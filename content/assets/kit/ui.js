@@ -495,6 +495,26 @@
     }
   });
   addEventListener("scroll", () => { if (pop && !pop.hidden && popTh) popShow(popTh); }, { passive: true, capture: true });
+  // plot dots: [data-tip] shows a small label at once, on mouse hover or on a tap; it sits above the dot, or below near the top edge
+  let tip = null, tipEl = null;
+  function tipShow(el) {
+    if (!tip) { tip = document.createElement("div"); tip.className = "ui-tip"; tip.hidden = true; document.body.append(tip); }
+    if (tipEl) tipEl.classList.remove("is-tip");
+    tipEl = el; el.classList.add("is-tip");
+    // centred on the dot, but kept inside the plot's figure (or the window when the plot has none)
+    const r = el.getBoundingClientRect(), box = (el.closest("figure") || el.closest(".ui-plot")).getBoundingClientRect();
+    const lo = Math.max(box.left, 0), hi = Math.min(box.right, document.documentElement.clientWidth);
+    tip.textContent = el.dataset.tip; tip.hidden = false;
+    const half = tip.offsetWidth / 2, x = Math.min(Math.max(r.left + r.width / 2, lo + half + 4), hi - half - 4);
+    const below = r.top < tip.offsetHeight + 14;
+    tip.classList.toggle("below", below);
+    tip.style.left = x + "px"; tip.style.top = (below ? r.bottom : r.top) + "px";
+  }
+  function tipHide() { if (tip) tip.hidden = true; if (tipEl) tipEl.classList.remove("is-tip"); tipEl = null; }
+  document.addEventListener("pointerover", (e) => { const d = e.target.closest && e.target.closest(".ui-plot [data-tip]"); if (d) tipShow(d); });
+  document.addEventListener("pointerout", (e) => { if (e.pointerType === "mouse" && tipEl && e.target === tipEl) tipHide(); });
+  document.addEventListener("pointerdown", (e) => { if (tipEl && !(e.target.closest && e.target.closest(".ui-plot [data-tip]"))) tipHide(); });
+  addEventListener("scroll", () => { if (tipEl) tipHide(); }, { passive: true, capture: true });
 
   function init(root = document) {
     $$(".ui-seg", root).forEach(segInit);

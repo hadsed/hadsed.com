@@ -787,9 +787,9 @@ async function degradeFig(root) {
 // billed cost) and the reference rows are left out.
 async function frontierFig(root) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
-  const st = {k: "zs_v1", cond: "view20"};
-  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("fk")}</div><div class="ui-bar" data-conds></div><div data-body></div>
-    <figcaption>One dot per model. Lower left is better. Ringed dots are on the frontier: no cheaper model has a lower loss. Hover a dot for its name. MolmoPoint-8B runs on my own GPU with no billed cost, so it is not shown.</figcaption></figure>`;
+  const st = {k: "zs_v1", cond: "view20", acc: "all"};
+  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("fk")}<span class="ui-field"><span class="ui-label">models</span><span class="ui-seg" data-name="fa"><button value="all" aria-pressed="true">all</button><button value="closed API">closed</button><button value="open weights">open weights</button></span></span></div><div class="ui-bar" data-conds></div><div data-body></div>
+    <figcaption>One dot per model. Lower left is better. Ringed dots are on the frontier: no cheaper model has a lower loss. Hover or tap a dot for its name. The frontier is drawn for the models shown. MolmoPoint-8B runs on my own GPU with no billed cost, so it is not shown.</figcaption></figure>`;
   const condBar = root.querySelector("[data-conds]"), body = root.querySelector("[data-body]");
   function conds() {
     const vs = VIEWS[st.k]; if (!vs.includes(st.cond)) st.cond = vs[0];
@@ -798,7 +798,7 @@ async function frontierFig(root) {
   }
   function draw() {
     const sl = S[st.k], c = st.cond;
-    const pts = sl.systems.filter((s) => s.company !== "Reference").map((s) => {
+    const pts = sl.systems.filter((s) => s.company !== "Reference" && (st.acc === "all" || s.access === st.acc)).map((s) => {
       const rs = cellRows(sl, s.alias, c), cs = rs.map((r) => r.cost).filter((x) => x != null);
       const cost = cs.length ? cs.reduce((a, b) => a + b, 0) / cs.length : 0, loss = famMean(rs, "surf");
       return {s, cost, loss, prec: rs.filter((r) => r.cls === "precise").length, n: rs.length};
@@ -820,7 +820,7 @@ async function frontierFig(root) {
     const on = pts.filter((p) => p.on);
     const path = on.map((p, i) => (i ? `H${X(p.cost).toFixed(1)}V${Y(p.loss).toFixed(1)}` : `M${X(p.cost).toFixed(1)} ${Y(p.loss).toFixed(1)}`)).join("") + `H${W - R}`;
     const tip = (p) => `${shortName(sl, p.s.alias)} · ${money(p.cost)} per answer · loss ${pct(p.loss)}`;
-    const dots = pts.filter((p) => !p.on).map((p) => `<circle class="dot" cx="${X(p.cost).toFixed(1)}" cy="${Y(p.loss).toFixed(1)}" r="5" style="--c:${esc(p.s.colour)}"><title>${esc(tip(p))}</title></circle>`).join("")
+    const dots = pts.filter((p) => !p.on).map((p) => `<circle class="dot" cx="${X(p.cost).toFixed(1)}" cy="${Y(p.loss).toFixed(1)}" r="5" style="--c:${esc(p.s.colour)}" data-tip="${esc(tip(p))}"></circle>`).join("")
       // each frontier label takes the first of eight spots around its dot that overlaps no placed label and no dot
       + (() => { const boxes = [], hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
         const dotBoxes = pts.map((p) => ({x: X(p.cost) - 6, y: Y(p.loss) - 6, w: 12, h: 12}));
@@ -830,7 +830,7 @@ async function frontierFig(root) {
           // no free spot (a crowded phone plot): the dot goes unlabelled; the table below names it
           const b = spots.find((c) => !boxes.some((o) => hit(c, o)) && !dotBoxes.some((o) => hit(c, o)));
           if (b) boxes.push(b);
-          return `<circle class="dot on" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.5" style="--c:${esc(p.s.colour)}"><title>${esc(tip(p))}</title></circle>` + (b ? `<text class="dot-lbl" x="${b.x.toFixed(1)}" y="${(b.y + 9).toFixed(1)}">${esc(name)}</text>` : ""); }).join(""); })();
+          return `<circle class="dot on" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.5" style="--c:${esc(p.s.colour)}" data-tip="${esc(tip(p))}"></circle>` + (b ? `<text class="dot-lbl" x="${b.x.toFixed(1)}" y="${(b.y + 9).toFixed(1)}">${esc(name)}</text>` : ""); }).join(""); })();
     const axes = `<line class="axis" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/><line class="axis" x1="${L}" x2="${L}" y1="${T}" y2="${H - B}"/>
       <text class="ax-lbl" x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">$ per answer (log)</text><text class="ax-lbl" transform="translate(12 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">total loss (log)</text>`;
     const rows = on.map((p) => `<tr><td class="key"><i class="ui-swatch" style="--c:${esc(p.s.colour)}"></i><span class="ui-clip">${esc(shortName(sl, p.s.alias))}</span></td><td class="num">${money(p.cost)}</td><td class="num">${pct(p.loss)}</td><td class="num">${p.prec}/${p.n}</td></tr>`).join("");
@@ -843,6 +843,7 @@ async function frontierFig(root) {
     const {name, value} = e.detail;
     if (name === "fk" && value !== st.k) { st.k = value; conds(); }
     else if (name === "fc" && value !== st.cond) { st.cond = value; draw(); }
+    else if (name === "fa" && value !== st.acc) { st.acc = value; draw(); }
   });
   conds();
 }
