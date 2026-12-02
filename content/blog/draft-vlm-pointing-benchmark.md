@@ -9,8 +9,7 @@ summary: Draft preview
 # Intro
 Vision-language models (VLMs) are excellent at basic computer vision tasks like captioning images, detecting objects, reading charts, and many more.
 
-But they are not yet fully "spatially intelligent". While they seem to understand the 3D nature of a scene from an image, they aren't able to fully reconstruct that scene in order to execute some task. For instance, VLMs cannot create a digital twin of a scene ([ReconSpatial](https://www.alphaxiv.org/abs/2611.02026), [SpatialScout](https://www.alphaxiv.org/abs/2610.26659)), or flawlessly control a robot without bumping into objects ([VLN-Safe](https://www.alphaxiv.org/abs/2610.14682), [VRBench](https://www.alphaxiv.org/abs/2611.41460)).
-> Claude: citations added 2026-12-02. The numbers below come from the abstracts and were not checked against the papers. ReconSpatial (Nov 2026): the best model, GPT-6 Astra, scores 81.4% on relative structure but 58.7% on metric accuracy, and giving models the true map raises navigation success by 55 to 70 points. SpatialScout (Oct 2026): VLM agents explore and map 3D rooms; the best reaches 41.7% mean box IoU, with 3% of objects placed well. VLN-Safe ("Successful but Unsafe", Oct 2026): in 38 to 57% of successful navigation runs the agent still touches an obstacle; it tests navigation agents, not frontier chat models. VRBench (30 Nov 2026): nine frontier VLMs, GPT-6.2 Astra and Fable 5.2 among them, plan robot-arm motions; collision and motion checks find failures that task-level checks miss. "Flawlessly" matters here, because Astra does well on plain task success.
+But they are not yet fully "spatially intelligent". While they seem to understand the 3D nature of a scene from an image, they aren't able to fully reconstruct that scene in order to execute some task. For instance, VLMs cannot create a digital twin of a scene ([ReconSpatial](https://www.alphaxiv.org/abs/2611.02026), [SpatialScout](https://www.alphaxiv.org/abs/2610.26659)), or flawlessly control a robot without bumping into objects ([VRBench](https://www.alphaxiv.org/abs/2611.41460)).
 
 I wanted to find the most basic required capability to test how much VLMs understood about the 3D nature of objects and scenes. I argue **point correspondence** is a good proxy task. I like it because:
 - It separates semantic from geometric understanding
@@ -19,16 +18,15 @@ I wanted to find the most basic required capability to test how much VLMs unders
 
 Many studies like [RoboPoint](https://www.alphaxiv.org/abs/2406.10721) and [MolmoPoint](https://www.alphaxiv.org/abs/2603.28069) demonstrate that VLMs can implement semantic pointing, i.e., given an intent they can identify and point to objects in question and reason about them. But geometric understanding and precision pointing has been less of a focus.
 
-This becomes important in applications where the intent can be subtle and complex in the spatial sense where an object's parts are hard to describe and the required precision is very high. For instance, the ability to identify a particular part within a drone assembly can be critical to setting up a physics simulation's grid and boundary conditions correctly.
+These capabilities become important in applications where the intent can be subtle and complex in the spatial sense where an object's parts are hard to describe and the required precision is very high. For instance, the ability to identify a particular part within a drone assembly can be critical to setting up a physics simulation's grid and boundary conditions correctly.
 
 ![[pointing-figures/widgets.js|drone]]
-> Claude: native figure for the drone sentence (2026-12-01). The X650 quadcopter from Subassembler (applied-realities `prototypes/subassembly-cutter`, `app/data/x650/geometry.glb`, baked from the STEP file; 305 parts), rendered in three.js from the real meshes. One propulsion arm is coloured by part and numbered: motor (MN4014), motor mount, carbon-fibre arm tube, tube clamp, folding lock sleeve, folding hinge seat, M2 to M3 cap screws. The CAD has no propellers. Part names are my reading of the CAD names (`dj_mn4014`, `x650_djzuo_*`, `x650jibi_tanguan_*`, `x650_arm_huan_*`, `x650_luotao_*`, `x650_zhedie_zuo_*`, `gb70_*`); edit the labels in `figure-build/widgets.js` (DRONE_PARTS). Render script: `figure-build/drone3d/`.
 
 Camera pose-tracking in a sports video similarly relies on identifying high-quality keypoints for good 3D reconstruction results.
+![[Pasted image 20261201162608.png]]
 ![[pointing-figures/widgets.js|goal]]
-> Claude: rebuilt 2026-12-02 around your photo. Camera A is the photo with its six points. The top-down plan places camera A where a fit to those six points puts it: a telephoto, about 11° wide, high in the stand and looking along the goal line. The fit is rough, about 20 to 45 px off on the 2560 px photo (`figure-build/goal_fit.py`). Camera B is a made-up second view of the reconstructed scene, with the same six points. Point 6 is the top back corner of the goal frame. In the photo it sits at the right edge, where the net's top edge leaves the frame. The original photo is `![[Pasted image 20261201162608.png]]`.
 
-In this article I'll describe a benchmark for point tracking using simple mechanical parts in two different scenes and report costs and performance on open- and closed-source VLMs in a single-shot scenario as well as in a coding harness.
+In this article I'll describe a benchmark for point tracking using simple mechanical parts in two different scenes and report costs and performance on open- and closed-source VLMs in a single-shot scenario.
 # Experimental setup
 For benchmarking VLM pointing capability, I chose a set of parts from [BenchCAD](https://benchcad.com/) and setup a few tasks that rely on painting a surface point in one view of the object and asking the VLM to recover the surface point given a different view that is unmarked.
 ![[pointing-figures/widgets.js|task]]

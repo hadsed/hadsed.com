@@ -493,7 +493,7 @@ function goalFig(root) {
   const RED = "#e5383b", KC = KP.map(() => RED);
   // A: the photo's camera, fitted to the six points (figure-build/goal_fit.py; a telephoto, about 11° wide, high in the
   // stand and looking along the goal line). B: a phone at head height in front of the goal.
-  const CAMS = {A: {pos: [-45, 5.3, 27.8], look: [13.2, 3.0, -4.5], fov: 11}, B: {pos: [15.5, 9.5, 1.7], look: [5.8, 0.8, 1.1], fov: 46}};
+  const CAMS = {A: {pos: [-45, 5.3, 27.8], look: [13.2, 3.0, -4.5], fov: 11}, B: {pos: [19, 21, 1.7], look: [5.6, 1.2, 0.9], fov: 34}};
   const W = 320, H = 200, f2 = (v) => v.toFixed(1);
   const view = (cam) => {
     const fw = unit(sub(cam.look, cam.pos)), rt = unit(cross3(fw, [0, 0, 1])), up = cross3(rt, fw);
@@ -518,7 +518,7 @@ function goalFig(root) {
       return out.length < 3 ? "" : "M" + out.map((c) => pr(c).map(f2).join(" ")).join("L") + "Z";
     };
     const sp = pr(toCam(spot)), dist = Math.hypot(...sub(spot, cam.pos)), sr = Math.max(1.2, (F * 0.22) / dist);
-    const pts = KP.map((p, i) => { const q = pr(toCam(p)); return `<circle class="pt" cx="${f2(q[0])}" cy="${f2(q[1])}" r="7.5" style="fill:${KC[i]}"/><text class="pt-n" x="${f2(q[0])}" y="${f2(q[1])}" style="fill:#fff">${i + 1}</text>`; }).join("");
+    const pts = KP.map((p, i) => { const q = pr(toCam(p)); return `<circle cx="${f2(q[0])}" cy="${f2(q[1])}" r="3.2" style="fill:${KC[i]};stroke:#fff;stroke-width:0.9"/>`; }).join("");
     return `<svg class="ui-diagram" viewBox="0 0 ${W} ${H}" role="img" aria-label="the goal and penalty area from one camera"><rect class="frame" x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="3"/>
       <path class="grass" d="${poly(grass)}"/><path class="grass-band" d="${bands.map(poly).join("")}"/>
       <path class="chalk" d="${chalk.map(line).join("")}"/><circle cx="${f2(sp[0])}" cy="${f2(sp[1])}" r="${f2(sr)}" style="fill:var(--chalk)"/>
@@ -541,7 +541,7 @@ function goalFig(root) {
     }).join("");
     const bandsP = []; for (let y = -11; y < 50; y += 11) bandsP.push(path([[-70, y], [70, y], [70, y + 5.5], [-70, y + 5.5]], true));
     // 3 and 6 stand straight above 4 and 5, so from above only the ground points show
-    const pts = KP.map((p, i) => p[2] > 0 ? "" : (() => { const q = m(p); return `<circle class="pt" cx="${f2(q[0])}" cy="${f2(q[1])}" r="5" style="fill:${RED}"/>`; })()).join("");
+    const pts = KP.map((p, i) => p[2] > 0 ? "" : (() => { const q = m(p); return `<circle cx="${f2(q[0])}" cy="${f2(q[1])}" r="3.2" style="fill:${RED};stroke:#fff;stroke-width:0.9"/>`; })()).join("");
     const sp = m(spot);
     return `<svg class="ui-diagram" viewBox="0 0 ${PW} ${PH}" role="img" aria-label="plan of the goal area with both cameras"><rect x="0" y="0" width="${PW}" height="${PH}" rx="3" class="grass"/>
       <path class="grass-band" d="${bandsP.join("")}"/>
@@ -550,7 +550,7 @@ function goalFig(root) {
       <rect x="0.5" y="0.5" width="${PW - 1}" height="${PH - 1}" rx="3" fill="none" stroke="var(--ui-line-strong)"/></svg>`;
   })();
   const photo = `<svg viewBox="0 0 2560 1706" style="aspect-ratio:auto" role="img" aria-label="camera A's photo with the six points"><image href="${esc(img("goal/photo.png"))}" width="2560" height="1706"/>
-    <g class="ui-diagram">${KPX.map(([x, y], i) => `<circle class="pt" cx="${x}" cy="${y}" r="50" style="fill:${RED};stroke-width:8"/><text class="pt-n" x="${x}" y="${y + 3}" style="font-size:58px;fill:#fff">${i + 1}</text>`).join("")}</g></svg>`;
+    <g class="ui-diagram">${KPX.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="17" style="fill:${RED};stroke:#fff;stroke-width:4"/>`).join("")}</g></svg>`;
   root.innerHTML = `<figure class="ui-fig boxed"><div class="ui-panels" style="--n:2;--n-phone:1">
     <figure class="span"><p class="ui-eyebrow">Camera A</p>${photo}</figure>
     <figure><p class="ui-eyebrow">Top-down</p>${plan}</figure><figure><p class="ui-eyebrow">Camera B, reconstructed</p>${view(CAMS.B)}</figure></div></figure>`;
