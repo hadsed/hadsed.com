@@ -467,7 +467,7 @@ function goalFig(root) {
   const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const unit = (a) => { const n = Math.hypot(...a); return a.map((v) => v / n); };
-  const P = 3.66, T = 2.44, ND = 2.0, NT = 1.0;  // post half-gap, crossbar height, net depth at the ground and at the top
+  const P = 3.66, T = 2.44, ND = 2.0, NT = 2.0;  // post half-gap, crossbar height, net depth at the ground and at the top (a box goal, as in the photo)
   const g = (x, y) => [x, y, 0];
   // chalk: polylines on the ground
   const arcY = Math.sqrt(9.15 ** 2 - 5.5 ** 2), arcA = Math.atan2(5.5, arcY);
@@ -486,11 +486,14 @@ function goalFig(root) {
   // grass: one big plane, then the lighter mown bands across it
   const grass = [g(-70, -12), g(70, -12), g(70, 80), g(-70, 80)];
   const bands = []; for (let y = -11; y < 80; y += 11) bands.push([g(-70, y), g(70, y), g(70, y + 5.5), g(-70, y + 5.5)]);
-  // the matched points: post bases and tops, the penalty spot, the goal area's far corners
-  const KP = [[-P, 0, 0], [-P, 0, T], [P, 0, T], [P, 0, 0], spot, g(-9.16, 5.5), g(9.16, 5.5)];
-  const KC = ["precise", "near", "mid", "wrong", "off", "object", "none"].map((t) => `var(--tone-${t})`);
-  // A: high broadcast camera off the corner of the box. B: a phone at head height near the edge of the penalty area.
-  const CAMS = {A: {pos: [-17, 33, 11], look: [0, 7.5, 0.4], fov: 50}, B: {pos: [9, 26, 1.7], look: [-0.5, 4, 0.6], fov: 58}};
+  // the six points marked on Had's photo (img/goal-photo.webp, 2560 × 1706 px), in the same order there and here:
+  // goal-area corner, goal-area line on the goal line, top of the near post, its foot, back of the frame on the ground, and above it
+  const KP = [g(9.16, 5.5), g(9.16, 0), [P, 0, T], [P, 0, 0], [P, -ND, 0], [P, -NT, T]];
+  const KPX = [[753, 419], [1994, 433], [2125, 490], [2096, 1031], [2540, 1036], [2541, 553]];
+  const RED = "#e5383b", KC = KP.map(() => RED);
+  // A: the photo's camera, fitted to the six points (figure-build/goal_fit.py; a telephoto, about 11° wide, high in the
+  // stand and looking along the goal line). B: a phone at head height in front of the goal.
+  const CAMS = {A: {pos: [-45, 5.3, 27.8], look: [13.2, 3.0, -4.5], fov: 11}, B: {pos: [15.5, 9.5, 1.7], look: [5.8, 0.8, 1.1], fov: 46}};
   const W = 320, H = 200, f2 = (v) => v.toFixed(1);
   const view = (cam) => {
     const fw = unit(sub(cam.look, cam.pos)), rt = unit(cross3(fw, [0, 0, 1])), up = cross3(rt, fw);
@@ -515,7 +518,7 @@ function goalFig(root) {
       return out.length < 3 ? "" : "M" + out.map((c) => pr(c).map(f2).join(" ")).join("L") + "Z";
     };
     const sp = pr(toCam(spot)), dist = Math.hypot(...sub(spot, cam.pos)), sr = Math.max(1.2, (F * 0.22) / dist);
-    const pts = KP.map((p, i) => { const q = pr(toCam(p)); return `<circle class="pt" cx="${f2(q[0])}" cy="${f2(q[1])}" r="7.5" style="fill:${KC[i]}"/><text class="pt-n" x="${f2(q[0])}" y="${f2(q[1])}">${i + 1}</text>`; }).join("");
+    const pts = KP.map((p, i) => { const q = pr(toCam(p)); return `<circle class="pt" cx="${f2(q[0])}" cy="${f2(q[1])}" r="7.5" style="fill:${KC[i]}"/><text class="pt-n" x="${f2(q[0])}" y="${f2(q[1])}" style="fill:#fff">${i + 1}</text>`; }).join("");
     return `<svg class="ui-diagram" viewBox="0 0 ${W} ${H}" role="img" aria-label="the goal and penalty area from one camera"><rect class="frame" x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="3"/>
       <path class="grass" d="${poly(grass)}"/><path class="grass-band" d="${bands.map(poly).join("")}"/>
       <path class="chalk" d="${chalk.map(line).join("")}"/><circle cx="${f2(sp[0])}" cy="${f2(sp[1])}" r="${f2(sr)}" style="fill:var(--chalk)"/>
@@ -523,33 +526,34 @@ function goalFig(root) {
       <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="3" fill="none" stroke="var(--ui-line-strong)"/></svg>`;
   };
   // plan: the penalty area from above, goal at the top, both cameras and what they see
-  const PW = 640, PH = 300;
+  const PW = 320, PH = 200;
   const plan = (() => {
-    const xs = [-30, 30], ys = [-4, 35], pad = 8;
+    const xs = [-48, 22], ys = [-5, 26], pad = 6;
     const sc = Math.min((PW - 2 * pad) / (xs[1] - xs[0]), (PH - 2 * pad) / (ys[1] - ys[0]));
     // seen from above with the goal at the top, +x runs to the left (a right-handed world, not a mirror image)
-    const ox = PW / 2, oy = pad - sc * ys[0], m = ([x, y]) => [ox - sc * x, oy + sc * y];
+    const ox = PW / 2 + sc * (xs[0] + xs[1]) / 2, oy = pad - sc * ys[0], m = ([x, y]) => [ox - sc * x, oy + sc * y];
     const path = (pts, close) => "M" + pts.map((p) => m(p).map(f2).join(" ")).join("L") + (close ? "Z" : "");
     const cams = Object.entries(CAMS).map(([name, c]) => {
-      const p = m(c.pos), q = m(c.look), a = Math.atan2(q[1] - p[1], q[0] - p[0]), w = (c.fov * Math.PI) / 360, L = 56;
+      const p = m(c.pos), q = m(c.look), a = Math.atan2(q[1] - p[1], q[0] - p[0]), w = (c.fov * Math.PI) / 360, L = Math.hypot(q[0] - p[0], q[1] - p[1]);
       const l = [p[0] + L * Math.cos(a - w), p[1] + L * Math.sin(a - w)], r = [p[0] + L * Math.cos(a + w), p[1] + L * Math.sin(a + w)];
-      const right = p[0] > PW / 2;
-      return `<path d="M${f2(p[0])} ${f2(p[1])}L${f2(l[0])} ${f2(l[1])}L${f2(r[0])} ${f2(r[1])}Z" style="fill:color-mix(in srgb, var(--glow) 28%, transparent);stroke:var(--glow);stroke-width:1"/>
-        <circle cx="${f2(p[0])}" cy="${f2(p[1])}" r="6" style="fill:var(--glow);stroke:#0e131b;stroke-width:1.5"/>
-        <text class="lbl" style="fill:var(--bright);font-size:15px" x="${f2(p[0] + (right ? 11 : -11))}" y="${f2(p[1] + 5)}" text-anchor="${right ? "start" : "end"}">camera ${name}</text>`;
+      return `<path d="M${f2(p[0])} ${f2(p[1])}L${f2(l[0])} ${f2(l[1])}L${f2(r[0])} ${f2(r[1])}Z" style="fill:color-mix(in srgb, var(--glow) 26%, transparent);stroke:var(--glow);stroke-width:0.8"/>
+        <circle cx="${f2(p[0])}" cy="${f2(p[1])}" r="7" style="fill:var(--glow);stroke:#0e131b;stroke-width:1.2"/><text class="pt-n" x="${f2(p[0])}" y="${f2(p[1])}">${name}</text>`;
     }).join("");
-    const bandsP = []; for (let y = -11; y < 40; y += 11) bandsP.push(path([[-70, y], [70, y], [70, y + 5.5], [-70, y + 5.5]], true));
-    const pts = KP.map((p, i) => i === 1 || i === 2 ? "" : (() => { const q = m(p); return `<circle class="pt" cx="${f2(q[0])}" cy="${f2(q[1])}" r="${i === 0 || i === 3 ? 6 : 9}" style="fill:${KC[i]}"/>${i >= 4 ? `<text class="pt-n" style="font-size:12px" x="${f2(q[0])}" y="${f2(q[1])}">${i + 1}</text>` : ""}`; })()).join("");
+    const bandsP = []; for (let y = -11; y < 50; y += 11) bandsP.push(path([[-70, y], [70, y], [70, y + 5.5], [-70, y + 5.5]], true));
+    // 3 and 6 stand straight above 4 and 5, so from above only the ground points show
+    const pts = KP.map((p, i) => p[2] > 0 ? "" : (() => { const q = m(p); return `<circle class="pt" cx="${f2(q[0])}" cy="${f2(q[1])}" r="5" style="fill:${RED}"/>`; })()).join("");
     const sp = m(spot);
-    return `<svg class="ui-diagram" viewBox="0 0 ${PW} ${PH}" role="img" aria-label="plan of the penalty area with the two cameras"><rect x="0" y="0" width="${PW}" height="${PH}" rx="3" class="grass"/>
+    return `<svg class="ui-diagram" viewBox="0 0 ${PW} ${PH}" role="img" aria-label="plan of the goal area with both cameras"><rect x="0" y="0" width="${PW}" height="${PH}" rx="3" class="grass"/>
       <path class="grass-band" d="${bandsP.join("")}"/>
-      <path class="chalk" d="${chalk.map((c) => path(c)).join("")}"/><circle cx="${f2(sp[0])}" cy="${f2(sp[1])}" r="1.8" style="fill:var(--chalk)"/>
-      <path class="net" d="${path([[-P, 0], [-P, -ND], [P, -ND], [P, 0]])}"/><path class="post" d="${path([[-P, 0], [P, 0]])}"/>${pts}${cams}
+      <path class="chalk" d="${chalk.map((c) => path(c)).join("")}"/><circle cx="${f2(sp[0])}" cy="${f2(sp[1])}" r="1.4" style="fill:var(--chalk)"/>
+      <path class="net" d="${path([[-P, 0], [-P, -ND], [P, -ND], [P, 0]])}"/><path class="post" style="stroke-width:2" d="${path([[-P, 0], [P, 0]])}"/>${pts}${cams}
       <rect x="0.5" y="0.5" width="${PW - 1}" height="${PH - 1}" rx="3" fill="none" stroke="var(--ui-line-strong)"/></svg>`;
   })();
+  const photo = `<svg viewBox="0 0 2560 1706" style="aspect-ratio:auto" role="img" aria-label="camera A's photo with the six points"><image href="${esc(img("goal/photo.png"))}" width="2560" height="1706"/>
+    <g class="ui-diagram">${KPX.map(([x, y], i) => `<circle class="pt" cx="${x}" cy="${y}" r="34" style="fill:${RED};stroke-width:6"/><text class="pt-n" x="${x}" y="${y + 2}" style="font-size:40px;fill:#fff">${i + 1}</text>`).join("")}</g></svg>`;
   root.innerHTML = `<figure class="ui-fig boxed"><div class="ui-panels" style="--n:2;--n-phone:1">
-    <figure class="span"><p class="ui-eyebrow">plan · penalty area, to scale</p>${plan}</figure>
-    <figure><p class="ui-eyebrow">camera A · broadcast, high</p>${view(CAMS.A)}</figure><figure><p class="ui-eyebrow">camera B · phone, head height</p>${view(CAMS.B)}</figure></div></figure>`;
+    <figure class="span"><p class="ui-eyebrow">Camera A</p>${photo}</figure>
+    <figure><p class="ui-eyebrow">Top-down</p>${plan}</figure><figure><p class="ui-eyebrow">Camera B, reconstructed</p>${view(CAMS.B)}</figure></div></figure>`;
   return Promise.resolve();
 }
 
