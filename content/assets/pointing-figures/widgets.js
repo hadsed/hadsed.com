@@ -659,7 +659,8 @@ async function progressFig(root) {
 // ---------- discussion: the best model of each maker, every answer it got wrong ----------
 // "Wrong" is every graded answer outside r (not precise), largest pixel error first. Each model's row pages
 // through them five at a time; a card opens the row's whole list in the modal.
-const MISS_MODELS = ["gpt-6.2-astra", "fable-5.2", "gemini-4-neon", "gemini-4-argon"];
+// Google's best differs by scenario: Neon on the single part, Argon on the workbench
+const MISS_BY = {zs_v1: ["gpt-6.2-astra", "fable-5.2", "gemini-4-neon"], zs_wb: ["gpt-6.2-astra", "fable-5.2", "gemini-4-argon"]};
 const missesOf = (sl, a) => sl.R.filter((r) => r.sysA === a && r.err != null && r.cls !== "precise").sort((x, y) => y.err - x.err);
 const shortName = (sl, a) => sl.systems.find((x) => x.alias === a).label.replace(/^claude-/, "");
 async function missesFig(root) {
@@ -682,8 +683,8 @@ async function missesFig(root) {
     return l.slice(p * PER, p * PER + PER).map((r, j) => card(sl, r, m, p * PER + j)).join("") + blank.repeat(Math.max(0, PER - (l.length - p * PER))); };
   function draw() {
     const sl = S[k];
-    lists = MISS_MODELS.map((a) => missesOf(sl, a)); page = MISS_MODELS.map(() => 0);
-    body.innerHTML = MISS_MODELS.map((a, m) => { const n = lists[m].length, pages = Math.max(1, Math.ceil(n / PER));
+    lists = MISS_BY[k].map((a) => missesOf(sl, a)); page = MISS_BY[k].map(() => 0);
+    body.innerHTML = MISS_BY[k].map((a, m) => { const n = lists[m].length, pages = Math.max(1, Math.ceil(n / PER));
       return `<div class="ui-bar" style="margin:${m ? "1rem" : "0.2rem"} 0 0.45rem"><p class="ui-eyebrow" style="margin:0">${esc(shortName(sl, a))}</p><span class="ui-muted" style="font-size:0.78rem">${n} wrong</span>
           <span class="ui-gap"></span><span class="ui-step" data-name="mp${m}" data-total="${pages}" data-value="1"><button class="ui-icon" data-step="-1" aria-label="previous five">←</button><output>1 / ${pages}</output><button class="ui-icon" data-step="1" aria-label="next five">→</button></span></div>
         <div class="ui-panels cards compact" data-row="${m}" style="--n:5;--n-phone:3">${rowCards(m)}</div>`; }).join("") + RING_LEGEND(ANSWER);
@@ -697,7 +698,7 @@ async function missesFig(root) {
   });
   root.addEventListener("click", (e) => {
     const t = e.target.closest(".ui-tile[data-modal]");
-    if (t) { const m = Number(t.dataset.row); t.dataset.modal = fillModal(root, S[k], lists[m], shortName(S[k], MISS_MODELS[m])); }
+    if (t) { const m = Number(t.dataset.row); t.dataset.modal = fillModal(root, S[k], lists[m], shortName(S[k], MISS_BY[k][m])); }
   });
   draw();
 }
@@ -712,10 +713,10 @@ async function overlapFig(root) {
   const body = root.querySelector("[data-body]");
   const SEV = {precise: 0, near: 1, mid: 2, wrong_region: 3, background: 4, wrong_part: 5, off_canvas: 6, undecodable: 7};
   function draw() {
-    const sl = S[k], sys = MISS_MODELS.map((a) => sl.systems.find((s) => s.alias === a));
+    const sl = S[k], sys = MISS_BY[k].map((a) => sl.systems.find((s) => s.alias === a));
     const by = new Map();
-    for (const r of sl.R) { const m = MISS_MODELS.indexOf(r.sysA); if (m < 0) continue; const key = r.stem + ":" + r.condK;
-      if (!by.has(key)) by.set(key, {stem: r.stemK, cond: r.condK, rs: MISS_MODELS.map(() => null)}); const q = by.get(key); if (!q.rs[m]) q.rs[m] = r; }
+    for (const r of sl.R) { const m = MISS_BY[k].indexOf(r.sysA); if (m < 0) continue; const key = r.stem + ":" + r.condK;
+      if (!by.has(key)) by.set(key, {stem: r.stemK, cond: r.condK, rs: MISS_BY[k].map(() => null)}); const q = by.get(key); if (!q.rs[m]) q.rs[m] = r; }
     const wrong = (r) => r && r.cls !== "precise";
     qs = [...by.values()].filter((q) => q.rs.some(wrong)).map((q) => ({...q, n: q.rs.filter(wrong).length, sev: q.rs.reduce((a, r) => a + (r ? SEV[r.cls] ?? 7 : 0), 0)}));
     qs.sort((a, b) => b.n - a.n || b.rs.map((r) => wrong(r) ? 1 : 0).join("").localeCompare(a.rs.map((r) => wrong(r) ? 1 : 0).join("")) || b.sev - a.sev);
@@ -731,7 +732,7 @@ async function overlapFig(root) {
   root.addEventListener("click", (e) => {
     const t = e.target.closest(".ui-heat .cell[data-modal]");
     if (!t) return;
-    const sl = S[k], sys = MISS_MODELS.map((a) => sl.systems.find((s) => s.alias === a));
+    const sl = S[k], sys = MISS_BY[k].map((a) => sl.systems.find((s) => s.alias === a));
     t.dataset.modal = fillQuestionModal(root, sl, qs.map((q) => ({stem: q.stem, cond: q.cond,
       sets: q.rs.flatMap((r, m) => r && r.pred ? [{p: r.pred, c: sys[m].colour}] : []),
       legend: `<div class="ui-table compact airy" style="margin-top:0.85rem;box-shadow:none"><table><thead><tr><th>model</th><th class="num">pixel error</th><th>class</th></tr></thead><tbody>${q.rs.map((r, m) =>
