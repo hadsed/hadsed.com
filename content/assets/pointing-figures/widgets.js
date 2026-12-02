@@ -227,7 +227,7 @@ async function table(root, key, harness, host) {
 async function singleShot(root) {
   await Promise.all([slice("zs_v1"), slice("zs_wb")]);
   const n = root.dataset.n;
-  root.innerHTML = `<figure class="ui-fig" data-ui-scope>
+  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope>
     <div class="ui-bar"><span class="ui-field"><span class="ui-label">scenario</span><span class="ui-seg" data-name="ds"><button value="v1" aria-pressed="true">single part</button><button value="wb">workbench</button></span></span></div>
     <div class="ui-bar"><span class="ui-field"><span class="ui-label">group</span><span class="ui-seg" data-name="group"><button value="company" aria-pressed="true">maker</button><button value="tier">class</button><button value="access">open / closed</button></span></span>
       <span class="ui-field"><span class="ui-label">loss</span><span class="ui-seg" data-name="loss"><button value="px">pixel</button><button value="surf" aria-pressed="true">surface</button></span></span></div>
@@ -745,7 +745,7 @@ const DEGRADE = {OpenAI: ["gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-
 async function degradeFig(root) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
   const st = {k: "zs_v1", cond: "view20"};
-  root.innerHTML = `<figure class="ui-fig" data-ui-scope><div class="ui-bar">${scenarioSeg("dk")}</div><div class="ui-bar" data-conds></div><div data-body></div></figure>`;
+  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("dk")}</div><div class="ui-bar" data-conds></div><div data-body></div></figure>`;
   const condBar = root.querySelector("[data-conds]"), body = root.querySelector("[data-body]");
   function conds() {
     const vs = VIEWS[st.k]; if (!vs.includes(st.cond)) st.cond = vs[0];
@@ -837,7 +837,7 @@ async function openFig(root) {
 async function openTable(root) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
   let k = "zs_v1";
-  root.innerHTML = `<figure class="ui-fig" data-ui-scope><div class="ui-bar">${scenarioSeg("otk")}</div><div data-body></div></figure>`;
+  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("otk")}</div><div data-body></div></figure>`;
   const body = root.querySelector("[data-body]");
   function draw() {
     const sl = S[k], conds = sl.conds, sys = (a) => sl.systems.find((s) => s.alias === a);
