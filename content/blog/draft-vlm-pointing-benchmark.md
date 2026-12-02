@@ -107,9 +107,10 @@ I've put a small explorer here to review individual samples easily. It's helpful
 The results are in the table below. The cells show the mean metric, either pixel or surface loss. The histogram in each cell shows the distribution of that metric for that model-task pair. Clicking a cell opens an inline explorer for reviewing individual samples. Lower is better.
 
 ![[pointing-figures/widgets.js|results-single-shot]]
+## Pareto frontier
+![[pointing-figures/widgets.js|frontier]]
 
 # Discussion
-![[pointing-figures/widgets.js|frontier]]
 ## Frontier progress
 When I first started building this benchmark we were at GPT-5.5, and results were pretty bad. GPT-5.6 was the turning point. I've grouped the models together so you can see this across the other vendors too.
 

@@ -239,7 +239,7 @@ async function singleShot(root) {
     <div class="ui-bar"><span class="ui-field"><span class="ui-label">group</span><span class="ui-seg" data-name="group"><button value="company" aria-pressed="true">maker</button><button value="tier">class</button><button value="access">open / closed</button></span></span>
       <span class="ui-field"><span class="ui-label">loss</span><span class="ui-seg" data-name="loss"><button value="px">pixel</button><button value="surf" aria-pressed="true">surface</button></span></span></div>
     <div data-for="ds" data-when="v1" data-n="${n}a"></div><div data-for="ds" data-when="wb" data-n="${n}b" hidden></div>
-    <figcaption>Mean loss over part families, <em>lower is better</em>; the bars under each number are the spread of single answers from 0 to 1. Click a cell for its answers.</figcaption></figure>`;
+</figure>`;
   const fig = root.querySelector("figure");
   await table(root.querySelector('[data-when="v1"]'), "zs_v1", false, fig);
   await table(root.querySelector('[data-when="wb"]'), "zs_wb", false, fig);
@@ -789,7 +789,7 @@ async function frontierFig(root) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
   const st = {k: "zs_v1", cond: "view20", acc: "all"};
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("fk")}<span class="ui-field"><span class="ui-label">models</span><span class="ui-seg" data-name="fa"><button value="all" aria-pressed="true">all</button><button value="closed API">closed</button><button value="open weights">open weights</button></span></span></div><div class="ui-bar" data-conds></div><div data-body></div>
-    <figcaption>One dot per model. Lower left is better. Ringed dots are on the frontier: no cheaper model has a lower loss. Hover or tap a dot for its name. The frontier is drawn for the models shown. MolmoPoint-8B runs on my own GPU with no billed cost, so it is not shown.</figcaption></figure>`;
+</figure>`;
   const condBar = root.querySelector("[data-conds]"), body = root.querySelector("[data-body]");
   function conds() {
     const vs = VIEWS[st.k]; if (!vs.includes(st.cond)) st.cond = vs[0];
