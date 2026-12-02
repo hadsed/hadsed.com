@@ -30,10 +30,11 @@ In this article I'll describe a benchmark for point tracking using simple mechan
 # Experimental setup
 For benchmarking VLM pointing capability, I chose a set of parts from [BenchCAD](https://benchcad.com/) and setup a few tasks that rely on painting a surface point in one view of the object and asking the VLM to recover the surface point given a different view that is unmarked.
 ![[pointing-figures/widgets.js|task]]
-> Claude: native replacement for the explorer screenshot. One question per scenario (twisted bracket, workbench grease nipple), every target condition, the true point ringed in green. The one-line condition notes under the images are factual camera settings from the setup note below; edit or cut them in `figure-build/widgets.js` (TASK_NOTE).
 This can be a little too hard of a task. Many mechanical parts have symmetries or smooth surfaces that can be hard even for humans to track. It's also not clear from a visual standpoint if a part rotated somehow or the camera did. To suss out those confounders I also tested on a workbench scene where parts sit on a table and shadows, bench features, and other parts give helpful landmarks to suggest a simple perspective shift in a static scene.
 ![[pointing-figures/widgets.js|answers]]
 > Claude: native rebuild of the grease nipple figure with the current models (sealed test half, workbench small view change; this question is not on the dropped list). The toggle switches between the model classes of the results table; the zoom window is fixed so the picture holds still.
+
+The scenes are in meters, and each part has its own scale. Camera distance is computed as a function of part size (the diagonal of the bounding box)
 
 > Claude: camera setup for each case, for you to write up. Source: `benchmarks/point_correspond/data/render.py`, `exact2d.py` and `workbench.py` on the vision-agents branch `claude/fable-handoff-simplify-6b38a3`.
 >
@@ -129,4 +130,5 @@ I've put a small explorer here to review individual samples easily. It's helpful
 > Claude: discussion point 3 for you to write: where open weights are, and Meta's two models against them.
 
 ![[pointing-figures/widgets.js|open-weights]]
+![[pointing-figures/widgets.js|open-weights-table]]
 > Claude: groups as in the results table. Open weights: Qwen3.8-27B, Qwen3.8 Flash, Gemma 4 31B, Qwen3-VL-235B, Qwen3-VL-8B, MolmoPoint-8B. Meta: Muse Spark Open 816B and Muse Glimmer 30B (also open weights, shown on their own). GPT-6.2 Astra is the reference row. Single part, small view surface loss: open weights 12.8% to 63.9% (best Qwen3.8-27B), Meta 25.6% and 40.3%; workbench small view: open weights 28.4% to 64.9%, Meta 35.1% and 37.2%. Meta's two models also miss on Same image, where the answer is the marked pixel itself: Muse Spark has 11 of 31 within r on the single part (median 11.5 px off), Muse Glimmer 1 of 31 (median 27 px); every open-weights model except Qwen3-VL-8B (1 of 31) gets most of them: 28 to 31 of 31, or 82 to 84 of 93 answers for Gemma 4 and Qwen3-VL-235B. The example question is a typical one, picked so both groups' median errors sit near their overall medians (`discussion_picks.py`, OPEN_PICK). I have no release dates for the Muse models in the data; the "newer" point needs your source.

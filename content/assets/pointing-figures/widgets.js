@@ -2,7 +2,7 @@
 // Embedded from the draft as ![[pointing-figures/widgets.js|<name>]], where <name> is one of
 //   explorer · results-single-shot (both datasets) · results-single-part · results-workbench · results-harness-workbench
 //   and the static figures above the tables: goal · drone · task · answers · grading
-//   and the discussion figures: progress · misses · open-weights
+//   and the discussion figures: progress · misses · open-weights (one question at a time) · open-weights-table
 // The post is single-shot only (2026-11-30): the explorer shows no harness switch unless its slices are listed in SLICES.
 // The site turns each embed into <div class="widget-mount" data-widget="<name>"> and loads this module once.
 // Everything is drawn with the figure kit (hadsed.com/design-system: ui.css + ui.js), which the page loads:
@@ -15,13 +15,15 @@ const VER = new URL(import.meta.url).search;
 const SLICES = {explorer: ["zs_v1", "zs_wb"], "results-single-part": ["zs_v1"], "results-single-shot": ["zs_v1", "zs_wb"],
                 "results-workbench": ["zs_wb"], "results-harness-workbench": ["h_wb"],
                 task: ["zs_v1", "zs_wb"], answers: ["zs_wb"], grading: ["zs_v1", "zs_wb"], goal: [], drone: [],
-                progress: ["zs_v1", "zs_wb"], misses: ["zs_v1", "zs_wb"], "open-weights": ["zs_v1", "zs_wb"]};
+                progress: ["zs_v1", "zs_wb"], misses: ["zs_v1", "zs_wb"], "open-weights": ["zs_v1", "zs_wb"], "open-weights-table": ["zs_v1", "zs_wb"]};
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const R6 = 6.7, RINGS = [R6, 2 * R6, 3 * R6], RING_COL = ["#22c55e", "#eab308", "#ef4444"], ANSWER = "#3b82f6";
 const PIXEL = new Set(["same_image", "exact_2d", "view_roll"]);
 const LABEL = {same_image: "Same image", exact_2d: "Exact 2D transform", view20: "Small view change", view60: "Large view change",
                view_roll: "Camera roll", view_small: "Small view change", view_large: "Large view change"};
 // table heads stay short; the column details card (data-info) carries the full name
+// toggle labels: lowercase, like every other toggle
+const TOG = {same_image: "same image", exact_2d: "exact 2D", view20: "small view", view60: "large view", view_roll: "roll", view_small: "small view", view_large: "large view"};
 const SHORT = {same_image: "Same image", exact_2d: "Exact 2D", view20: "Small view", view60: "Large view", view_roll: "Roll", view_small: "Small view", view_large: "Large view"};
 const CLS_NAME = {precise: "precise", near: "near", mid: "mid", wrong_region: "wrong place", background: "off the part",
                   wrong_part: "wrong object", off_canvas: "off canvas", undecodable: "no answer"};
@@ -40,6 +42,7 @@ const fmt = (x, d) => x == null || isNaN(x) ? "—" : Number(x).toFixed(d);
 // a loss as a percent: surface loss of the part's geodesic diameter, pixel loss of the image diagonal
 const pct = (x) => x == null || isNaN(x) ? "—" : (x * 100 < 1 ? (x * 100).toFixed(2) : (x * 100).toFixed(1)) + "%";
 const short = (stem) => stem.replace(/_s\d+$/, "").replace(/^workbench_/, "");
+const famName = (stem) => short(stem).replace(/_\d+$/, "").replace(/_/g, " ");
 const median = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
 // ---------- data ----------
@@ -108,21 +111,22 @@ function dialogFor(root) {
   let dlg = root.querySelector("dialog.ui-modal");
   if (!dlg) {
     dlg = document.createElement("dialog"); dlg.className = "ui-modal"; dlg.id = `ptw-m-${root.dataset.n}`; dlg.setAttribute("aria-label", "answers");
-    dlg.innerHTML = `<div class="ui-modal-head"><span class="t"></span><span class="ui-muted" data-sub></span>
+    dlg.innerHTML = `<div class="ui-modal-head"><span class="tt"><span class="t"></span><span class="ui-muted" data-sub></span></span>
       <span class="ctl"><span class="ui-modal-count"></span><button class="ui-icon" data-modal-step="-1" aria-label="previous">←</button><button class="ui-icon" data-modal-step="1" aria-label="next">→</button><button class="ui-icon" data-modal-close aria-label="close">✕</button></span></div>
-      <div class="ui-modal-body"></div><p class="ui-modal-foot">Rings at r, 2r and 3r, r = 6.7 px; each cross is an answer. ← → step, Esc closes.</p>`;
+      <div class="ui-modal-body"></div><p class="ui-modal-foot" hidden></p>`;
     root.append(dlg);
   }
   return dlg;
 }
-function fillModal(root, sl, list, sub) {
+const SCEN = (k) => k.endsWith("wb") ? "workbench" : "single part";
+const subOf = (sl, cond, who) => [who, SCEN(sl.key), LABEL[cond].toLowerCase()].filter(Boolean).join(" · ");
+function fillModal(root, sl, list, who) {
   const dlg = dialogFor(root);
-  const foot = dlg.querySelector(".ui-modal-foot"); foot.hidden = false; foot.textContent = "Rings at r, 2r and 3r, r = 6.7 px; each cross is an answer. ← → step, Esc closes.";
-  dlg.querySelector("[data-sub]").textContent = sub;
+  dlg.querySelector(".ui-modal-foot").hidden = true;
   dlg.querySelector(".ui-modal-body").innerHTML = list.map((r) => {
     const b = sl.bundles[r.stemK], cv = b.conds[r.condK];
-    return `<div class="ui-slide" data-title="${esc(short(r.stemK))}" hidden>
-      <div class="ui-pair"><div><p class="h">given: the source, marked</p>${fullView(b.src)}</div><div><p class="h">returned: answer against truth</p>${fullView(cv.img, cv.tgt, r.pred)}</div></div>
+    return `<div class="ui-slide" data-title="${esc(famName(r.stemK))}" data-sub="${esc(subOf(sl, r.condK, who))}" hidden>
+      <div class="ui-pair"><div><p class="h">source</p>${fullView(b.src)}</div><div><p class="h">target</p>${fullView(cv.img, cv.tgt, r.pred)}</div></div>
       <div class="ui-kv"><div><span>answer</span><span class="ui-mono">${r.pred ? r.pred.map(Math.round).join(", ") : "none"}</span></div>
         <div><span>truth</span><span class="ui-mono">${cv.tgt.map(Math.round).join(", ")}</span></div>
         <div><span>off by</span><span class="ui-mono">${offBy(r)}</span></div><div>${badge(r.cls)}</div>
@@ -204,7 +208,7 @@ async function table(root, key, harness, host) {
       const m = mode(), s = sl.systems.find((x) => x.alias === td.dataset.a), c = td.dataset.c;
       const list = cellRows(sl, s.alias, c).slice().sort((a, b) => (lossOf(a, m) ?? 2) - (lossOf(b, m) ?? 2) || (a.err ?? 1e9) - (b.err ?? 1e9));
       const tr = document.createElement("tr"); tr.className = "ui-drawer"; tr.id = td.dataset.drawer; tr.hidden = true;
-      tr._list = list; tr._sub = `${s.label} · ${LABEL[c]}`;
+      tr._list = list; tr._sub = s.label;
       tr.innerHTML = `<td class="ui-drawer-cell" colspan="${ncol}"><div class="ui-drawer-in">
         <div class="ui-drawer-head"><span class="t">${esc(s.label)}</span><span>${counts(list)}</span>
         <button class="ui-icon" data-drawer-close aria-label="close">✕</button></div>
@@ -289,7 +293,7 @@ async function explorer(root) {
     ex.qi = 0;
     const nn = Math.max(1, ex.qs.length);
     pick.innerHTML = `<div class="ui-bar">
-        <span class="ui-field"><span class="ui-label">view</span><span class="ui-select"><select name="xcond" aria-label="view change"${sl.conds.length < 2 ? " disabled" : ""}>${sl.conds.map((c) => `<option value="${c}"${c === ex.cond ? " selected" : ""}>${esc(LABEL[c])}</option>`).join("")}</select></span></span>
+        <span class="ui-field"><span class="ui-label">view</span><span class="ui-seg fit" data-name="xcond">${sl.conds.map((c) => `<button value="${c}" aria-pressed="${c === ex.cond}">${esc(TOG[c])}</button>`).join("")}</span></span>
         <span class="ui-gap"></span>
         <span class="ui-step" data-name="q" data-total="${nn}" data-value="${ex.qi + 1}"><button class="ui-icon" data-step="-1" aria-label="previous question">←</button><output>${ex.qi + 1} / ${nn}</output><button class="ui-icon" data-step="1" aria-label="next question">→</button></span></div>`;
     window.ui.init(pick);
@@ -317,7 +321,7 @@ async function explorer(root) {
     }).join("");
     const reps = Math.max(0, ...groups.map((g) => g.rs.length));
     body.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:0.9rem">
-      ${pane("source image", fullSvg(b.src), "src")}${pane("target image", fullSvg(cv.img), "tgt")}${pane("answers vs truth", zoomMany(cv.img, cv.tgt, sets), "ans")}</div>
+      ${pane("source", fullSvg(b.src), "src")}${pane("target", fullSvg(cv.img), "tgt")}${pane("target zoomed", zoomMany(cv.img, cv.tgt, sets), "ans")}</div>
       <p class="ui-eyebrow" style="margin:1rem 0 0.35rem">error</p><div class="ui-table compact airy${ex.open ? " is-open" : ""}" data-pick="xsys" style="box-shadow:none"><table><thead><tr><th class="check"></th><th data-sort data-resize="model">model</th><th class="num" data-sort data-info="Samples · This model's answers to this question">samples</th>
         <th class="num" data-sort data-info="Pixel error · Distance from the answer to the truth in the target image, in pixels${reps > 1 ? " · Mean over this model's answers" : ""}">pixel</th>
         <th class="num" data-sort data-info="Surface distance · From the answer to the truth, walking along the part's surface · As % of the part's size measured the same way (its geodesic diameter), capped at 100%${reps > 1 ? " · Mean over this model's answers" : ""}">surface</th>
@@ -339,11 +343,11 @@ async function explorer(root) {
     if (!t) return;
     const sl = cur(), dlg = dialogFor(root), stem = ex.qs[ex.qi], b = sl.bundles[sl.stems[stem]], cv = b.conds[ex.cond];
     const sets = answers().flatMap(({s, rs}) => rs.filter((r) => r.pred).map((r) => ({p: r.pred, c: s.colour})));
-    const which = t.dataset.which, title = {src: "Source image", tgt: "Target image", ans: "Answers vs truth"}[which];
+    const which = t.dataset.which, title = {src: "source", tgt: "target", ans: "target zoomed"}[which];
     const view = which === "src" ? fullView(b.src) : which === "tgt" ? fullView(cv.img) : fullMany(cv.img, cv.tgt, sets);
     dlg.querySelector("[data-sub]").textContent = `${LABEL[ex.cond]} · question ${ex.qi + 1} of ${ex.qs.length}`;
     const foot = dlg.querySelector(".ui-modal-foot");
-    foot.hidden = which !== "ans"; foot.textContent = "Rings at r, 2r and 3r, r = 6.7 px; each cross is an answer, in its model's color. Esc closes.";
+    foot.hidden = true;
     dlg.querySelector(".ui-modal-body").innerHTML = `<div class="ui-slide" data-title="${title}" hidden><div style="max-width:min(100%, calc(100dvh - 10rem));margin:0 auto">${view}</div></div>`;
     t.dataset.modal = dlg.id;
   });
@@ -363,11 +367,13 @@ document.addEventListener("keydown", (e) => {
 // One question per scenario shows the task; the workbench grease nipple's small view change shows every model's answer.
 // Neither question is on the dropped list (figure-build/dropped.json).
 const TASK_STEM = {zs_v1: "twisted_bracket_013623_s20260505", zs_wb: "workbench_grease_nipple_006956_s20260505"};
-const TASK_NOTE = {same_image: "The target is the source image itself.",
-  exact_2d: "The source image rotated 20°, scaled to 0.85 and shifted 41 px: a pure 2D warp.",
-  view20: "The camera orbits 20° about the part's vertical axis.", view60: "The same orbit, 60°.",
-  view_roll: "The camera rolls 20° about its axis, moves 15% closer and shifts: no new 3D information.",
-  view_small: "A new person-camera, 25 to 40° across the front of the bench.", view_large: "A new person-camera, 50 to 80° across the front of the bench."};
+const TASK_NOTE = {same_image: "The target is the same as the source image.",
+  exact_2d: "The source image rotated 20°, scaled to 0.85 and shifted 41 px.",
+  view20: "The camera orbits 20° about the part's vertical axis.", view60: "The camera orbits 60° about the part's vertical axis.",
+  view_roll: "The camera rolls 20° about its axis, moves 15% closer and shifts.",
+  view_small: "A new camera, 25 to 40° across the front of the bench.", view_large: "A new camera, 50 to 80° across the front of the bench."};
+// the rings and the answer cross, each key in its own box (kit .ui-legend.boxed)
+const RING_LEGEND = (ans) => `<div class="ui-legend boxed" style="margin-top:0.8rem"><span><i class="ui-swatch dash" style="--c:#22c55e"></i>r = 6.7 px</span><span><i class="ui-swatch dash" style="--c:#eab308"></i>2r</span><span><i class="ui-swatch dash" style="--c:#ef4444"></i>3r</span>${ans ? `<span><b style="color:${ans};margin-right:0.4em">✕</b>answer</span>` : ""}</div>`;
 const truthMark = (tgt, k) => `<circle cx="${tgt[0]}" cy="${tgt[1]}" r="${R6 * 1.6}" fill="none" stroke="#22c55e" stroke-width="${1.6 * k}"/><circle cx="${tgt[0]}" cy="${tgt[1]}" r="${2 * k}" fill="#22c55e"/>`;
 async function taskFig(root) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
@@ -381,14 +387,14 @@ async function taskFig(root) {
     if (!sl.conds.includes(st.cond)) st.cond = sl.conds[sl.conds.length - 1];
     // its own line under the scenario: four options, wrapping inside their buttons on a phone (kit .ui-seg.fit)
     condBar.innerHTML = `<span class="ui-field"><span class="ui-label">view</span><span class="ui-seg fit" data-name="tc">${sl.conds.map((c) =>
-      `<button value="${c}" aria-pressed="${c === st.cond}">${esc(SHORT[c])}</button>`).join("")}</span></span>`;
+      `<button value="${c}" aria-pressed="${c === st.cond}">${esc(TOG[c])}</button>`).join("")}</span></span>`;
     window.ui.init(condBar); draw();
   }
   function draw() {
     const sl = S[st.ds], b = sl.bundles[TASK_STEM[st.ds]], cv = b.conds[st.cond];
     body.innerHTML = `<div class="ui-panels" style="--n:2;--n-phone:2">
-      <figure><p class="ui-eyebrow">source, marked</p>${fullSvg(b.src)}</figure>
-      <figure><p class="ui-eyebrow">target, truth</p><svg viewBox="0 0 512 512"><image href="${esc(img(cv.img))}" width="512" height="512"/>${truthMark(cv.tgt, 1.6)}</svg></figure></div>
+      <figure><p class="ui-eyebrow">source</p>${fullSvg(b.src)}</figure>
+      <figure><p class="ui-eyebrow">target</p><svg viewBox="0 0 512 512"><image href="${esc(img(cv.img))}" width="512" height="512"/>${truthMark(cv.tgt, 1.6)}</svg></figure></div>
       <p class="ui-cap" style="margin:0.6rem 0 0">${esc(TASK_NOTE[st.cond])}</p>`;
   }
   root.addEventListener("ui:change", (e) => {
@@ -426,8 +432,8 @@ async function answersFig(root) {
       <figure><p class="ui-eyebrow">the marked point</p>${fullSvg(b.src)}</figure>
       <figure><p class="ui-eyebrow">another camera</p><svg viewBox="0 0 512 512"><image href="${esc(img(cv.img))}" width="512" height="512"/>${box}</svg></figure>
       <figure class="span-phone"><p class="ui-eyebrow">where each model put it</p><svg viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${s.toFixed(1)} ${s.toFixed(1)}"><image href="${esc(img(cv.img))}" width="512" height="512"/>${ringsAt(cv.tgt, k)}${crosses(sets, k)}</svg></figure></div>
-      <div class="ui-legend" style="margin-top:0.8rem"><span><i class="ui-swatch dash" style="--c:#22c55e"></i>r = 6.7 px</span><span><i class="ui-swatch dash" style="--c:#eab308"></i>2r</span><span><i class="ui-swatch dash" style="--c:#ef4444"></i>3r</span></div>
-      <div class="ui-legend">${mine.map(({x, rs, e}) => `<span><i class="ui-swatch" style="--c:${esc(x.colour)}"></i>${esc(x.label)}<span class="ui-muted">${e == null ? "no answer" : fmt(e, 1) + " px" + (rs.length > 1 ? ` · ${rs.length} answers` : "")}</span></span>`).join("")}</div>`;
+      ${RING_LEGEND()}
+      <div class="ui-legend boxed">${mine.map(({x, rs, e}) => `<span><i class="ui-swatch" style="--c:${esc(x.colour)}"></i>${esc(x.label)}<span class="ui-muted">${e == null ? "no answer" : fmt(e, 1) + " px" + (rs.length > 1 ? ` · ${rs.length} answers` : "")}</span></span>`).join("")}</div>`;
   }
   root.addEventListener("ui:change", (e) => { if (e.detail.name === "at" && e.detail.value !== tier) { tier = e.detail.value; draw(); } });
   draw();
@@ -455,9 +461,8 @@ async function gradingFig(root) {
     return `<figure><svg viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${s.toFixed(1)} ${s.toFixed(1)}"><image href="${esc(img(cv.img))}" width="512" height="512"/>${marks(tgt, pred, s / 200)}</svg>
       <figcaption class="cap"><b style="--tone:var(--tone-${TONE[cls]})">${esc(CLS_NAME[cls])}</b>${esc(why)}</figcaption></figure>`;
   }).join("");
-  root.innerHTML = `<figure class="ui-fig boxed"><div class="ui-panels cards" style="--n:3;--n-phone:2">${cells}</div>
-    <div class="ui-legend" style="margin-top:0.8rem"><span><i class="ui-swatch dash" style="--c:#22c55e"></i>r = 6.7 px</span><span><i class="ui-swatch dash" style="--c:#eab308"></i>2r</span><span><i class="ui-swatch dash" style="--c:#ef4444"></i>3r</span>
-    <span><b style="color:${ANSWER}">✕</b> answer</span><span class="ui-muted" style="margin:0;font-family:inherit">each panel zoomed on the marked point</span></div></figure>`;
+  root.innerHTML = `<figure class="ui-fig boxed"><div class="ui-panels cards compact" style="--n:3;--n-phone:2">${cells}</div>
+    ${RING_LEGEND(ANSWER)}</figure>`;
 }
 
 // A goal seen by two cameras: the same physical points, matched across views, are what pose estimation solves from.
@@ -585,21 +590,19 @@ function droneFig(root) {
 const PROGRESS_CHAINS = {OpenAI: ["gpt-5.5", "gpt", "gpt-6.2-astra"], Anthropic: ["opus-5", "claude-fable-5", "fable-5.2"],
                          Google: ["gemini", "gemini-robotics", "gemini-4-neon"]};
 const PROGRESS_PICKS = {"OpenAI": {"zs_v1": [["hinge_001555_s20260506", "view60"], ["waffle_plate_017837_s20260505", "view20"], ["mesh_panel_013785_s20260505", "view60"]], "zs_wb": [["workbench_battery_holder_000098_s20260506", "view_large"], ["workbench_t_slot_rail_019540_s20260505", "view_large"], ["workbench_bearing_retainer_cap_002669_s20260505", "view_small"]]}, "Anthropic": {"zs_v1": [["battery_holder_000098_s20260506", "view60"], ["f_bracket_014000_s20260505", "view20"], ["waffle_plate_017837_s20260505", "view20"]], "zs_wb": [["workbench_bearing_retainer_cap_002669_s20260505", "view_large"], ["workbench_f_bracket_014000_s20260505", "view_small"], ["workbench_sprocket_001611_s20260505", "view_large"]]}, "Google": {"zs_v1": [["mesh_panel_013785_s20260505", "view60"], ["battery_holder_000098_s20260506", "view20"], ["cable_routing_panel_004986_s20260505", "view60"]], "zs_wb": [["workbench_sprocket_001611_s20260505", "view_large"], ["workbench_waffle_plate_017837_s20260505", "view_small"], ["workbench_bearing_retainer_cap_002669_s20260505", "view_large"]]}};
-const GEN_COL = ["#9aa3af", "#e0a526", "#3b82f6"];
+// oldest to newest; bright and of one lightness, so each reads on the grey renders and none stands out by itself
+const GEN_COL = ["#c084fc", "#fb923c", "#22d3ee"];
 const VIEWS = {zs_v1: ["view20", "view60"], zs_wb: ["view_small", "view_large"]};
 const scenarioSeg = (name) => `<span class="ui-field"><span class="ui-label">scenario</span><span class="ui-seg" data-name="${name}"><button value="zs_v1" aria-pressed="true">single part</button><button value="zs_wb">workbench</button></span></span>`;
-const famName = (stem) => short(stem).replace(/_\d+$/, "").replace(/_/g, " ");
 // a modal of whole questions: the marked source beside the target with every listed answer, in its model's colour
-function fillQuestionModal(root, sl, qs, sub) {
+function fillQuestionModal(root, sl, qs) {
   const dlg = dialogFor(root);
-  const foot = dlg.querySelector(".ui-modal-foot"); foot.hidden = false;
-  foot.textContent = "Rings at r, 2r and 3r, r = 6.7 px; each cross is an answer, in its model's colour. ← → step, Esc closes.";
-  dlg.querySelector("[data-sub]").textContent = sub;
+  dlg.querySelector(".ui-modal-foot").hidden = true;
   dlg.querySelector(".ui-modal-body").innerHTML = qs.map(({stem, cond, sets, legend}) => {
     const b = sl.bundles[stem], cv = b.conds[cond];
-    return `<div class="ui-slide" data-title="${esc(famName(stem))} · ${esc(LABEL[cond])}" hidden>
-      <div class="ui-pair"><div><p class="h">given: the source, marked</p>${fullView(b.src)}</div><div><p class="h">returned: answers against truth</p>${fullMany(cv.img, cv.tgt, sets)}</div></div>
-      <div class="ui-legend">${legend}</div></div>`;
+    return `<div class="ui-slide" data-title="${esc(famName(stem))}" data-sub="${esc(subOf(sl, cond))}" hidden>
+      <div class="ui-pair"><div><p class="h">source</p>${fullView(b.src)}</div><div><p class="h">target</p>${fullMany(cv.img, cv.tgt, sets)}</div></div>
+      ${legend}</div>`;
   }).join("");
   return dlg.id;
 }
@@ -607,7 +610,7 @@ async function progressFig(root) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
   const st = {maker: "OpenAI", k: "zs_v1"};
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">
-      <span class="ui-field"><span class="ui-label">maker</span><span class="ui-seg" data-name="pm">${Object.keys(PROGRESS_CHAINS).map((m, i) => `<button value="${m}" aria-pressed="${!i}">${m}</button>`).join("")}</span></span>
+      <span class="ui-field"><span class="ui-label">maker</span><span class="ui-seg" data-name="pm">${Object.keys(PROGRESS_CHAINS).map((m, i) => `<button value="${m}" aria-pressed="${!i}">${m.toLowerCase()}</button>`).join("")}</span></span>
       ${scenarioSeg("pk")}</div><div data-body></div></figure>`;
   const body = root.querySelector("[data-body]");
   let qs = [];
@@ -617,13 +620,14 @@ async function progressFig(root) {
     qs = PROGRESS_PICKS[st.maker][st.k].map(([stem, cond]) => {
       const si = sl.stems.indexOf(stem), per = chain.map((s) => sl.R.filter((r) => r.sysA === s.alias && r.stem === si && r.condK === cond));
       const sets = per.flatMap((rs, g) => rs.filter((r) => r.pred).map((r) => ({p: r.pred, c: GEN_COL[g]})));
-      const legend = chain.map((s, g) => `<span><i class="ui-swatch" style="--c:${GEN_COL[g]}"></i>${esc(s.label)}<span class="ui-muted">${fmt(err(per[g]), 1)} px${per[g].length > 1 ? ` · median of ${per[g].length}` : ""}</span></span>`).join("");
+      const legend = `<div class="ui-table compact airy" style="margin-top:0.85rem;box-shadow:none"><table><thead><tr><th>model</th><th class="num">pixel error</th></tr></thead><tbody>${chain.map((s, g) =>
+        `<tr><td class="key"><i class="ui-swatch" style="--c:${GEN_COL[g]}"></i><span class="ui-clip">${esc(s.label)}</span></td><td class="num">${err(per[g]) == null ? "no answer" : fmt(err(per[g]), 1) + " px"}</td></tr>`).join("")}</tbody></table></div>`;
       return {stem, cond, sets, per, legend};
     });
     const cards = qs.map(({stem, cond, sets, per}, i) => {
       const cv = sl.bundles[stem].conds[cond];
       return `<figure><div class="ui-tile" data-modal="" data-slide="${i}" aria-label="open ${esc(famName(stem))} full size">${zoomMany(cv.img, cv.tgt, sets)}</div>
-        <figcaption class="cap"><b>${esc(famName(stem))} · ${esc(SHORT[cond])}</b>${per.map((rs, g) => `<span style="color:${GEN_COL[g]}">●</span> ${fmt(err(rs), 1)} px`).join(" &nbsp;")}</figcaption></figure>`;
+        <figcaption class="cap">${esc(famName(stem))}</figcaption></figure>`;
     }).join("");
     // the chain's loss on the view changes of this scenario: the same numbers as the results table
     const views = VIEWS[st.k];
@@ -631,10 +635,9 @@ async function progressFig(root) {
       const cells = views.map((c) => { const rs = cellRows(sl, s.alias, c); return `<td class="num" style="white-space:nowrap">${pct(famMean(rs, "surf"))} <span class="ui-muted">${rs.filter((r) => r.cls === "precise").length}/${rs.length}</span></td>`; }).join("");
       return `<tr><td class="key"><i class="ui-swatch" style="--c:${GEN_COL[g]}"></i><span class="ui-clip">${esc(s.label)}</span></td>${cells}</tr>`;
     }).join("");
-    body.innerHTML = `<div class="ui-panels cards" style="--n:3;--n-phone:1">${cards}</div>
-      <div class="ui-legend" style="margin-top:0.8rem">${chain.map((s, g) => `<span><i class="ui-swatch" style="--c:${GEN_COL[g]}"></i>${esc(s.label)}</span>`).join("")}<span><i class="ui-swatch dash" style="--c:#22c55e"></i>r = 6.7 px</span></div>
+    body.innerHTML = `<div class="ui-panels cards compact" style="--n:3;--n-phone:3">${cards}</div>
       <div class="ui-table compact airy" style="margin-top:0.9rem;box-shadow:none"><table><thead><tr><th data-resize="model" data-w="9rem">model</th>${views.map((c) =>
-        `<th class="num" data-info="${esc(LABEL[c])} · Surface loss, as % of the part's size along its surface · Mean over part families; lower is better · Then the answers within r = 6.7 px, of all answers">${esc(SHORT[c])}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
+        `<th class="num" data-info="${esc(LABEL[c])} · Surface loss, as % of the part's size along its surface · Mean over part families; lower is better · Then the answers within r, of all answers">${esc(SHORT[c])}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
     window.ui.init(body);
   }
   root.addEventListener("ui:change", (e) => {
@@ -644,7 +647,7 @@ async function progressFig(root) {
   });
   root.addEventListener("click", (e) => {
     const t = e.target.closest(".ui-tile[data-modal]");
-    if (t) t.dataset.modal = fillQuestionModal(root, S[st.k], qs.map((q) => ({...q, sets: q.sets})), `${st.maker} · ${st.k === "zs_v1" ? "single part" : "workbench"}`);
+    if (t) t.dataset.modal = fillQuestionModal(root, S[st.k], qs);
   });
   draw();
 }
@@ -662,29 +665,24 @@ async function missesFig(root) {
   function draw() {
     const sl = S[k];
     lists = MISS_MODELS.map((a) => worst(sl, a));
-    // how many of the three best models have this question among their five largest errors
-    const seen = {}; for (const l of lists) for (const r of l) { const key = r.stemK + ":" + r.condK; seen[key] = (seen[key] || 0) + 1; }
     const rowsHtml = MISS_MODELS.map((a, m) => {
-      const all = sl.R.filter((r) => r.sysA === a), n = {}; for (const r of all) n[r.cls] = (n[r.cls] || 0) + 1;
       const cards = lists[m].map((r, i) => {
         const cv = sl.bundles[r.stemK].conds[r.condK], tgt = cv.tgt, pred = r.pred;
         const s0 = Math.min(512, Math.max(110, 2.3 * Math.hypot(pred[0] - tgt[0], pred[1] - tgt[1])));
         const cx = (tgt[0] + pred[0]) / 2, cy = (tgt[1] + pred[1]) / 2;
         const x0 = Math.max(0, Math.min(512 - s0, cx - s0 / 2)), y0 = Math.max(0, Math.min(512 - s0, cy - s0 / 2));
-        const sh = seen[r.stemK + ":" + r.condK];
         return `<figure><div class="ui-tile" data-modal="" data-row="${m}" data-slide="${i}" aria-label="open ${esc(famName(r.stemK))} full size"><svg viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${s0.toFixed(1)} ${s0.toFixed(1)}"><image href="${esc(img(cv.img))}" width="512" height="512"/>${marks(tgt, pred, s0 / 200)}</svg></div>
-          <figcaption class="cap"><b style="--tone:var(--tone-${TONE[r.cls]})">${esc(famName(r.stemK))}</b>${esc(SHORT[r.condK])} · ${fmt(r.err, 1)} px${sh > 1 ? ` · <span title="among the five largest errors of ${sh} of the three models">${sh} of 3</span>` : ""}</figcaption></figure>`;
+          <figcaption class="cap">${esc(famName(r.stemK))}</figcaption></figure>`;
       }).join("");
-      return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.35rem 0.6rem;margin:${m ? "1.1rem" : "0.2rem"} 0 0.45rem"><p class="ui-eyebrow" style="margin:0">${esc(name(sl, a))}</p>${CLS_ORDER.filter((c) => n[c]).map((c) => badge(c, n[c])).join("")}<span class="ui-muted" style="font-size:0.78rem">of ${all.length} answers</span></div>
-        <div class="ui-panels cards" style="--n:5;--n-phone:3">${cards}</div>`;
+      return `<p class="ui-eyebrow" style="margin:${m ? "1.1rem" : "0.2rem"} 0 0.45rem">${esc(name(sl, a))}</p>
+        <div class="ui-panels cards compact" style="--n:5;--n-phone:3">${cards}</div>`;
     }).join("");
-    body.innerHTML = rowsHtml + `<div class="ui-legend" style="margin-top:0.8rem"><span><i class="ui-swatch dash" style="--c:#22c55e"></i>r = 6.7 px</span><span><i class="ui-swatch dash" style="--c:#eab308"></i>2r</span><span><i class="ui-swatch dash" style="--c:#ef4444"></i>3r</span>
-      <span><b style="color:${ANSWER}">✕</b> answer</span><span class="ui-muted" style="margin:0;font-family:inherit">each model's five largest errors, largest first; "2 of 3" marks a question in more than one row; click for the source</span></div>`;
+    body.innerHTML = rowsHtml + RING_LEGEND(ANSWER);
   }
   root.addEventListener("ui:change", (e) => { if (e.detail.name === "mk" && e.detail.value !== k) { k = e.detail.value; draw(); } });
   root.addEventListener("click", (e) => {
     const t = e.target.closest(".ui-tile[data-modal]");
-    if (t) { const m = Number(t.dataset.row); t.dataset.modal = fillModal(root, S[k], lists[m], `${name(S[k], MISS_MODELS[m])} · five largest errors`); }
+    if (t) { const m = Number(t.dataset.row); t.dataset.modal = fillModal(root, S[k], lists[m], name(S[k], MISS_MODELS[m])); }
   });
   draw();
 }
@@ -692,15 +690,65 @@ async function missesFig(root) {
 // ---------- discussion: open weights and Meta ----------
 // Open weights are the open-weight roster run before 2026-11-30 plus the two Qwen3.8 models; Meta's two Muse models
 // are open weights too but are shown as their own group. The best closed model is a reference row.
-const OPEN_GROUPS = [["Open weights", ["qwen3.8-27b", "qwen3.8-flash", "gemma4-31b", "qwen3-vl-235b", "qwen3-vl-8b", "molmopoint-8b"], "#2a9d8f"],
-                     ["Meta", ["muse-spark-open", "muse-glimmer-30b"], "#d946ef"]];
-const OPEN_REF = "gpt-6.2-astra";
-// a typical question per scenario (figure-build/discussion_picks.py): both groups' median errors near their overall medians
+// colors: cyan, magenta and orange, of one lightness, so no group stands out by colour alone
+const OPEN_GROUPS = [["Open weights", ["qwen3.8-27b", "qwen3.8-flash", "gemma4-31b", "qwen3-vl-235b", "qwen3-vl-8b", "molmopoint-8b"], "#22d3ee"],
+                     ["Meta", ["muse-spark-open", "muse-glimmer-30b"], "#e879f9"]];
+const OPEN_REF = "gpt-6.2-astra", OPEN_REF_COL = "#fb923c";
+// the question each scenario opens on (figure-build/discussion_picks.py): both groups' median errors near their overall medians
 const OPEN_PICK = {"zs_v1": ["grease_nipple_006956_s20260505", "view20"], "zs_wb": ["workbench_t_pipe_fitting_000436_s20260505", "view_small"]};
+const OPEN_ROWS = () => [...OPEN_GROUPS.flatMap(([g, as, c0]) => as.map((a) => ({a, g, c0}))), {a: OPEN_REF, g: "Reference", c0: OPEN_REF_COL}];
+// one question at a time: source, target, and every open-weights, Meta and reference answer on the target, zoomed;
+// a table of each model's error on that question below. ← → (or the flipper) step through the scenario's questions.
 async function openFig(root) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
+  const st = {k: "zs_v1", cond: OPEN_PICK.zs_v1[1], qi: 0, qs: []};
+  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("ok")}</div><div data-pick></div><div data-body></div></figure>`;
+  const pick = root.querySelector("[data-pick]"), body = root.querySelector("[data-body]");
+  function controls() {
+    const sl = S[st.k];
+    if (!sl.conds.includes(st.cond)) st.cond = OPEN_PICK[st.k][1];
+    // questions every listed model answered in this view; the flipper opens on the picked one when the view is its own
+    const rowsOf = sl.R.filter((r) => r.condK === st.cond), al = OPEN_ROWS().map((x) => x.a);
+    st.qs = [...new Set(rowsOf.map((r) => r.stem))].filter((q) => al.every((a) => rowsOf.some((r) => r.stem === q && r.sysA === a))).sort((x, y) => x - y);
+    const at = st.qs.indexOf(sl.stems.indexOf(OPEN_PICK[st.k][0]));
+    st.qi = st.cond === OPEN_PICK[st.k][1] && at >= 0 ? at : 0;
+    const nn = Math.max(1, st.qs.length);
+    pick.innerHTML = `<div class="ui-bar"><span class="ui-field"><span class="ui-label">view</span><span class="ui-seg fit" data-name="ov">${sl.conds.filter((c) => !PIXEL.has(c)).map((c) => `<button value="${c}" aria-pressed="${c === st.cond}">${esc(TOG[c])}</button>`).join("")}</span></span>
+      <span class="ui-gap"></span><span class="ui-step" data-name="oq" data-total="${nn}" data-value="${st.qi + 1}"><button class="ui-icon" data-step="-1" aria-label="previous question">←</button><output>${st.qi + 1} / ${nn}</output><button class="ui-icon" data-step="1" aria-label="next question">→</button></span></div>`;
+    window.ui.init(pick); draw();
+  }
+  function draw() {
+    const sl = S[st.k], stem = st.qs[st.qi];
+    if (stem == null) { body.innerHTML = `<div class="ui-state">No question here that every model answered.</div>`; return; }
+    const b = sl.bundles[sl.stems[stem]], cv = b.conds[st.cond], sys = (a) => sl.systems.find((s) => s.alias === a);
+    const per = OPEN_ROWS().map((x) => ({...x, rs: sl.R.filter((r) => r.sysA === x.a && r.stem === stem && r.condK === st.cond)}));
+    const sets = per.flatMap(({c0, rs}) => rs.filter((r) => r.pred).map((r) => ({p: r.pred, c: c0})));
+    const rows = per.map(({a, g, c0, rs}) => { const e = rs.map((r) => r.err).filter((x) => x != null), m = e.length ? median(e) : null;
+      return `<tr><td class="key"><i class="ui-swatch" style="--c:${c0}"></i><span class="ui-clip">${esc(sys(a).label)}</span></td><td>${esc(g === "Reference" ? "best closed" : g.toLowerCase())}</td><td class="num" data-v="${m ?? ""}">${m == null ? "no answer" : fmt(m, 1) + " px"}</td><td class="tags">${rs[0] ? badge(rs[0].cls) : ""}</td></tr>`; }).join("");
+    body.innerHTML = `<p class="ui-eyebrow" style="margin:0.2rem 0 0.5rem;color:var(--text)">${esc(famName(sl.stems[stem]))}</p>
+      <div class="ui-panels" style="--n:3;--n-phone:2">
+        <figure><p class="ui-eyebrow">source</p>${fullSvg(b.src)}</figure>
+        <figure><p class="ui-eyebrow">target</p>${fullSvg(cv.img)}</figure>
+        <figure class="span-phone"><p class="ui-eyebrow">target zoomed</p>${zoomMany(cv.img, cv.tgt, sets)}</figure></div>
+      ${RING_LEGEND()}
+      <div class="ui-table compact airy" style="margin-top:0.9rem;box-shadow:none"><table><thead><tr><th data-sort data-resize="model" data-w="9rem">model</th><th data-sort>group</th><th class="num" data-sort data-info="Pixel error · From the answer to the truth in the target image${sl.R.some((r) => r.rep > 0) ? " · Median over the model's answers" : ""}">pixel error</th><th>class</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    window.ui.init(body);
+  }
+  root.addEventListener("ui:change", (e) => {
+    const {name, value} = e.detail;
+    if (name === "ok" && value !== st.k) { st.k = value; st.cond = OPEN_PICK[value][1]; controls(); }
+    else if (name === "ov" && value !== st.cond) { st.cond = value; controls(); }
+    else if (name === "oq" && Number(value) - 1 !== st.qi) { st.qi = Number(value) - 1; draw(); }
+  });
+  root.addEventListener("pointerenter", () => { activeExplorer = root; });
+  root.addEventListener("focusin", () => { activeExplorer = root; });
+  controls();
+}
+// the loss of every open-weights and Meta model, and the best closed model for reference, on every condition
+async function openTable(root) {
+  const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
   let k = "zs_v1";
-  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("ok")}</div><div data-body></div></figure>`;
+  root.innerHTML = `<figure class="ui-fig" data-ui-scope><div class="ui-bar">${scenarioSeg("otk")}</div><div data-body></div></figure>`;
   const body = root.querySelector("[data-body]");
   function draw() {
     const sl = S[k], conds = sl.conds, sys = (a) => sl.systems.find((s) => s.alias === a);
@@ -711,22 +759,12 @@ async function openFig(root) {
     };
     const ncol = conds.length + 2;
     const groups = OPEN_GROUPS.map(([g, as, c0]) => `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">${esc(g)}<span class="n">${as.length}</span></th></tr>` + as.slice().sort((x, y) => avg(x) - avg(y)).map((a) => row(a, c0)).join("")).join("")
-      + `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">Reference: best closed model</th></tr>` + row(OPEN_REF, "#7d8590");
-    const [stem, cond] = OPEN_PICK[k], b = sl.bundles[stem], cv = b.conds[cond], si = sl.stems.indexOf(stem);
-    const per = OPEN_GROUPS.flatMap(([g, as, c0]) => as.map((a) => ({a, c0, rs: sl.R.filter((r) => r.sysA === a && r.stem === si && r.condK === cond)})));
-    const sets = per.flatMap(({c0, rs}) => rs.filter((r) => r.pred).map((r) => ({p: r.pred, c: c0})));
-    const legend = OPEN_GROUPS.map(([g, as, c0]) => `<span><i class="ui-swatch" style="--c:${c0}"></i>${esc(g)}<span class="ui-muted">${per.filter((x) => x.c0 === c0).map(({a, rs}) => { const e = rs.map((r) => r.err).filter((x) => x != null); return `${esc(sys(a).label)} ${e.length ? fmt(median(e), 0) + " px" : "no answer"}`; }).join(" · ")}</span></span>`).join("");
-    body.innerHTML = `<div class="ui-table compact airy" style="box-shadow:none"><table><thead><tr><th data-resize="model" data-w="9rem">model</th>${conds.map((c) =>
-        `<th class="num" data-info="${esc(LABEL[c])} · ${PIXEL.has(c) ? "Pixel loss, as % of the image diagonal" : "Surface loss, as % of the part's size along its surface"} · Mean over part families; lower is better">${esc(SHORT[c])}</th>`).join("")}<th class="num" data-info="Precise · Answers within r = 6.7 px, every condition">precise</th></tr></thead><tbody>${groups}</tbody></table></div>
-      <p class="ui-eyebrow" style="margin:1.1rem 0 0.35rem">one question, ${esc(famName(stem))}, ${esc(LABEL[cond].toLowerCase())}</p>
-      <div class="ui-panels" style="--n:3;--n-phone:2">
-        <figure><p class="ui-eyebrow">the marked point</p>${fullSvg(b.src)}</figure>
-        <figure><p class="ui-eyebrow">another camera</p>${fullSvg(cv.img)}</figure>
-        <figure class="span-phone"><p class="ui-eyebrow">where each model put it</p>${zoomMany(cv.img, cv.tgt, sets)}</figure></div>
-      <div class="ui-legend" style="margin-top:0.8rem">${legend}</div>`;
+      + `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">Reference: best closed model</th></tr>` + row(OPEN_REF, OPEN_REF_COL);
+    body.innerHTML = `<div class="ui-table"><table><thead><tr><th data-resize="model" data-w="9rem">model</th>${conds.map((c) =>
+        `<th class="num" data-info="${esc(LABEL[c])} · ${PIXEL.has(c) ? "Pixel loss, as % of the image diagonal" : "Surface loss, as % of the part's size along its surface"} · Mean over part families; lower is better">${esc(SHORT[c])}</th>`).join("")}<th class="num" data-info="Precise · Answers within r, every condition">precise</th></tr></thead><tbody>${groups}</tbody></table></div>`;
     window.ui.init(body);
   }
-  root.addEventListener("ui:change", (e) => { if (e.detail.name === "ok" && e.detail.value !== k) { k = e.detail.value; draw(); } });
+  root.addEventListener("ui:change", (e) => { if (e.detail.name === "otk" && e.detail.value !== k) { k = e.detail.value; draw(); } });
   draw();
 }
 
@@ -744,7 +782,7 @@ function mountAll() {
       : name === "explorer" ? explorer(el) : name === "results-harness-workbench" ? table(el, "h_wb", true)
       : name === "results-single-shot" ? singleShot(el)
       : name === "task" ? taskFig(el) : name === "answers" ? answersFig(el) : name === "grading" ? gradingFig(el) : name === "goal" ? goalFig(el)
-      : name === "drone" ? droneFig(el) : name === "progress" ? progressFig(el) : name === "misses" ? missesFig(el) : name === "open-weights" ? openFig(el)
+      : name === "drone" ? droneFig(el) : name === "progress" ? progressFig(el) : name === "misses" ? missesFig(el) : name === "open-weights" ? openFig(el) : name === "open-weights-table" ? openTable(el)
       : SLICES[name] ? table(el, SLICES[name][0], false) : Promise.reject(new Error(`no widget named "${name}"`));
     run.then(() => window.ui.init(el)).catch((e) => {
       for (const k of SLICES[name] || []) delete cache[k];

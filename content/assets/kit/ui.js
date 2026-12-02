@@ -16,7 +16,7 @@
 //   th[data-info="A · B · C"] hovering the head shows its details above it, one line per " · " part; the column lights up
 //   [data-drawer=id]          opens / closes #id (a div, or a <tr> under the row), grown out of the trigger
 //   [data-drawer-close]       closes the drawer it sits in
-//   [data-modal=id][data-slide=i]      opens <dialog id> at slide i; ← → step, Esc closes
+//   [data-modal=id][data-slide=i]      opens <dialog id> at slide i; ← → step, Esc closes; a slide's data-title and data-sub fill the head
 // Each control fires a bubbling "ui:change" event, detail {name, value}, for figures drawn in script.
 // Markup added later works too: listeners sit on the document, and ui.init(root) sets up what is inside root.
 (() => {
@@ -365,6 +365,7 @@
     const c = dlg.querySelector(".ui-modal-count"); if (c) c.textContent = `${i + 1} / ${n}`;
     dlg.classList.toggle("single", n < 2); // one thing: no count, no arrows
     const t = dlg.querySelector(".ui-modal-head .t"); if (t && slides[i].dataset.title) t.textContent = slides[i].dataset.title;
+    const sb = dlg.querySelector(".ui-modal-head [data-sub]"); if (sb && slides[i].dataset.sub != null) sb.textContent = slides[i].dataset.sub;
   }
 
   // ---------- one listener set for the page ----------

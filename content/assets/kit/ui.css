@@ -338,6 +338,9 @@ tr.ui-drawer > td, .ui-drawer-cell { padding: 0 0 0.6rem !important; border-bott
   padding: 0.7rem 0.8rem 0.7rem 1.1rem; background: #141b27; border-bottom: 1px solid var(--ui-line);
 }
 .ui-modal-head .t { color: var(--bright); font-family: var(--ui-serif); font-size: 1.15rem; }
+/* a title with a subtitle under it: <span class="tt"><span class="t"></span><span class="ui-muted" data-sub></span></span> */
+.ui-modal-head .tt { display: flex; flex-direction: column; gap: 0.05rem; min-width: 0; }
+.ui-modal-head .tt [data-sub] { font-size: 0.8rem; }
 .ui-modal-head .ctl { margin-left: auto; display: flex; align-items: center; gap: 0.15rem; }
 .ui-modal.single :is(.ui-modal-count, [data-modal-step]) { display: none; }
 .ui-modal-head .ui-modal-count { font-family: var(--ui-mono); font-size: 0.78rem; color: var(--muted); margin-right: 0.4rem; font-variant-numeric: tabular-nums; }
@@ -390,6 +393,9 @@ html:has(.ui-modal[open]) { overflow: hidden; }
 /* A line key (a ring, a path) in a legend: <i class="ui-swatch dash" style="--c:#22c55e"></i> */
 .ui-swatch.dash { width: 1.1em; height: 0; border-radius: 0; background: none; border-top: 2px dashed var(--c, var(--muted)); vertical-align: 0.25em; }
 .ui-legend .ui-muted { margin-left: 0.3em; font-family: var(--ui-mono); font-size: 0.92em; }
+/* .boxed: each key in its own small box, for a legend of a few marks under a figure */
+.ui-legend.boxed { gap: 0.4rem; }
+.ui-legend.boxed > span { display: inline-flex; align-items: center; padding: 0.15rem 0.55rem; border: 1px solid var(--ui-line); border-radius: 4px; font-size: 0.8rem; line-height: 1.5; }
 
 /* ---------- Panels: a row of square images, each with a small head and an optional caption ----------
    <div class="ui-panels" style="--n:3; --n-phone:2"><figure><p class="ui-eyebrow">head</p><svg …/>
@@ -406,6 +412,10 @@ html:has(.ui-modal[open]) { overflow: hidden; }
 .ui-panels.cards svg, .ui-panels.cards img { border-radius: 0; }
 .ui-panels svg.ui-diagram { aspect-ratio: auto; background: none; border-radius: 0; }
 .ui-panels.cards .cap { margin: 0; padding: 0.45rem 0.6rem 0.55rem; }
+/* .compact: small cards for a long row of examples (five across), the caption a single short name */
+.ui-panels.cards.compact { gap: 0.5rem; }
+.ui-panels.cards.compact .cap { padding: 0.3rem 0.45rem 0.35rem; font-size: 0.72rem; line-height: 1.35; }
+.ui-panels.cards.compact .cap b { font-size: 0.74rem; font-weight: 500; }
 @media (max-width: 600px) {
   .ui-panels { grid-template-columns: repeat(var(--n-phone, 1), minmax(0, 1fr)); gap: 0.6rem; }
   .ui-panels > .span-phone { grid-column: 1 / -1; }
