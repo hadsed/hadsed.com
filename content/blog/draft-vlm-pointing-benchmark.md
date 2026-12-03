@@ -157,6 +157,7 @@ The trend holds up in the workbench scene too: Astra-6.2 is the clear winner, Te
 Performance for open weight models are notably bad. Some models have several percentage point errors on the trivial **same image** task. Many models were too poor to include in these results (the [[#List of models which completely failed the task|List of models]] section shows which ones).
 
 ![[pointing-figures/widgets.js|open-weights-table]]
+> Claude: Muse Wonder (Meta, closed, added Dec 3) now sits in the Meta group of this table and the open-weights figures below, marked closed; it does not compete for the gold. It is in the results table, Pareto and degradation figures too. Surface loss, Wonder vs Muse Spark Open: single part small view 16.7% vs 25.6%, large view 32.9% vs 40.6%; workbench small 22.8% vs 35.1%, large 37.9% vs 44.3%. Same image pixel loss 1.3% (19/31 precise). It ranks 12th to 21st of 25 across the eight columns, near Luna-6 and Gemma 4 on view changes. Run at "minimal" thinking (reasoning cannot be turned off), 615 tokens and $0.016 per answer.
 Muse Spark and Gemma are clear winners when looking at pixel loss, though Qwen-3.8-27b and Qwen-3.8-flash do relatively well. We'll consider only these models since the others are very poor and not worth analysis.
 
 Looking at the distributions shows that these models do work for many cases, and their average loss is pulled up by egregious mistakes. The grading class widget below helps visualize this better:
@@ -168,7 +169,9 @@ The explorer below helps to grasp a qualitative understanding of performance.
 ![[pointing-figures/widgets.js|open-weights]]
 The models also seem to like marking nearby features like holes and edges, Gemma in particular. In general the results don't feel too off, but they're clearly not trained for precision pointing.
 # Conclusion
-This
+I created this benchmark earlier in 2026 because I found the spatial intelligence of frontier models lacking. It proved to be a challenging benchmark into the summer, but in the span of a few months the frontier models solved it. That's quite impressive, and I believe lends credence to the probe.
+
+Open weight models trail the frontier, and this benchmark shows by how much. In some cases the gap is massive, but in general open weight models seem to have _some_ spatial intelligence by virtue of pointing to the correct object and get 
 
 - This benchmark is pretty much solved, although not for Fable yet
 - Something works in the open weight models, but they make a lot of very bad mistakes
@@ -208,12 +211,12 @@ Small and large view change, single part and workbench:
 
 Camera roll (workbench) uses the exact 2D prompt with one sentence changed: "The target is a second photo of the same scene from almost the same place: the camera was rolled about its viewing direction, moved a little closer and shifted sideways; nothing is marked in it."
 
-Coordinate frame. Some models are trained to point in a 0 to 1000 frame. Each model was probed in both frames on 42 development images and run in the better one. The Gemini models, Gemma 4, the Qwen3-VL models, Qwen3.8 Flash and both Meta models use the 0 to 1000 frame; there the coordinate paragraph reads "Return the coordinates ... as integers in 0-1000: u = 1000 * (pixel u / image width), v = 1000 * (pixel v / image height)." All other models, Qwen3.8-27B included, answer in pixels. MolmoPoint-8B answers with its own point tokens, so it gets the first paragraph of the prompt and one sentence: "Point to the CENTER of that marker." for same image, and "Point to that same physical point in the second image." for the rest.
+Coordinate frame. Some models are trained to point in a 0 to 1000 frame. Each model was probed in both frames on 42 development images and run in the better one. The Gemini models, Gemma 4, the Qwen3-VL models, Qwen3.8 Flash and Muse Spark Open and Muse Glimmer use the 0 to 1000 frame; there the coordinate paragraph reads "Return the coordinates ... as integers in 0-1000: u = 1000 * (pixel u / image width), v = 1000 * (pixel v / image height)." All other models, Qwen3.8-27B and Muse Wonder included, answer in pixels. MolmoPoint-8B answers with its own point tokens, so it gets the first paragraph of the prompt and one sentence: "Point to the CENTER of that marker." for same image, and "Point to that same physical point in the second image." for the rest.
 
 Source: vision-agents `benchmarks/point_correspond/run/same_image.py`.
 
 ## Model costs
-Billed cost per answer, in US dollars, mean over every answer in both scenarios. Thinking is set to the lowest level each API allows, except for the models that ran through OpenRouter (Qwen3.8, Muse, Gemma 4), which ran at the model's own default. The older rows have 3 to 5 answers per question; the rest have one. MolmoPoint-8B ran on my own GPU on Modal, so it has no billed cost.
+Billed cost per answer, in US dollars, mean over every answer in both scenarios. Thinking is set to the lowest level each API allows, except for the models that ran through OpenRouter (Qwen3.8, Muse Spark Open, Muse Glimmer, Gemma 4), which ran at the model's own default. The older rows have 3 to 5 answers per question; the rest have one. MolmoPoint-8B ran on my own GPU on Modal, so it has no billed cost.
 
 | model | maker | thinking | tokens per answer | $ per answer |
 | --- | --- | --- | ---: | ---: |
@@ -233,6 +236,7 @@ Billed cost per answer, in US dollars, mean over every answer in both scenarios.
 | <span style="color:#facc15">■</span> gemini-4-argon | Google | low | 31 | 0.0048 |
 | <span style="color:#9a3412">■</span> gemini-robotics-er-2 | Google | off | 734 | 0.0047 |
 | <span style="color:#ca8a04">■</span> gemini-3.1-pro | Google | off | 305 | 0.0030 |
+| <span style="color:#64748b">■</span> muse-wonder | Meta | minimal | 615 | 0.016 |
 | <span style="color:#0d9488">■</span> qwen3.8-27b | Alibaba | xhigh | 6,533 | 0.012 |
 | <span style="color:#cbd5e1">■</span> muse-spark-open-816b | Meta | medium | 2,417 | 0.011 |
 | <span style="color:#5eead4">■</span> qwen3.8-flash | Alibaba | on | 5,023 | 0.0024 |
@@ -242,7 +246,7 @@ Billed cost per answer, in US dollars, mean over every answer in both scenarios.
 | <span style="color:#7c3aed">■</span> qwen3-vl-8b | Alibaba | none | 24 | 0.0001 |
 | <span style="color:#4f46e5">■</span> MolmoPoint-8B | Ai2 | none | 18 | 0 |
 
-Thinking settings. Adaptive: the Claude 5.x models refuse a request with thinking off, so they run with adaptive thinking. Off, low: the setting sent to the API. For the OpenRouter models the run sent no setting, so each ran at the default that OpenRouter lists for it: xhigh for Qwen3.8-27B (it also offers low and none), reasoning on for Qwen3.8 Flash (no levels), medium for both Muse models (low is the floor), and off for Gemma 4 31B. None: the model has no thinking mode. Tokens per answer count everything the model generates, thinking included, as a mean over the test-half answers. Gemini leaves thinking out of its output count, so for Gemini it is total minus prompt tokens. Fable 5.2 generates 1,011 tokens per answer against 118 for GPT-6.2 Astra, about 8.5 times as many. Opus 5 ran with thinking off and still generates 806. "Low" thinking still costs tokens: about 1,450 for Gemini 4 Neon and 970 for Hydrogen, against 30 for Argon and 100 for Carbon. Gemini 3.1 Pro and Gemini Robotics-ER 2 think at the "off" setting too, and their $ per answer was computed before the billing fix that counts Gemini thinking, so it is low: with thinking billed, Gemini 3.1 Pro is about $0.0058 per answer. Qwen3.8-27B is expensive for its size because it ran at xhigh. The open-weights models ran through OpenRouter.
+Thinking settings. Adaptive: the Claude 5.x models refuse a request with thinking off, so they run with adaptive thinking. Off, low: the setting sent to the API. Minimal: Muse Wonder ran through OpenRouter, which refuses it with reasoning off, so it got "minimal", the lowest effort it accepts (its default is "low"). Muse Wonder Full has no API, so it is not in the results. For the OpenRouter models the run sent no setting, so each ran at the default that OpenRouter lists for it: xhigh for Qwen3.8-27B (it also offers low and none), reasoning on for Qwen3.8 Flash (no levels), medium for both Muse models (low is the floor), and off for Gemma 4 31B. None: the model has no thinking mode. Tokens per answer count everything the model generates, thinking included, as a mean over the test-half answers. Gemini leaves thinking out of its output count, so for Gemini it is total minus prompt tokens. Fable 5.2 generates 1,011 tokens per answer against 118 for GPT-6.2 Astra, about 8.5 times as many. Opus 5 ran with thinking off and still generates 806. "Low" thinking still costs tokens: about 1,450 for Gemini 4 Neon and 970 for Hydrogen, against 30 for Argon and 100 for Carbon. Gemini 3.1 Pro and Gemini Robotics-ER 2 think at the "off" setting too, and their $ per answer was computed before the billing fix that counts Gemini thinking, so it is low: with thinking billed, Gemini 3.1 Pro is about $0.0058 per answer. Qwen3.8-27B is expensive for its size because it ran at xhigh. The open-weights models ran through OpenRouter.
 
 ## List of models which completely failed the task
 These models were tried and left out of the results.
