@@ -898,10 +898,7 @@ async function frontierFig(root) {
           return `<circle class="dot on" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.5" style="--c:${esc(p.s.colour)}" data-tip="${esc(tip(p))}"></circle>` + (b ? `<text class="dot-lbl" x="${b.x.toFixed(1)}" y="${(b.y + 9).toFixed(1)}">${esc(name)}</text>` : ""); }).join(""); })();
     const axes = `<line class="axis" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/><line class="axis" x1="${L}" x2="${L}" y1="${T}" y2="${H - B}"/>
       <text class="ax-lbl" x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">$ per answer (log)</text><text class="ax-lbl" transform="translate(12 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">${st.m === "px" ? "pixel loss, px" : "surface loss, %"} (log)</text>`;
-    const rows = on.map((p) => `<tr><td class="key"><i class="ui-swatch" style="--c:${esc(p.s.colour)}"></i><span class="ui-clip">${esc(shortName(sl, p.s.alias))}</span></td><td class="num">${money(p.cost)}</td><td class="num">${lossStr(p.loss, st.m)}</td><td class="num">${p.prec}/${p.n}</td></tr>`).join("");
-    body.innerHTML = `<svg class="ui-plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="cost against ${st.m === "px" ? "pixel" : "surface"} loss, one dot per model">${grid}${axes}<path class="front" d="${path}"/>${dots}</svg>
-      <div class="ui-table compact airy" style="margin-top:0.6rem"><table><thead><tr><th data-resize="model" data-w="9rem">on the frontier</th><th class="num">$ / answer</th>
-        <th class="num" data-info="${esc(lossLine(c, st.m))} · Mean over part families; lower is better">loss</th><th class="num" data-info="Precise · Questions in this view answered within r · First answer per question">precise</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    body.innerHTML = `<svg class="ui-plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="cost against ${st.m === "px" ? "pixel" : "surface"} loss, one dot per model">${grid}${axes}<path class="front" d="${path}"/>${dots}</svg>`;
     window.ui.init(body);
   }
   root.addEventListener("ui:change", (e) => {

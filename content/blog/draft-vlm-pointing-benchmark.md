@@ -99,6 +99,16 @@ The results are in the table below. The cells show the mean metric, either pixel
 ## Pareto frontier
 ![[pointing-figures/widgets.js|frontier]]
 
+> Claude: Pareto notes for you to rewrite. Only models on the frontier. Default view: single part, small view change, surface loss. Costs are list prices on Nov 30, 2026.
+>
+> Claude: Neon is the top of the frontier at 0.76% and 21/21 precise, but it costs $0.037 per answer, 2.5 times Astra-6.2 ($0.015, 0.85%). Two things stack. Neon's price is $3/$15 per million tokens, against $2/$10 for Argon on the run date. And at the "low" setting Neon still thinks about 1,450 tokens per answer, which Google bills as output; Argon thinks about 30. So most of Neon's cost is thinking, and the last tenth of a percent of loss costs 2.5 times as much.
+>
+> Claude: Argon ($0.005, 1.36%) and Sol-6.2 ($0.004, 1.56%) are the value picks. Argon's cost is almost all input (two images and the prompt), because it barely thinks. Argon is retiring on Dec 15 and Carbon/Argon prices doubled on Dec 1, so at today's prices Argon would cost about the same as Astra-6.2.
+>
+> Claude: Terra-6.1 at $0.001 (3.4%) is the cheapest model that is usable on this view. Below it, Luna-6 and the two cheap open-weights models (Gemma 4 31B and Qwen3-VL-235B, under $0.0003) are on the frontier only because they are cheap: 11 to 17% loss.
+>
+> Claude: On the large view change and on the workbench, Neon drops off the frontier and Astra-6.2 is the top (1.3% single part, 3.8% workbench). Sol-6.2 stays on the frontier in every view, and Argon or Carbon hold the middle on the workbench.
+
 # Discussion
 ## Frontier progress
 When I first started building this benchmark we were at GPT-5.5, and results were pretty bad. GPT-5.6 was the turning point. I've grouped the models together so you can see this across the other vendors too.
@@ -151,16 +161,13 @@ The models also seem to like marking nearby features like holes and edges, Gemma
 >
 > Claude: 1. An order of magnitude in five months. The summer models sat at 15 to 36% (Gemini 3.1 Pro 15.1%, Fable 5 25.0%, GPT-5.6 31.6%, GPT-5.5 36.4%). Now Astra-6.2 is at 1.3%, Neon 1.8%, Sol-6.2 4.3%. On exact 2D, GPT-5.5 got 3/31 precise and GPT-5.6 6/31; Astra-6.2 and Sol-6.2 now get 31/31.
 >
->
 > Claude: 4. Price per token does not predict price per answer. Neon is Google's mid tier at $3/$15 per million tokens, but its thinking makes it about 6 times Argon's cost per answer ($0.028 vs $0.0047) and 2.5 times Astra-6.2's ($0.011). Sol-6.2 at $0.003 and 4.3% is the value pick. The numbers also age fast: Carbon and Argon went from $2/$10 to $4/$20 on Dec 1, and Argon retires on Dec 15 (Google's [Gemini API pricing](https://aistudio.google.com/docs/pricing) page).
 >
-> Claude: 5. Every open-weights VLM loses to a matcher that was never trained on the task. DINOv2 nearest-patch gets 9.7% on small view and 19.6% on large view. The best open-weights models get 12.8% (Qwen3.8-27B) and 31.4% (Qwen3-VL-235B). The DINOv2 baseline is weak (19/31 precise on same image), so this is a low bar.
 >
 > Claude: 6. The open-weights gap starts before 3D. On same image, Muse Glimmer gets 1/31 precise, Qwen3-VL-8B 1/31, Muse Spark 11/31. MolmoPoint, which is trained to point, gets 31/31 on same image but 58.7% on small view. Pointing training fixes localization, not correspondence. The data for correspondence is cheap to make (this benchmark's own generator does it), so this looks like a training-data gap more than a capability ceiling.
 >
 > Claude: 7. Other work agrees. AgenTAP ([arXiv 2611.34943](https://arxiv.org/abs/2611.34943), Nov 25) found that a GPT-6 Astra agent beats expert point trackers on video without correspondence fine-tuning.
->
-> Claude: 8. What a harder version could test: the large view change is the only task with headroom (Astra-6.2 is 13/16 precise), so wider angles, a tighter r, occlusion, or several points per question would keep it useful.
+
 
 # Appendix
 ## Model prompts
