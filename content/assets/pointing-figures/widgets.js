@@ -878,13 +878,13 @@ async function frontierFig(root) {
 // ---------- discussion: open weights and Meta ----------
 // Every open-weights model, grouped by its maker (all of them publish weights); the best closed model is a reference row.
 // colors: one hue family per maker, bright enough to read on the grey renders; inside a maker each model gets its own
-// shade (and a small hue step), so the crosses tell apart. The reference model is not drawn: a grey dotted key in the table.
+// shade (and a small hue step), so the crosses tell apart. The reference model is not drawn: a plain grey key in the table.
 const OPEN_GROUPS = [["Alibaba", ["qwen3.8-27b", "qwen3.8-flash", "qwen3-vl-235b", "qwen3-vl-8b"], ["#22d3ee", "#a5f3fc", "#3b82f6", "#14b8a6"]],
                      ["Meta", ["muse-spark-open", "muse-glimmer-30b"], ["#e879f9", "#a21caf"]],
                      ["Google", ["gemma4-31b"], ["#facc15"]],
                      ["Ai2", ["molmopoint-8b"], ["#a3e635"]]];
-const OPEN_REF = "gpt-6.2-astra", OPEN_REF_COL = "#7d8590";
-const openKey = (a, c0) => a === OPEN_REF ? `<i class="ui-swatch hollow" style="--c:${c0}"></i>` : `<i class="ui-swatch" style="--c:${c0}"></i>`;
+const OPEN_REF = "gpt-6.2-astra", OPEN_REF_COL = "#8b949e";
+const openKey = (a, c0) => `<i class="ui-swatch" style="--c:${c0}"></i>`;
 // the question each scenario opens on (figure-build/discussion_picks.py): both groups' median errors near their overall medians
 const OPEN_PICK = {"zs_v1": ["grease_nipple_006956_s20260505", "view20"], "zs_wb": ["workbench_t_pipe_fitting_000436_s20260505", "view_small"]};
 const OPEN_ROWS = () => [...OPEN_GROUPS.flatMap(([g, as, cs]) => as.map((a, i) => ({a, g, c0: cs[i]}))), {a: OPEN_REF, g: "Reference", c0: OPEN_REF_COL}];
