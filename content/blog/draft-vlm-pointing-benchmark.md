@@ -143,7 +143,9 @@ The trend holds up in the workbench scene too: Astra-6.2 is the clear winner, Te
 Performance for open weight models are notably bad. Some models have several percentage point errors on the trivial **same image** task. Many models were too poor to include in these results (the List of models ... section [ link it ] shows which ones).
 
 ![[pointing-figures/widgets.js|open-weights-table]]
-Muse Spark and Gemma are clear winners when looking at pixel loss. In the single part case, Gemma seems to like marking nearby features like holes and edges.
+Muse Spark and Gemma are clear winners when looking at pixel loss, though Qwen-3.8-27b and Qwen-3.8-flash do relatively well. We'll consider only these models since the others are very poor and not worth analysis.
+
+In the single part case, Gemma seems to like marking nearby features like holes and edges. The other models exhibit this too.
 
 ![[pointing-figures/widgets.js|open-weights]]
 ![[pointing-figures/widgets.js|open-weights-degradation]]

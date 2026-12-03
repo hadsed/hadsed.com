@@ -87,7 +87,7 @@ const lossLine = (c, m) => m === "px" || PIXEL.has(c)
 // the loss toggle every table shares: pixel or surface; surface is the default
 const lossSeg = (name = "loss") => `<span class="ui-field"><span class="ui-label">loss</span><span class="ui-seg" data-name="${name}"><button value="px">pixel</button><button value="surf" aria-pressed="true">surface</button></span></span>`;
 // a cell's or a group's loss: mean over part families of the mean over that family's answers
-// stat: "mean" (the default) or "median" over the part families; a family's repeat answers are always averaged first
+// stat: "mean" (the default) or "median" over the part families; a family's repeat answers are always reduced to their mean first
 function famMean(rs, mode, stat = "mean") {
   const by = new Map();
   for (const r of rs) { const v = lossOf(r, mode); if (v == null) continue; if (!by.has(r.family)) by.set(r.family, []); by.get(r.family).push(v); }
@@ -96,7 +96,7 @@ function famMean(rs, mode, stat = "mean") {
   return stat === "median" ? median(fs) : fs.reduce((x, y) => x + y, 0) / fs.length;
 }
 const STATS = ["mean", "median"];
-const statSeg = (name = "stat") => `<span class="ui-field"><span class="ui-label">average</span><span class="ui-seg" data-name="${name}"><button value="mean" aria-pressed="true">mean</button><button value="median">median</button></span></span>`;
+const statSeg = (name = "stat") => `<span class="ui-field"><span class="ui-label">statistic</span><span class="ui-seg" data-name="${name}"><button value="mean" aria-pressed="true">mean</button><button value="median">median</button></span></span>`;
 const STAT_LINE = {mean: "Mean over part families", median: "Median over part families"};
 const cellRows = (sl, alias, cond) => sl.R.filter((r) => r.sysA === alias && r.condK === cond);
 
@@ -174,7 +174,7 @@ async function table(root, key, harness, host) {
   const best = {};
   for (const m of LOSSES) for (const t of STATS) for (const c of conds) best[m + t + c] = Math.min(...sl.systems.filter((s) => s.tier !== "reference").map((s) => famMean(cellRows(sl, s.alias, c), m, t) ?? Infinity));
   const val = (rs, m, t, c) => { const v = famMean(rs, m, t); return `<span class="v${v != null && Math.abs(v - best[m + t + c]) < 1e-12 ? " best" : ""}">${lossStr(v, unitOf(c, m))}</span>${spark(rs.map((r) => lossOf(r, m)).filter((x) => x != null))}`; };
-  // the details card follows the loss and average toggles (rewritten on each change below)
+  // the details card follows the loss and statistic toggles (rewritten on each change below)
   const info = (c, m, t = "mean") => `${LABEL[c]} · ${lossLine(c, m)} · ${STAT_LINE[t]}; lower is better · N = ${nOf(c)} questions`;
   const head = `<tr><th data-sort data-resize="model" data-w="9rem">model</th>` + (harness ? `<th data-sort data-info="Harness · The coding agent the model runs inside">harness</th><th data-sort data-info="Effort · The model's reasoning effort setting inside the harness">effort</th>` : "") + conds.map((c) => `<th class="num" data-sort data-c="${c}" data-info="${esc(info(c, "surf"))}">${esc(SHORT[c] || LABEL[c])}</th>`).join("")
     + (harness ? `<th class="num" data-sort data-info="Precise · Answers within r = 6.7 px · one answer per question">precise</th><th class="num" data-sort data-info="Cost · Mean dollars per question">$ / question</th><th class="num" data-sort data-info="Time · Median wall time per question">time</th>` : "") + `</tr>`;
@@ -191,7 +191,7 @@ async function table(root, key, harness, host) {
     for (const c of conds) {
       const rs = cellRows(sl, s.alias, c);
       if (!rs.length) { h += `<td class="num na">—</td>`; continue; }
-      // one number per loss and average; the toggles show one (shown() below)
+      // one number per loss and statistic; the toggles show one (shown() below)
       const inner = LOSSES.flatMap((m) => STATS.map((t) => `<span data-lm="${m}" data-lt="${t}"${m === "surf" && t === "mean" ? "" : " hidden"}>${val(rs, m, t, c)}</span>`)).join("");
       h += `<td class="num" data-drawer="ptw-${n}-${si}-${c}" data-a="${esc(s.alias)}" data-c="${c}">${inner}</td>`;
     }
@@ -227,7 +227,7 @@ async function table(root, key, harness, host) {
   const stat = () => H.querySelector('.ui-seg[data-name="stat"]')?.dataset.value || "mean";
   const shown = () => { const m = mode(), t = stat(); for (const el of root.querySelectorAll("tbody [data-lm]")) el.hidden = el.dataset.lm !== m || el.dataset.lt !== t; };
   // a new grouping redraws the body; ui.js then re-applies any column sort inside the groups.
-  // A new loss or average swaps the shown numbers and rewrites the column details to name them.
+  // A new loss or statistic swaps the shown numbers and rewrites the column details to name them.
   H.addEventListener("ui:change", (e) => {
     if (e.detail.name === "loss" || e.detail.name === "stat") { shown(); for (const th of root.querySelectorAll("th[data-c]")) th.dataset.info = info(th.dataset.c, mode(), stat()); return; }
     if (e.detail.name !== "group") return;
