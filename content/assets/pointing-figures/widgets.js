@@ -72,21 +72,23 @@ async function slice(k) {
     const R = d.rows.map((a) => { const o = {}; d.cols.forEach((c, i) => { o[c] = a[i]; }); return o; });
     for (const r of R) { r.sysA = d.systems[r.sys].alias; r.condK = d.conds[r.cond]; r.stemK = d.stems[r.stem]; r.key = k; }
     for (const x of d.systems) if (MODEL_COL[x.alias]) x.colour = MODEL_COL[x.alias];
-    return Object.assign(d, {R: bestOfReps(R), key: k});
+    return Object.assign(d, {R: bestOfReps(R, d.systems), key: k});
   });
   return cache[k];
 }
 // Gemma 4 and Qwen3-VL-235B ran three answers per question; every model is scored on its best one (Had, 2026-12-03).
-// The kept answer is the one closest in pixels (a miss counts as worst); its surface loss is the best of the three.
-function bestOfReps(R) {
+// One rule: per question keep the whole attempt with the lowest pixel loss (a miss counts as worst).
+// Its dot, class, pixel loss and surface loss all come from that one attempt, whatever the toggle shows.
+// Only BEST_OF models; the older roster's 3-5 repeats stay as they were (averaged per question) pending Had.
+const BEST_OF = new Set(["gemma4-31b", "qwen3-vl-235b"]);
+function bestOfReps(R, systems) {
   const by = new Map();
   for (const r of R) { const id = r.sys + ":" + r.cond + ":" + r.stem; if (!by.has(id)) by.set(id, []); by.get(id).push(r); }
   const lo = (v) => v == null ? Infinity : v, out = [];
   for (const rs of by.values()) {
-    if (rs.length === 1) { out.push(rs[0]); continue; }
+    if (rs.length === 1 || !BEST_OF.has(systems[rs[0].sys].alias)) { out.push(...rs); continue; }
     const b = rs.reduce((x, y) => lo(y.lpx) < lo(x.lpx) ? y : x);
-    const ls = Math.min(...rs.map((r) => lo(r.lsurf)));
-    out.push({...b, rep: 0, nrep: rs.length, lsurf: ls === Infinity ? b.lsurf : ls});
+    out.push({...b, rep: 0, nrep: rs.length});
   }
   return out;
 }

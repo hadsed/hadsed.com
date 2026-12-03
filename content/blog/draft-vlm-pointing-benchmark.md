@@ -144,15 +144,13 @@ The models also seem to like marking nearby features like holes and edges, Gemma
 # Conclusion
 - This benchmark is pretty much solved, although not for Fable yet
 - Something works in the open weight models, but they make a lot of very bad mistakes
+- Order of magnitude improvement in five months between summer and winter 2026 for closed models
 - 
 
 > Claude: candidate conclusions for you to keep, rewrite or delete. Numbers are single part, large view change, surface loss, as the tables show them, unless noted.
 >
 > Claude: 1. An order of magnitude in five months. The summer models sat at 15 to 36% (Gemini 3.1 Pro 15.1%, Fable 5 25.0%, GPT-5.6 31.6%, GPT-5.5 36.4%). Now Astra-6.2 is at 1.3%, Neon 1.8%, Sol-6.2 4.3%. On exact 2D, GPT-5.5 got 3/31 precise and GPT-5.6 6/31; Astra-6.2 and Sol-6.2 now get 31/31.
 >
-> Claude: 2. The summer failure was partly 2D. Exact 2D is a plain rotate, scale and shift with no 3D at all, and the summer models failed it too (Gemini 3.1 Pro 11/31 precise). Both tasks were fixed in the same generation, which suggests the jump was in precise image-space localization as much as in 3D understanding.
->
-> Claude: 3. "Lowest thinking" is not the same compute across models. At "low", Neon still thinks about 1,450 tokens per answer and Hydrogen about 970, while Carbon uses about 100 and Argon about 30. Neon's lead over Carbon (1.8% vs 10.5%) may be bought with thinking, not model quality. Thinking is not the whole story: Astra-6.2 gets 1.3% with 118 tokens, Hydrogen thinks 970 and gets 9.5%, and Argon beats Neon on the workbench (5.4% vs 7.2%).
 >
 > Claude: 4. Price per token does not predict price per answer. Neon is Google's mid tier at $3/$15 per million tokens, but its thinking makes it about 6 times Argon's cost per answer ($0.028 vs $0.0047) and 2.5 times Astra-6.2's ($0.011). Sol-6.2 at $0.003 and 4.3% is the value pick. The numbers also age fast: Carbon and Argon went from $2/$10 to $4/$20 on Dec 1, and Argon retires on Dec 15 (Google's [Gemini API pricing](https://aistudio.google.com/docs/pricing) page).
 >
