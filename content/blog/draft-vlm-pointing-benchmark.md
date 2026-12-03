@@ -145,7 +145,9 @@ Performance for open weight models are notably bad. Some models have several per
 ![[pointing-figures/widgets.js|open-weights-table]]
 Muse Spark and Gemma are clear winners when looking at pixel loss, though Qwen-3.8-27b and Qwen-3.8-flash do relatively well. We'll consider only these models since the others are very poor and not worth analysis.
 
-In the single part case, Gemma seems to like marking nearby features like holes and edges. The other models exhibit this too.
+Looking at the distributions shows that these models do work for many cases, and their average loss is pulled up by egregious mistakes.
+
+The models also seem to like marking nearby features like holes and edges, Gemma in particular.
 
 ![[pointing-figures/widgets.js|open-weights]]
 ![[pointing-figures/widgets.js|open-weights-degradation]]
@@ -153,7 +155,7 @@ In the single part case, Gemma seems to like marking nearby features like holes 
 
 # Conclusion
 - This benchmark is pretty much solved, although not for Fable yet
-- 
+- Something works in the open weight models, but they make a lot of very bad mistakes
 
 # Appendix
 ## Model prompts

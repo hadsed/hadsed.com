@@ -72,9 +72,23 @@ async function slice(k) {
     const R = d.rows.map((a) => { const o = {}; d.cols.forEach((c, i) => { o[c] = a[i]; }); return o; });
     for (const r of R) { r.sysA = d.systems[r.sys].alias; r.condK = d.conds[r.cond]; r.stemK = d.stems[r.stem]; r.key = k; }
     for (const x of d.systems) if (MODEL_COL[x.alias]) x.colour = MODEL_COL[x.alias];
-    return Object.assign(d, {R, key: k});
+    return Object.assign(d, {R: bestOfReps(R), key: k});
   });
   return cache[k];
+}
+// Gemma 4 and Qwen3-VL-235B ran three answers per question; every model is scored on its best one (Had, 2026-12-03).
+// The kept answer is the one closest in pixels (a miss counts as worst); its surface loss is the best of the three.
+function bestOfReps(R) {
+  const by = new Map();
+  for (const r of R) { const id = r.sys + ":" + r.cond + ":" + r.stem; if (!by.has(id)) by.set(id, []); by.get(id).push(r); }
+  const lo = (v) => v == null ? Infinity : v, out = [];
+  for (const rs of by.values()) {
+    if (rs.length === 1) { out.push(rs[0]); continue; }
+    const b = rs.reduce((x, y) => lo(y.lpx) < lo(x.lpx) ? y : x);
+    const ls = Math.min(...rs.map((r) => lo(r.lsurf)));
+    out.push({...b, rep: 0, nrep: rs.length, lsurf: ls === Infinity ? b.lsurf : ls});
+  }
+  return out;
 }
 // two losses, as the draft defines them: pixel, and surface where the camera moves. Where it does not (same image,
 // exact 2D, roll) there is no surface loss, so the surface view shows pixel loss in those columns.
@@ -87,7 +101,7 @@ const lossLine = (c, m) => m === "px" || PIXEL.has(c)
 // the loss toggle every table shares: pixel or surface; surface is the default
 const lossSeg = (name = "loss") => `<span class="ui-field"><span class="ui-label">loss</span><span class="ui-seg" data-name="${name}"><button value="px">pixel</button><button value="surf" aria-pressed="true">surface</button></span></span>`;
 // a cell's or a group's loss: mean over part families of the mean over that family's answers
-// stat: "mean" (the default) or "median" over the part families; a family's repeat answers are always reduced to their mean first
+// stat: "mean" (the default) or "median" over the part families; repeats are already reduced to the best answer (bestOfReps)
 function famMean(rs, mode, stat = "mean") {
   const by = new Map();
   for (const r of rs) { const v = lossOf(r, mode); if (v == null) continue; if (!by.has(r.family)) by.set(r.family, []); by.get(r.family).push(v); }
@@ -357,12 +371,11 @@ async function explorer(root) {
         <td class="num" data-v="${e.length ? mean(e) : ""}">${e.length ? fmt(mean(e), 1) + " px" : "—"}</td>
         <td class="num" data-v="${ls.length ? mean(ls) : ""}">${ls.length ? lossStr(mean(ls), "surf") : "—"}</td><td class="tags ui-wide-only">${tags}</td></tr>`;
     }).join("");
-    const reps = Math.max(0, ...groups.map((g) => g.rs.length));
     body.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:0.9rem">
       ${pane("source", fullSvg(b.src), "src")}${pane("target", fullSvg(cv.img), "tgt")}${pane("target zoomed", zoomMany(cv.img, cv.tgt, sets), "ans")}</div>
       <p class="ui-eyebrow" style="margin:1rem 0 0.35rem">error</p><div class="ui-table compact airy${ex.open ? " is-open" : ""}" data-pick="xsys" style="box-shadow:none"><table><thead><tr><th class="check"></th><th data-sort data-resize="model">model</th><th class="num" data-sort data-info="Samples · This model's answers to this question">samples</th>
-        <th class="num" data-sort data-info="Pixel error · Distance from the answer to the truth in the target image, in pixels${reps > 1 ? " · Mean over this model's answers" : ""}">pixel</th>
-        <th class="num" data-sort data-info="Surface loss · From the answer to the truth, walking along the part's surface · As % of the part's size measured the same way (its geodesic diameter), capped at 100%${reps > 1 ? " · Mean over this model's answers" : ""}">surface</th>
+        <th class="num" data-sort data-info="Pixel error · Distance from the answer to the truth in the target image, in pixels">pixel</th>
+        <th class="num" data-sort data-info="Surface loss · From the answer to the truth, walking along the part's surface · As % of the part's size measured the same way (its geodesic diameter), capped at 100%">surface</th>
         <th class="ui-wide-only">class</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     window.ui.init(body);
   }
@@ -488,7 +501,7 @@ const GRADE_PICKS = [
 async function gradingFig(root) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
   const cells = GRADE_PICKS.map(([cls, why, k, alias, stem, cond, rep]) => {
-    const sl = S[k], si = sl.stems.indexOf(stem), r = sl.R.find((x) => x.sysA === alias && x.stem === si && x.condK === cond && x.rep === rep);
+    const sl = S[k], si = sl.stems.indexOf(stem), r = sl.R.find((x) => x.sysA === alias && x.stem === si && x.condK === cond);
     if (!r || !r.pred) return "";
     const cv = sl.bundles[stem].conds[cond], tgt = cv.tgt, pred = r.pred;
     let s = Math.max(110, 2.3 * Math.hypot(pred[0] - tgt[0], pred[1] - tgt[1]));
@@ -950,7 +963,7 @@ async function openFig(root) {
         <figure><p class="ui-eyebrow">target</p>${fullSvg(cv.img)}</figure>
         <figure class="span-phone"><p class="ui-eyebrow">target zoomed</p>${zoomMany(cv.img, cv.tgt, sets)}</figure></div>
       ${RING_LEGEND()}
-      <div class="ui-table compact airy${st.open ? " is-open" : ""}" data-pick="osys" style="margin-top:0.9rem;box-shadow:none"><table><thead><tr><th class="check"></th><th data-sort data-resize="model" data-w="9rem">model</th><th data-sort>maker</th><th class="num" data-sort data-info="Pixel error · From the answer to the truth in the target image${sl.R.some((r) => r.rep > 0) ? " · Median over the model's answers" : ""}">pixel error</th><th>class</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      <div class="ui-table compact airy${st.open ? " is-open" : ""}" data-pick="osys" style="margin-top:0.9rem;box-shadow:none"><table><thead><tr><th class="check"></th><th data-sort data-resize="model" data-w="9rem">model</th><th data-sort>maker</th><th class="num" data-sort data-info="Pixel error · From the answer to the truth in the target image">pixel error</th><th>class</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     window.ui.init(body);
   }
   root.addEventListener("ui:change", (e) => {
@@ -971,9 +984,8 @@ async function openTable(root) {
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("otk")}</div><div class="ui-bar">${lossSeg("otl")}${statSeg("ott")}</div><div data-body></div></figure>`;
   const body = root.querySelector("[data-body]");
   function draw() {
-    // first answer per question only, so every model is scored on the same question set (some ran three repeats)
     const sl = S[k], conds = sl.conds, sys = (a) => sl.systems.find((s) => s.alias === a);
-    const R0 = sl.R.filter((r) => !r.rep);
+    const R0 = sl.R;
     const cell = (a, c) => R0.filter((r) => r.sysA === a && r.condK === c);
     const tb = t;
     const avg = (a) => { const v = conds.map((c) => famMean(cell(a, c), m, tb)).filter((x) => x != null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : Infinity; };
@@ -989,7 +1001,7 @@ async function openTable(root) {
     const groups = OPEN_GROUPS.map(([g, as, cs]) => `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">${esc(g)}<span class="n">${as.length}</span></th></tr>` + as.slice().sort((x, y) => avg(x) - avg(y)).map((a) => row(a, cs[as.indexOf(a)])).join("")).join("")
       + `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">Reference: best closed model</th></tr>` + row(OPEN_REF, OPEN_REF_COL);
     body.innerHTML = `<div class="ui-table"><table><thead><tr><th data-resize="model" data-w="9rem">model</th>${conds.map((c) =>
-        `<th class="num" data-info="${esc(LABEL[c])} · ${esc(lossLine(c, m))} · ${STAT_LINE[t]}, first answer per question; lower is better">${esc(SHORT[c])}</th>`).join("")}</tr></thead><tbody>${groups}</tbody></table></div>`;
+        `<th class="num" data-info="${esc(LABEL[c])} · ${esc(lossLine(c, m))} · ${STAT_LINE[t]}; lower is better">${esc(SHORT[c])}</th>`).join("")}</tr></thead><tbody>${groups}</tbody></table></div>`;
     window.ui.init(body);
   }
   root.addEventListener("ui:change", (e) => {
