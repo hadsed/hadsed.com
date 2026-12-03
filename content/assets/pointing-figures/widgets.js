@@ -40,7 +40,8 @@ const badge = (c, n) => `<span class="ui-badge" data-tone="${TONE[c] || "none"}"
 const img = (p) => new URL("img/" + p.replace(/\//g, "-").replace(/\.png$/, ".webp"), BASE).href;
 const fmt = (x, d) => x == null || isNaN(x) ? "—" : Number(x).toFixed(d);
 // a loss is a ratio from 0 to 1 (pixel: of the image diagonal; surface: of the part's geodesic diameter), shown as such
-const lossStr = (x) => x == null || isNaN(x) ? "—" : x >= 0.01 ? x.toFixed(3) : x.toPrecision(2);
+// four places below 0.01, three above with a figure space after, so the points line up down a column
+const lossStr = (x) => x == null || isNaN(x) ? "—" : x >= 0.01 ? x.toFixed(3) + "\u2007" : x.toFixed(4);
 const short = (stem) => stem.replace(/_s\d+$/, "").replace(/^workbench_/, "");
 const famName = (stem) => short(stem).replace(/_\d+$/, "").replace(/_/g, " ");
 const median = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -650,7 +651,7 @@ async function progressFig(root) {
     const views = VIEWS[st.k];
     const top = Object.fromEntries(views.map((c) => [c, Math.min(...chain.map((s) => famMean(cellRows(sl, s.alias, c), "total") ?? Infinity))]));
     const rows = chain.map((s, g) => {
-      const cells = views.map((c) => { const rs = cellRows(sl, s.alias, c), v = famMean(rs, "total"); return `<td class="num${v != null && v === top[c] ? " is-best" : ""}" style="white-space:nowrap">${lossStr(v)} <span class="ui-muted">${rs.filter((r) => r.cls === "precise").length}/${rs.length}</span></td>`; }).join("");
+      const cells = views.map((c) => { const rs = cellRows(sl, s.alias, c), v = famMean(rs, "total"); return `<td class="num" style="white-space:nowrap"><span${v != null && v === top[c] ? ` class="best"` : ""}>${lossStr(v)}</span> <span class="ui-muted">${rs.filter((r) => r.cls === "precise").length}/${rs.length}</span></td>`; }).join("");
       return `<tr><td class="key"><i class="ui-swatch" style="--c:${chain[g].colour}"></i><span class="ui-clip">${esc(s.label)}</span></td>${cells}</tr>`;
     }).join("");
     body.innerHTML = `<div class="ui-panels cards compact" style="--n:3;--n-phone:3">${cards}</div>

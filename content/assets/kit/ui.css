@@ -192,9 +192,9 @@
 .ui-table th .ui-mono { font-size: 0.7rem; }
 .ui-table .key { color: var(--text); white-space: nowrap; }
 .ui-table .best { color: var(--bright); }
-/* The best cell of a column: a gold square. Mark the td (.is-best), or put .best on its value; a value inside a
-   hidden [data-for] panel does not count, so the square follows a toggle that swaps the shown numbers. */
-.ui-table td:is(.is-best, :has(> .best), :has(> :not([hidden]) > .best)) { box-shadow: inset 0 0 0 1.5px var(--glow); border-radius: 3px; }
+/* The best cell of a column: its number turns gold, nothing else. Mark the td (.is-best), or put .best on its value
+   (a value inside a hidden [data-for] panel is not shown, so the gold follows a toggle that swaps the numbers). */
+.ui-table td.is-best, .ui-table td.num .best { color: var(--glow); }
 .ui-table .na { color: color-mix(in srgb, var(--muted) 60%, transparent); }
 .ui-table tbody tr:hover > td:not(.ui-drawer-cell) { background: color-mix(in srgb, var(--accent) 2.5%, transparent); }
 /* Group head row: <tr class="ui-group"><th colspan="N" scope="rowgroup">OpenAI <span class="n">4</span></th></tr>.
