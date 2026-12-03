@@ -159,8 +159,9 @@ async function table(root, key, harness, host) {
   const sl = await slice(key), conds = sl.conds, n = root.dataset.n;
   const nOf = (c) => new Set(sl.R.filter((r) => r.condK === c).map((r) => r.stemK)).size;
   const hasSurf = conds.some((c) => !PIXEL.has(c));
+  // the gold square: the best model in each column, per loss; the reference rows (human, DINOv2) do not compete
   const best = {};
-  for (const m of LOSSES) for (const c of conds) best[m + c] = Math.min(...sl.systems.map((s) => famMean(cellRows(sl, s.alias, c), m) ?? Infinity));
+  for (const m of LOSSES) for (const c of conds) best[m + c] = Math.min(...sl.systems.filter((s) => s.tier !== "reference").map((s) => famMean(cellRows(sl, s.alias, c), m) ?? Infinity));
   const val = (rs, m, c) => { const v = famMean(rs, m); return `<span class="v${v != null && Math.abs(v - best[m + c]) < 1e-12 ? " best" : ""}">${lossStr(v)}</span>${spark(rs.map((r) => lossOf(r, m)).filter((x) => x != null))}`; };
   // the details card follows the loss toggle (rewritten on each change below)
   const info = (c, m) => `${LABEL[c]} · ${lossLine(c, m)} · Mean over part families; lower is better · N = ${nOf(c)} questions`;
@@ -647,8 +648,9 @@ async function progressFig(root) {
     }).join("");
     // the chain's loss on the view changes of this scenario: the same numbers as the results table
     const views = VIEWS[st.k];
+    const top = Object.fromEntries(views.map((c) => [c, Math.min(...chain.map((s) => famMean(cellRows(sl, s.alias, c), "total") ?? Infinity))]));
     const rows = chain.map((s, g) => {
-      const cells = views.map((c) => { const rs = cellRows(sl, s.alias, c); return `<td class="num" style="white-space:nowrap">${lossStr(famMean(rs, "total"))} <span class="ui-muted">${rs.filter((r) => r.cls === "precise").length}/${rs.length}</span></td>`; }).join("");
+      const cells = views.map((c) => { const rs = cellRows(sl, s.alias, c), v = famMean(rs, "total"); return `<td class="num${v != null && v === top[c] ? " is-best" : ""}" style="white-space:nowrap">${lossStr(v)} <span class="ui-muted">${rs.filter((r) => r.cls === "precise").length}/${rs.length}</span></td>`; }).join("");
       return `<tr><td class="key"><i class="ui-swatch" style="--c:${chain[g].colour}"></i><span class="ui-clip">${esc(s.label)}</span></td>${cells}</tr>`;
     }).join("");
     body.innerHTML = `<div class="ui-panels cards compact" style="--n:3;--n-phone:3">${cards}</div>
@@ -771,13 +773,16 @@ async function degradeFig(root) {
   function draw() {
     const sl = S[st.k], c = st.cond;
     const used = new Set();
+    // the gold squares: the lowest loss and the most precise answers among the listed models
+    const listed = Object.values(DEGRADE).flat().filter((a) => sl.systems.some((x) => x.alias === a)).map((a) => cellRows(sl, a, c));
+    const topLoss = Math.min(...listed.map((rs) => famMean(rs, "total") ?? Infinity)), topP = Math.max(...listed.map((rs) => rs.filter((r) => r.cls === "precise").length / rs.length));
     const row = (a) => { const s = sl.systems.find((x) => x.alias === a); if (!s) return "";
       const rs = cellRows(sl, a, c), n = {}; for (const r of rs) n[r.cls] = (n[r.cls] || 0) + 1;
       const segs = CLS_ORDER.filter((k) => n[k]).map((k) => { used.add(k); const w = (100 * n[k]) / rs.length;
         return `<i style="--c:var(--tone-${TONE[k]});--w:${w.toFixed(2)}%" title="${esc(CLS_NAME[k])} ${n[k]} of ${rs.length}"></i>`; }).join("");
       const p = n.precise || 0;
       return `<tr><td class="key"><span class="ui-clip">${esc(shortName(sl, a))}</span></td><td class="ui-muted">${esc(s.tier)}</td><td style="width:42%"><span class="ui-stack">${segs}</span></td>
-        <td class="num" data-v="${p / rs.length}">${Math.round((100 * p) / rs.length)}%</td><td class="num">${lossStr(famMean(rs, "total"))}</td></tr>`; };
+        <td class="num${p / rs.length === topP ? " is-best" : ""}" data-v="${p / rs.length}">${Math.round((100 * p) / rs.length)}%</td><td class="num${famMean(rs, "total") === topLoss ? " is-best" : ""}">${lossStr(famMean(rs, "total"))}</td></tr>`; };
     const rows = Object.entries(DEGRADE).map(([mk, as]) => `<tr class="ui-group"><th colspan="5" scope="rowgroup">${esc(mk)}</th></tr>` + as.map(row).join("")).join("");
     body.innerHTML = `<div class="ui-table"><table><thead><tr><th data-resize="model" data-w="8rem">model</th><th>class</th><th>answers by grading class</th>
         <th class="num" data-info="Precise · Answers within r, of all answers">precise</th><th class="num" data-info="Total loss · Surface loss here, since the camera moves · Mean over part families; lower is better">loss</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -862,15 +867,17 @@ async function frontierFig(root) {
 
 // ---------- discussion: open weights and Meta ----------
 // Every open-weights model, grouped by its maker (all of them publish weights); the best closed model is a reference row.
-// colors: one per maker, bright enough to read on the grey renders and apart from the orange reference
-const OPEN_GROUPS = [["Alibaba", ["qwen3.8-27b", "qwen3.8-flash", "qwen3-vl-235b", "qwen3-vl-8b"], "#22d3ee"],
-                     ["Meta", ["muse-spark-open", "muse-glimmer-30b"], "#e879f9"],
-                     ["Google", ["gemma4-31b"], "#facc15"],
-                     ["Ai2", ["molmopoint-8b"], "#a3e635"]];
-const OPEN_REF = "gpt-6.2-astra", OPEN_REF_COL = "#fb923c";
+// colors: one hue family per maker, bright enough to read on the grey renders; inside a maker each model gets its own
+// shade (and a small hue step), so the crosses tell apart. The reference model is not drawn: a grey dotted key in the table.
+const OPEN_GROUPS = [["Alibaba", ["qwen3.8-27b", "qwen3.8-flash", "qwen3-vl-235b", "qwen3-vl-8b"], ["#22d3ee", "#a5f3fc", "#3b82f6", "#14b8a6"]],
+                     ["Meta", ["muse-spark-open", "muse-glimmer-30b"], ["#e879f9", "#a21caf"]],
+                     ["Google", ["gemma4-31b"], ["#facc15"]],
+                     ["Ai2", ["molmopoint-8b"], ["#a3e635"]]];
+const OPEN_REF = "gpt-6.2-astra", OPEN_REF_COL = "#7d8590";
+const openKey = (a, c0) => a === OPEN_REF ? `<i class="ui-swatch hollow" style="--c:${c0}"></i>` : `<i class="ui-swatch" style="--c:${c0}"></i>`;
 // the question each scenario opens on (figure-build/discussion_picks.py): both groups' median errors near their overall medians
 const OPEN_PICK = {"zs_v1": ["grease_nipple_006956_s20260505", "view20"], "zs_wb": ["workbench_t_pipe_fitting_000436_s20260505", "view_small"]};
-const OPEN_ROWS = () => [...OPEN_GROUPS.flatMap(([g, as, c0]) => as.map((a) => ({a, g, c0}))), {a: OPEN_REF, g: "Reference", c0: OPEN_REF_COL}];
+const OPEN_ROWS = () => [...OPEN_GROUPS.flatMap(([g, as, cs]) => as.map((a, i) => ({a, g, c0: cs[i]}))), {a: OPEN_REF, g: "Reference", c0: OPEN_REF_COL}];
 // one question at a time: source, target, and every open-weights and reference answer on the target, zoomed;
 // a table of each model's error on that question below. ← → (or the flipper) step through the scenario's questions.
 async function openFig(root) {
@@ -896,9 +903,9 @@ async function openFig(root) {
     if (stem == null) { body.innerHTML = `<div class="ui-state">No question here that every model answered.</div>`; return; }
     const b = sl.bundles[sl.stems[stem]], cv = b.conds[st.cond], sys = (a) => sl.systems.find((s) => s.alias === a);
     const per = OPEN_ROWS().map((x) => ({...x, rs: sl.R.filter((r) => r.sysA === x.a && r.stem === stem && r.condK === st.cond)}));
-    const sets = per.flatMap(({c0, rs}) => rs.filter((r) => r.pred).map((r) => ({p: r.pred, c: c0})));
+    const sets = per.filter(({a}) => a !== OPEN_REF).flatMap(({c0, rs}) => rs.filter((r) => r.pred).map((r) => ({p: r.pred, c: c0})));
     const rows = per.map(({a, g, c0, rs}) => { const e = rs.map((r) => r.err).filter((x) => x != null), m = e.length ? median(e) : null;
-      return `<tr><td class="key"><i class="ui-swatch" style="--c:${c0}"></i><span class="ui-clip">${esc(sys(a).label)}</span></td><td>${esc(g === "Reference" ? "best closed" : g)}</td><td class="num" data-v="${m ?? ""}">${m == null ? "no answer" : fmt(m, 1) + " px"}</td><td class="tags">${rs[0] ? badge(rs[0].cls) : ""}</td></tr>`; }).join("");
+      return `<tr><td class="key">${openKey(a, c0)}<span class="ui-clip">${esc(sys(a).label)}</span></td><td>${esc(g === "Reference" ? "best closed" : g)}</td><td class="num" data-v="${m ?? ""}">${m == null ? "no answer" : fmt(m, 1) + " px"}</td><td class="tags">${rs[0] ? badge(rs[0].cls) : ""}</td></tr>`; }).join("");
     body.innerHTML = `<p class="ui-eyebrow" style="margin:0.2rem 0 0.5rem;color:var(--text)">${esc(famName(sl.stems[stem]))}</p>
       <div class="ui-panels" style="--n:3;--n-phone:2">
         <figure><p class="ui-eyebrow">source</p>${fullSvg(b.src)}</figure>
@@ -930,12 +937,15 @@ async function openTable(root) {
     const R0 = sl.R.filter((r) => !r.rep);
     const cell = (a, c) => R0.filter((r) => r.sysA === a && r.condK === c);
     const avg = (a) => { const v = conds.map((c) => famMean(cell(a, c), m)).filter((x) => x != null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : Infinity; };
+    // the gold square: the best open-weights model in each column (the closed reference does not compete)
+    const best = Object.fromEntries(conds.map((c) => [c, Math.min(...OPEN_GROUPS.flatMap(([, as]) => as).map((a) => famMean(cell(a, c), m) ?? Infinity))]));
     const row = (a, c0) => {
       const s = sys(a);
-      return `<tr><td class="key"><i class="ui-swatch" style="--c:${c0}"></i><span class="ui-clip">${esc(s.label)}</span></td>${conds.map((c) => `<td class="num">${lossStr(famMean(cell(a, c), m))}</td>`).join("")}</tr>`;
+      return `<tr><td class="key">${openKey(a, c0)}<span class="ui-clip">${esc(s.label)}</span></td>${conds.map((c) => { const v = famMean(cell(a, c), m);
+        return `<td class="num${a !== OPEN_REF && v != null && v === best[c] ? " is-best" : ""}">${lossStr(v)}</td>`; }).join("")}</tr>`;
     };
     const ncol = conds.length + 1;
-    const groups = OPEN_GROUPS.map(([g, as, c0]) => `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">${esc(g)}<span class="n">${as.length}</span></th></tr>` + as.slice().sort((x, y) => avg(x) - avg(y)).map((a) => row(a, c0)).join("")).join("")
+    const groups = OPEN_GROUPS.map(([g, as, cs]) => `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">${esc(g)}<span class="n">${as.length}</span></th></tr>` + as.slice().sort((x, y) => avg(x) - avg(y)).map((a) => row(a, cs[as.indexOf(a)])).join("")).join("")
       + `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">Reference: best closed model</th></tr>` + row(OPEN_REF, OPEN_REF_COL);
     body.innerHTML = `<div class="ui-table"><table><thead><tr><th data-resize="model" data-w="9rem">model</th>${conds.map((c) =>
         `<th class="num" data-info="${esc(LABEL[c])} · ${esc(lossLine(c, m))} · Mean over part families, first answer per question; lower is better">${esc(SHORT[c])}</th>`).join("")}</tr></thead><tbody>${groups}</tbody></table></div>`;
