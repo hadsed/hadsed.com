@@ -68,6 +68,7 @@ $$
 
 - $g$: the geodesic distance across the part's surface, from where the answer's ray lands to the true point
 - $G$: the part's geodesic diameter, the longest such distance anywhere on it
+![[pointing-figures/widgets.js|surface-examples]]
 ## Total loss
 **Total loss** (the number in every cell)
 

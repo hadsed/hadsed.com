@@ -3,6 +3,8 @@
 //   .ui-seg[data-name]        segmented toggle; buttons carry value="…", the chosen one aria-pressed="true"
 //   .ui-select > select       becomes a themed menu; the select keeps the value and fires "change"
 //   .ui-step[data-name]       previous / next over 1..data-total; <output> shows "i / n"
+//   .ui-carousel[data-name]   a row of slides that swipes sideways (scroll snap); a .ui-step of the same name in the
+//                             same figure steps it, and a swipe moves the step. ← → step it while it has focus
 //   .ui-filter[data-name]     several chips (.ui-chip value=… aria-pressed) folded to the chosen ones; value is "a,b,c".
 //                             [data-filter-toggle] (and [data-filter-all] / [data-filter-none]) go last in .ui-filter-list
 //   .ui-table[data-pick=name] a table that is also a picker: each tbody tr[data-value] has a .ui-check; folded, only the
@@ -165,12 +167,33 @@
   }
 
   // ---------- stepper ----------
-  function stepSet(st, i) {
+  function stepSet(st, i, swiped) {
     const n = Number(st.dataset.total) || 1;
     i = ((i - 1) % n + n) % n + 1;
+    const moved = String(i) !== st.dataset.value;
     st.dataset.value = i;
     const out = st.querySelector("output"); if (out) out.textContent = `${i} / ${n}`;
+    // a carousel of the same name follows the step, unless the swipe is what moved it
+    const car = st.dataset.name && scopeOf(st).querySelector(`.ui-carousel[data-name="${CSS.escape(st.dataset.name)}"]`);
+    if (car && !swiped) { const sl = car.children[i - 1]; if (sl) car.scrollTo({ left: sl.offsetLeft - car.firstElementChild.offsetLeft, behavior: moved && !calm() ? "smooth" : "auto" }); }
     show(st, st.dataset.name, i);
+  }
+  // ---------- carousel: the slide that sits in view sets the step ----------
+  function carInit(car) {
+    if (car.dataset.ready) return; car.dataset.ready = "1";
+    if (!car.hasAttribute("tabindex")) car.tabIndex = 0;
+    const step = () => car.dataset.name && scopeOf(car).querySelector(`.ui-step[data-name="${CSS.escape(car.dataset.name)}"]`);
+    let t = 0;
+    car.addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(() => {
+      const st = step(); if (!st || !car.clientWidth) return;
+      const x0 = car.firstElementChild.offsetLeft, ks = Array.from(car.children);
+      const i = ks.reduce((b, k, j) => Math.abs(k.offsetLeft - x0 - car.scrollLeft) < Math.abs(ks[b].offsetLeft - x0 - car.scrollLeft) ? j : b, 0) + 1;
+      if (String(i) !== st.dataset.value) stepSet(st, i, true);
+    }, 90); }, { passive: true });
+    car.addEventListener("keydown", (e) => {
+      const st = step(); if (!st || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+      e.preventDefault(); stepSet(st, Number(st.dataset.value || 1) + (e.key === "ArrowLeft" ? -1 : 1));
+    });
   }
 
   // ---------- table header: sort, and the column details ----------
@@ -520,6 +543,7 @@
     $$(".ui-seg", root).forEach(segInit);
     $$(".ui-select", root).forEach(selInit);
     $$(".ui-filter", root).forEach((f) => { $$(".ui-chip", f).forEach((c) => { c.type = "button"; if (!c.hasAttribute("aria-pressed")) c.setAttribute("aria-pressed", "false"); }); filterSync(f, false); });
+    $$(".ui-carousel", root).forEach(carInit);
     $$(".ui-step", root).forEach((s) => stepSet(s, Number(s.dataset.value || 1)));
     $$(".ui-table[data-pick]", root).forEach((tw) => {
       $$(".ui-check", tw).forEach((c) => { c.type = "button"; if (!c.hasAttribute("aria-pressed")) c.setAttribute("aria-pressed", "false"); });

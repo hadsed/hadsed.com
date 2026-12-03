@@ -2,6 +2,7 @@
 // Embedded from the draft as ![[pointing-figures/widgets.js|<name>]], where <name> is one of
 //   explorer · results-single-shot (both datasets) · results-single-part · results-workbench · results-harness-workbench
 //   and the static figures above the tables: goal · drone · task · answers · grading
+//   surface-examples (a carousel of questions where a click close in pixels is far along the surface)
 //   and the discussion figures: progress · misses · misses-overlap · degradation · open-weights (one question at a time) · open-weights-table
 // The post is single-shot only (2026-11-30): the explorer shows no harness switch unless its slices are listed in SLICES.
 // The site turns each embed into <div class="widget-mount" data-widget="<name>"> and loads this module once.
@@ -15,7 +16,7 @@ const VER = new URL(import.meta.url).search;
 const SLICES = {explorer: ["zs_v1", "zs_wb"], "results-single-part": ["zs_v1"], "results-single-shot": ["zs_v1", "zs_wb"],
                 "results-workbench": ["zs_wb"], "results-harness-workbench": ["h_wb"],
                 task: ["zs_v1", "zs_wb"], answers: ["zs_wb"], grading: ["zs_v1", "zs_wb"], goal: [], drone: [],
-                progress: ["zs_v1", "zs_wb"], misses: ["zs_v1", "zs_wb"], "misses-overlap": ["zs_v1", "zs_wb"], degradation: ["zs_v1", "zs_wb"], "open-weights": ["zs_v1", "zs_wb"], "open-weights-table": ["zs_v1", "zs_wb"]};
+                progress: ["zs_v1", "zs_wb"], misses: ["zs_v1", "zs_wb"], "misses-overlap": ["zs_v1", "zs_wb"], degradation: ["zs_v1", "zs_wb"], "open-weights": ["zs_v1", "zs_wb"], "open-weights-table": ["zs_v1", "zs_wb"], "surface-examples": ["zs_v1", "zs_wb"]};
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const R6 = 6.7, RINGS = [R6, 2 * R6, 3 * R6], RING_COL = ["#22c55e", "#eab308", "#ef4444"], ANSWER = "#3b82f6";
 const PIXEL = new Set(["same_image", "exact_2d", "view_roll"]);
@@ -971,6 +972,23 @@ async function openTable(root) {
   draw();
 }
 
+// ---------- surface loss: where pixel and surface loss disagree ----------
+// The seven questions with the most precise answers (within r) that land over 5% of the part away along its surface,
+// worst first (the "Pixel vs surface loss" review page). Source and target side by side, the truth ringed, no answers.
+const SURF_EXAMPLES = [["zs_wb", "workbench_pulley_018120_s20260505", "view_large"], ["zs_wb", "workbench_twisted_bracket_013623_s20260505", "view_large"],
+  ["zs_wb", "workbench_connector_faceplate_017282_s20260505", "view_large"], ["zs_wb", "workbench_i_beam_004508_s20260505", "view_small"],
+  ["zs_wb", "workbench_waffle_plate_017837_s20260505", "view_small"], ["zs_v1", "duct_elbow_014821_s20260505", "view20"],
+  ["zs_wb", "workbench_handwheel_010334_s20260505", "view_large"]];
+async function surfaceFig(root) {
+  const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")}, n = SURF_EXAMPLES.length;
+  const slides = SURF_EXAMPLES.map(([k, stem, cond]) => { const b = S[k].bundles[stem], cv = b.conds[cond];
+    return `<figure><div class="ui-panels" style="--n:2;--n-phone:2"><figure><p class="ui-eyebrow">source</p>${fullView(b.src)}</figure>
+      <figure><p class="ui-eyebrow">target</p>${fullView(cv.img, cv.tgt, null)}</figure></div>
+      <figcaption class="ui-muted" style="margin-top:0.45rem;font-size:0.8rem">${esc(famName(stem))} · ${esc(SCEN(k))} · ${esc(LABEL[cond].toLowerCase())}</figcaption></figure>`; }).join("");
+  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar"><span class="ui-gap"></span><span class="ui-step" data-name="se" data-total="${n}" data-value="1"><button class="ui-icon" data-step="-1" aria-label="previous question">←</button><output>1 / ${n}</output><button class="ui-icon" data-step="1" aria-label="next question">→</button></span></div>
+    <div class="ui-carousel" data-name="se" aria-label="questions">${slides}</div>${RING_LEGEND()}</figure>`;
+}
+
 // ---------- mount ----------
 let count = 0;
 function mountAll() {
@@ -985,7 +1003,7 @@ function mountAll() {
       : name === "explorer" ? explorer(el) : name === "results-harness-workbench" ? table(el, "h_wb", true)
       : name === "results-single-shot" ? singleShot(el)
       : name === "task" ? taskFig(el) : name === "answers" ? answersFig(el) : name === "grading" ? gradingFig(el) : name === "goal" ? goalFig(el)
-      : name === "drone" ? droneFig(el) : name === "progress" ? progressFig(el) : name === "misses" ? missesFig(el) : name === "misses-overlap" ? overlapFig(el) : name === "frontier" ? frontierFig(el) : name === "degradation" ? degradeFig(el) : name === "open-weights" ? openFig(el) : name === "open-weights-table" ? openTable(el)
+      : name === "drone" ? droneFig(el) : name === "progress" ? progressFig(el) : name === "misses" ? missesFig(el) : name === "misses-overlap" ? overlapFig(el) : name === "frontier" ? frontierFig(el) : name === "degradation" ? degradeFig(el) : name === "open-weights" ? openFig(el) : name === "open-weights-table" ? openTable(el) : name === "surface-examples" ? surfaceFig(el)
       : SLICES[name] ? table(el, SLICES[name][0], false) : Promise.reject(new Error(`no widget named "${name}"`));
     run.then(() => window.ui.init(el)).catch((e) => {
       for (const k of SLICES[name] || []) delete cache[k];

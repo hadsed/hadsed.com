@@ -402,6 +402,13 @@ html:has(.ui-modal[open]) { overflow: hidden; }
 .ui-legend.boxed { gap: 0.4rem; }
 .ui-legend.boxed > span { display: inline-flex; align-items: center; padding: 0.15rem 0.55rem; border: 1px solid var(--ui-line); border-radius: 4px; font-size: 0.8rem; line-height: 1.5; }
 
+/* Carousel: <div class="ui-carousel" data-name="ex"><div>slide</div>…</div> with a <span class="ui-step" data-name="ex"
+   data-total="N"> in the same figure. Slides are one track wide and snap; swipe, the step's arrows, or ← → move it. */
+.ui-carousel { display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; border-radius: var(--ui-radius); }
+.ui-carousel::-webkit-scrollbar { display: none; }
+.ui-carousel > * { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; margin: 0; }
+.ui-carousel:focus-visible { outline: 1px solid var(--ui-on-line); outline-offset: 4px; }
+
 /* ---------- Panels: a row of square images, each with a small head and an optional caption ----------
    <div class="ui-panels" style="--n:3; --n-phone:2"><figure><p class="ui-eyebrow">head</p><svg …/>
    <figcaption class="cap"><b style="--tone:…">name</b>one line</figcaption></figure>…</div>
