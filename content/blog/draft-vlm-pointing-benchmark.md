@@ -50,7 +50,7 @@ The scenes are in meters, and each part has its own scale (9 mm to 1.07 m). Came
 It is interesting to measure frontier capabilities with this probe, so Open AI, Anthropic, and Gemini frontier models are included. It is also interesting to measure open source model capabilities to see the gaps. Thinking level is probably the highest configuration lever for cost and performance. I found more thinking doesn't help, and in many cases hurts, so I report data with thinking set to the lowest possible. Open source models are the exception since their performance is so poor in most configurations that it won't return an answer. For those we set the lowest reasonable thinking level. The chart in [Model costs] (link it) shows the configuration for each.
 # Losses and error
 ## Pixel loss
-**Pixel loss** (conditions that stay in the image plane)
+Pixel loss is the primary measure of performance. It is not without flaws: for part surfaces viewed at oblique angles, a small error in pixel space can have a large surface distance when viewed from a different angle.
 
 $$
 \ell_{\text{px}} = \min\!\left(1,\ \frac{\lVert \hat{u} - u^{*} \rVert}{\sqrt{W^{2} + H^{2}}}\right)
@@ -60,7 +60,7 @@ $$
 - $u^{*}$: the marked point's pixel in the same image
 - $W, H$: the image size, 512 × 512 here, so the divisor is the diagonal
 ## Surface loss
-**Surface loss** (conditions where the camera moves)
+Surface loss is a helpful auxiliary metric when pixel loss is low and surface loss is high. In that case it's likely the surface around the point was viewed at an oblique angle, making it an exceptionally challenging case.
 
 $$
 \ell_{\text{surf}} = \min\!\left(1,\ \frac{g}{G}\right)
@@ -142,7 +142,7 @@ The trend holds up in the workbench scene too: Astra-6.2 is the clear winner, Te
 Performance for open weight models are notably bad. Some models have several percentage point errors on the trivial **same image** task. Many models were too poor to include in these results (the List of models ... section [ link it ] shows which ones).
 
 ![[pointing-figures/widgets.js|open-weights-table]]
-Muse and Gemma 
+Muse Spark and Gemma are clear winners when looking at pixel loss.
 
 ![[pointing-figures/widgets.js|open-weights]]
 > Claude: every model here publishes its weights, so the groups are the makers: Alibaba (Qwen3.8-27B, Qwen3.8 Flash, Qwen3-VL-235B, Qwen3-VL-8B), Meta (Muse Spark Open 816B, Muse Glimmer 30B), Google (Gemma 4 31B), Ai2 (MolmoPoint-8B). GPT-6.2 Astra is the reference row. The table now uses the first answer per question only, so every model is scored on the same questions; Gemma 4 and Qwen3-VL-235B had three answers per question before. It has no "precise" column now: that one summed over the four views. Qwen3.8-27B is missing 2 large-view answers and Muse Spark 4 (the runs stopped there); they are left out of the large-view loss. Single part, small view surface loss: open weights 12.8% to 63.9% (best Qwen3.8-27B), Meta 25.6% and 40.3%; workbench small view: open weights 29.9% to 64.9%, Meta 35.1% and 37.2%. Meta's two models also miss on Same image, where the answer is the marked pixel itself: Muse Spark has 11 of 31 within r on the single part (median 11.5 px off), Muse Glimmer 1 of 31 (median 27 px); every open-weights model except Qwen3-VL-8B (1 of 31) gets most of them: 25 to 31 of 31. The example question is a typical one, picked so both groups' median errors sit near their overall medians (`discussion_picks.py`, OPEN_PICK). I have no release dates for the Muse models in the data; the "newer" point needs your source.
