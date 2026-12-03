@@ -95,21 +95,15 @@ function famMean(rs, mode, stat = "mean") {
   const fs = [...by.values()].map((a) => a.reduce((x, y) => x + y, 0) / a.length);
   return stat === "median" ? median(fs) : fs.reduce((x, y) => x + y, 0) / fs.length;
 }
-// the per-family losses themselves (repeats reduced to their mean), for quartiles and histograms
+// the per-family losses themselves (repeats reduced to their mean), for the histograms
 function famVals(rs, mode) {
   const by = new Map();
   for (const r of rs) { const v = lossOf(r, mode); if (v == null) continue; if (!by.has(r.family)) by.set(r.family, []); by.get(r.family).push(v); }
   return [...by.values()].map((a) => a.reduce((x, y) => x + y, 0) / a.length);
 }
-// the p-th quantile, linear between neighbours
-const quant = (a, p) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), i = (s.length - 1) * p, lo = Math.floor(i); return s[lo] + (s[Math.min(lo + 1, s.length - 1)] - s[lo]) * (i - lo); };
 const STATS = ["mean", "median"];
-// quartiles: only where a table asks for them (the open-weights table)
-const statSeg = (name = "stat", quart = false) => `<span class="ui-field"><span class="ui-label">metric</span><span class="ui-seg" data-name="${name}"><button value="mean" aria-pressed="true">mean</button><button value="median">median</button>${quart ? `<button value="quart">quartiles</button>` : ""}</span></span>`;
-const STAT_LINE = {mean: "Mean over part families", median: "Median over part families", quart: "Quartiles over part families: 25th / 50th / 75th percentile"};
-// three quartiles in one cell, the unit once at the end
-const quartStr = (vs, unit) => { const q = [0.25, 0.5, 0.75].map((p) => quant(vs, p)); if (q[0] == null) return "—";
-  return unit === "px" ? q.map((x) => (x * DIAG).toFixed(1)).join(" / ") + " px" : q.map((x) => (x * 100).toFixed(1)).join(" / ") + "%"; };
+const statSeg = (name = "stat") => `<span class="ui-field"><span class="ui-label">metric</span><span class="ui-seg" data-name="${name}"><button value="mean" aria-pressed="true">mean</button><button value="median">median</button></span></span>`;
+const STAT_LINE = {mean: "Mean over part families", median: "Median over part families"};
 const cellRows = (sl, alias, cond) => sl.R.filter((r) => r.sysA === alias && r.condK === cond);
 
 // ---------- drawing ----------
@@ -974,14 +968,14 @@ async function openFig(root) {
 async function openTable(root) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
   let k = "zs_v1", m = "surf", t = "mean";
-  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("otk")}</div><div class="ui-bar">${lossSeg("otl")}${statSeg("ott", true)}</div><div data-body></div></figure>`;
+  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("otk")}</div><div class="ui-bar">${lossSeg("otl")}${statSeg("ott")}</div><div data-body></div></figure>`;
   const body = root.querySelector("[data-body]");
   function draw() {
     // first answer per question only, so every model is scored on the same question set (some ran three repeats)
     const sl = S[k], conds = sl.conds, sys = (a) => sl.systems.find((s) => s.alias === a);
     const R0 = sl.R.filter((r) => !r.rep);
     const cell = (a, c) => R0.filter((r) => r.sysA === a && r.condK === c);
-    const tb = t === "quart" ? "median" : t; // quartiles rank and win by their median
+    const tb = t;
     const avg = (a) => { const v = conds.map((c) => famMean(cell(a, c), m, tb)).filter((x) => x != null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : Infinity; };
     // the gold square: the best open-weights model in each column (the closed reference does not compete)
     const best = Object.fromEntries(conds.map((c) => [c, Math.min(...OPEN_GROUPS.flatMap(([, as]) => as).map((a) => famMean(cell(a, c), m, tb) ?? Infinity))]));
@@ -989,7 +983,7 @@ async function openTable(root) {
       const s = sys(a);
       return `<tr><td class="key">${openKey(a, c0)}<span class="ui-clip">${esc(s.label)}</span></td>${conds.map((c) => { const rs = cell(a, c), v = famMean(rs, m, tb), vs = famVals(rs, m), u = unitOf(c, m);
         // the number, and under it the spread of the per-question losses from 0 to 1 (as in the results table)
-        return `<td class="num" data-v="${v ?? ""}"><span class="v${a !== OPEN_REF && v != null && v === best[c] ? " best" : ""}">${t === "quart" ? quartStr(vs, u) : lossStr(v, u)}</span>${spark(vs)}</td>`; }).join("")}</tr>`;
+        return `<td class="num" data-v="${v ?? ""}"><span class="v${a !== OPEN_REF && v != null && v === best[c] ? " best" : ""}">${lossStr(v, u)}</span>${spark(vs)}</td>`; }).join("")}</tr>`;
     };
     const ncol = conds.length + 1;
     const groups = OPEN_GROUPS.map(([g, as, cs]) => `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">${esc(g)}<span class="n">${as.length}</span></th></tr>` + as.slice().sort((x, y) => avg(x) - avg(y)).map((a) => row(a, cs[as.indexOf(a)])).join("")).join("")
