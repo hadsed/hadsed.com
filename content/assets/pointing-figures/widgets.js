@@ -95,9 +95,21 @@ function famMean(rs, mode, stat = "mean") {
   const fs = [...by.values()].map((a) => a.reduce((x, y) => x + y, 0) / a.length);
   return stat === "median" ? median(fs) : fs.reduce((x, y) => x + y, 0) / fs.length;
 }
+// the per-family losses themselves (repeats reduced to their mean), for quartiles and histograms
+function famVals(rs, mode) {
+  const by = new Map();
+  for (const r of rs) { const v = lossOf(r, mode); if (v == null) continue; if (!by.has(r.family)) by.set(r.family, []); by.get(r.family).push(v); }
+  return [...by.values()].map((a) => a.reduce((x, y) => x + y, 0) / a.length);
+}
+// the p-th quantile, linear between neighbours
+const quant = (a, p) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), i = (s.length - 1) * p, lo = Math.floor(i); return s[lo] + (s[Math.min(lo + 1, s.length - 1)] - s[lo]) * (i - lo); };
 const STATS = ["mean", "median"];
-const statSeg = (name = "stat") => `<span class="ui-field"><span class="ui-label">statistic</span><span class="ui-seg" data-name="${name}"><button value="mean" aria-pressed="true">mean</button><button value="median">median</button></span></span>`;
-const STAT_LINE = {mean: "Mean over part families", median: "Median over part families"};
+// quartiles: only where a table asks for them (the open-weights table)
+const statSeg = (name = "stat", quart = false) => `<span class="ui-field"><span class="ui-label">metric</span><span class="ui-seg" data-name="${name}"><button value="mean" aria-pressed="true">mean</button><button value="median">median</button>${quart ? `<button value="quart">quartiles</button>` : ""}</span></span>`;
+const STAT_LINE = {mean: "Mean over part families", median: "Median over part families", quart: "Quartiles over part families: 25th / 50th / 75th percentile"};
+// three quartiles in one cell, the unit once at the end
+const quartStr = (vs, unit) => { const q = [0.25, 0.5, 0.75].map((p) => quant(vs, p)); if (q[0] == null) return "—";
+  return unit === "px" ? q.map((x) => (x * DIAG).toFixed(1)).join(" / ") + " px" : q.map((x) => (x * 100).toFixed(1)).join(" / ") + "%"; };
 const cellRows = (sl, alias, cond) => sl.R.filter((r) => r.sysA === alias && r.condK === cond);
 
 // ---------- drawing ----------
@@ -778,38 +790,37 @@ const DEGRADE = {OpenAI: ["gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-
 // pick: the models checked at the start, when the rows are a picker table (unchecked rows fold away)
 async function degradeFig(root, groups = DEGRADE, ref = [], pick = null) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
-  const st = {k: "zs_v1", cond: "view20", t: "mean", sel: pick && new Set(pick), open: false};
+  const st = {k: "zs_v1", cond: "view20", sel: pick && new Set(pick), open: false};
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("dk")}</div><div class="ui-bar" data-conds></div><div data-body></div></figure>`;
   const condBar = root.querySelector("[data-conds]"), body = root.querySelector("[data-body]");
   function conds() {
     const vs = VIEWS[st.k]; if (!vs.includes(st.cond)) st.cond = vs[0];
-    condBar.innerHTML = `<span class="ui-field"><span class="ui-label">view</span><span class="ui-seg" data-name="dc">${vs.map((c) => `<button value="${c}" aria-pressed="${c === st.cond}">${esc(TOG[c])}</button>`).join("")}</span></span>`
-      + statSeg("dt").replace('value="mean" aria-pressed="true"', `value="mean" aria-pressed="${st.t === "mean"}"`).replace('value="median"', `value="median" aria-pressed="${st.t === "median"}"`);
+    condBar.innerHTML = `<span class="ui-field"><span class="ui-label">view</span><span class="ui-seg" data-name="dc">${vs.map((c) => `<button value="${c}" aria-pressed="${c === st.cond}">${esc(TOG[c])}</button>`).join("")}</span></span>`;
     window.ui.init(condBar); draw();
   }
   function draw() {
-    const sl = S[st.k], c = st.cond, t = st.t;
+    const sl = S[st.k], c = st.cond;
     const used = new Set(), has = (a) => sl.systems.some((x) => x.alias === a);
     // one class column only when the rows' classes differ (the open-weights rows are all "open weights")
     const showTier = new Set(Object.values(groups).flat().filter((a) => has(a) && !ref.includes(a)).map((a) => sl.systems.find((x) => x.alias === a).tier)).size > 1;
     // the gold: the lowest loss and the most precise answers among the competing models
     if (pick) st.open = !!body.querySelector(".ui-table[data-pick].is-open");
     const listed = Object.values(groups).flat().filter((a) => has(a) && !ref.includes(a) && (!pick || st.sel.has(a))).map((a) => cellRows(sl, a, c));
-    const topLoss = Math.min(...listed.map((rs) => famMean(rs, "surf", t) ?? Infinity)), topP = Math.max(...listed.map((rs) => rs.filter((r) => r.cls === "precise").length / rs.length));
+    const topLoss = Math.min(...listed.map((rs) => famMean(rs, "px") ?? Infinity)), topP = Math.max(...listed.map((rs) => rs.filter((r) => r.cls === "precise").length / rs.length));
     const row = (a) => { const s = sl.systems.find((x) => x.alias === a); if (!s) return "";
       const rs = cellRows(sl, a, c), n = {}; for (const r of rs) n[r.cls] = (n[r.cls] || 0) + 1;
       const segs = CLS_ORDER.filter((k) => n[k]).map((k) => { used.add(k); const w = (100 * n[k]) / rs.length;
         return `<i style="--c:var(--tone-${TONE[k]});--w:${w.toFixed(2)}%" title="${esc(CLS_NAME[k])} ${n[k]} of ${rs.length}"></i>`; }).join("");
-      const p = n.precise || 0, v = famMean(rs, "surf", t), comp = !ref.includes(a) && (!pick || st.sel.has(a));
+      const p = n.precise || 0, v = famMean(rs, "px"), comp = !ref.includes(a) && (!pick || st.sel.has(a));
       const check = !pick ? "" : ref.includes(a) ? `<td class="check"></td>` : `<td class="check"><button class="ui-check" aria-pressed="${st.sel.has(a)}" aria-label="show ${esc(shortName(sl, a))}"></button></td>`;
       return `<tr${pick && !ref.includes(a) ? ` data-value="${esc(a)}"` : ""}>${check}<td class="key"><span class="ui-clip">${esc(shortName(sl, a))}</span></td>${showTier ? `<td class="ui-muted">${esc(s.tier)}</td>` : ""}<td style="width:42%"><span class="ui-stack">${segs}</span></td>
-        <td class="num${comp && p / rs.length === topP ? " is-best" : ""}" data-v="${p / rs.length}">${Math.round((100 * p) / rs.length)}%</td><td class="num${comp && v === topLoss ? " is-best" : ""}">${lossStr(v, "surf")}</td></tr>`; };
+        <td class="num${comp && p / rs.length === topP ? " is-best" : ""}" data-v="${p / rs.length}">${Math.round((100 * p) / rs.length)}%</td><td class="num${comp && v === topLoss ? " is-best" : ""}">${lossStr(v, "px")}</td></tr>`; };
     const ncol = (showTier ? 5 : 4) + (pick ? 1 : 0);
     // a picker lists its rows flat (a group head would be left empty when its models are folded away), the reference last
     const rows = pick ? Object.values(groups).flat().sort((x, y) => ref.includes(x) - ref.includes(y)).map(row).join("")
       : Object.entries(groups).map(([mk, as]) => `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">${esc(mk)}</th></tr>` + as.map(row).join("")).join("");
     body.innerHTML = `<div class="ui-table${st.open ? " is-open" : ""}"${pick ? ` data-pick="dsys"` : ""}><table><thead><tr>${pick ? `<th class="check"></th>` : ""}<th data-resize="model" data-w="8rem">model</th>${showTier ? "<th>class</th>" : ""}<th>answers by grading class</th>
-        <th class="num" data-info="Precise · Answers within r, of all answers">precise</th><th class="num" data-info="Surface loss · Distance along the part's surface, as % of its geodesic diameter · ${STAT_LINE[t]}; lower is better">loss</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <th class="num" data-info="Precise · Answers within r, of all answers">precise</th><th class="num" data-info="Pixel loss · Distance in the target image, in pixels (capped at the 724 px diagonal) · Mean over part families; lower is better">pixel loss</th></tr></thead><tbody>${rows}</tbody></table></div>
       <div class="ui-legend boxed" style="margin-top:0.8rem">${CLS_ORDER.filter((k) => used.has(k)).map((k) => `<span><i class="ui-swatch" style="--c:var(--tone-${TONE[k]})"></i>${esc(CLS_NAME[k])}</span>`).join("")}</div>`;
     window.ui.init(body);
   }
@@ -817,7 +828,6 @@ async function degradeFig(root, groups = DEGRADE, ref = [], pick = null) {
     const {name, value} = e.detail;
     if (name === "dk" && value !== st.k) { st.k = value; conds(); }
     else if (name === "dc" && value !== st.cond) { st.cond = value; draw(); }
-    else if (name === "dt" && value !== st.t) { st.t = value; draw(); }
     else if (name === "dsys" && pick) { st.sel = new Set(value ? value.split(",") : []); draw(); }
   });
   conds();
@@ -964,20 +974,22 @@ async function openFig(root) {
 async function openTable(root) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
   let k = "zs_v1", m = "surf", t = "mean";
-  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("otk")}</div><div class="ui-bar">${lossSeg("otl")}${statSeg("ott")}</div><div data-body></div></figure>`;
+  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("otk")}</div><div class="ui-bar">${lossSeg("otl")}${statSeg("ott", true)}</div><div data-body></div></figure>`;
   const body = root.querySelector("[data-body]");
   function draw() {
     // first answer per question only, so every model is scored on the same question set (some ran three repeats)
     const sl = S[k], conds = sl.conds, sys = (a) => sl.systems.find((s) => s.alias === a);
     const R0 = sl.R.filter((r) => !r.rep);
     const cell = (a, c) => R0.filter((r) => r.sysA === a && r.condK === c);
-    const avg = (a) => { const v = conds.map((c) => famMean(cell(a, c), m, t)).filter((x) => x != null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : Infinity; };
+    const tb = t === "quart" ? "median" : t; // quartiles rank and win by their median
+    const avg = (a) => { const v = conds.map((c) => famMean(cell(a, c), m, tb)).filter((x) => x != null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : Infinity; };
     // the gold square: the best open-weights model in each column (the closed reference does not compete)
-    const best = Object.fromEntries(conds.map((c) => [c, Math.min(...OPEN_GROUPS.flatMap(([, as]) => as).map((a) => famMean(cell(a, c), m, t) ?? Infinity))]));
+    const best = Object.fromEntries(conds.map((c) => [c, Math.min(...OPEN_GROUPS.flatMap(([, as]) => as).map((a) => famMean(cell(a, c), m, tb) ?? Infinity))]));
     const row = (a, c0) => {
       const s = sys(a);
-      return `<tr><td class="key">${openKey(a, c0)}<span class="ui-clip">${esc(s.label)}</span></td>${conds.map((c) => { const v = famMean(cell(a, c), m, t);
-        return `<td class="num${a !== OPEN_REF && v != null && v === best[c] ? " is-best" : ""}">${lossStr(v, unitOf(c, m))}</td>`; }).join("")}</tr>`;
+      return `<tr><td class="key">${openKey(a, c0)}<span class="ui-clip">${esc(s.label)}</span></td>${conds.map((c) => { const rs = cell(a, c), v = famMean(rs, m, tb), vs = famVals(rs, m), u = unitOf(c, m);
+        // the number, and under it the spread of the per-question losses from 0 to 1 (as in the results table)
+        return `<td class="num" data-v="${v ?? ""}"><span class="v${a !== OPEN_REF && v != null && v === best[c] ? " best" : ""}">${t === "quart" ? quartStr(vs, u) : lossStr(v, u)}</span>${spark(vs)}</td>`; }).join("")}</tr>`;
     };
     const ncol = conds.length + 1;
     const groups = OPEN_GROUPS.map(([g, as, cs]) => `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">${esc(g)}<span class="n">${as.length}</span></th></tr>` + as.slice().sort((x, y) => avg(x) - avg(y)).map((a) => row(a, cs[as.indexOf(a)])).join("")).join("")
