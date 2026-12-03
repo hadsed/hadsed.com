@@ -38,7 +38,7 @@ We have a small ladder of tasks for single parts:
 
 The **same image** task may seem simple, but in setting up prompts and target painting on the source image there were many models (particularly open source ones) which failed this task. It's a useful baseline in that regard, and a good way to validate that even open source models have this capability.
 
-**Exact 2D** also seems simple, but as we'll see in the results section [ turn that into a link ] this is not a perfectly solved problem. Having these two basic tasks gives some ability to "zoom in" to the capabilities of models that fail the harder tasks, in a similar spirit to an ablation study.
+**Exact 2D** also seems simple, but as we'll see in the [[#Performance table|results section]] this is not a perfectly solved problem. Having these two basic tasks gives some ability to "zoom in" to the capabilities of models that fail the harder tasks, in a similar spirit to an ablation study.
 
 But view changes on single parts floating in space can be too hard a task. Many mechanical parts have symmetries or smooth surfaces that can be hard even for humans to track. It's also not clear from a visual standpoint if a part rotated somehow or the camera did. To suss out those confounders I also tested on a workbench scene where parts sit on a table and shadows, bench features, and other parts give helpful landmarks to suggest a simple perspective shift in a static scene.
 
@@ -47,7 +47,7 @@ But view changes on single parts floating in space can be too hard a task. Many 
 
 The scenes are in meters, and each part has its own scale (9 mm to 1.07 m). Camera distance is computed as a function of part size (the diagonal of the bounding box) so the amount of image space is made roughly equivalent.
 
-It is interesting to measure frontier capabilities with this probe, so Open AI, Anthropic, and Gemini frontier models are included. It is also interesting to measure open source model capabilities to see the gaps. Thinking level is probably the highest configuration lever for cost and performance. I found more thinking doesn't help, and in many cases hurts, so I report data with thinking set to the lowest possible. Open source models are the exception since their performance is so poor in most configurations that it won't return an answer. For those we set the lowest reasonable thinking level. The chart in [Model costs] (link it) shows the configuration for each.
+It is interesting to measure frontier capabilities with this probe, so Open AI, Anthropic, and Gemini frontier models are included. It is also interesting to measure open source model capabilities to see the gaps. Thinking level is probably the highest configuration lever for cost and performance. I found more thinking doesn't help, and in many cases hurts, so I report data with thinking set to the lowest possible. Open source models are the exception since their performance is so poor in most configurations that it won't return an answer. For those we set the lowest reasonable thinking level. The chart in [[#Model costs]] shows the configuration for each.
 # Losses and error
 ## Pixel loss
 Pixel loss is the primary measure of performance. It is not without flaws: for part surfaces viewed at oblique angles, a small error in pixel space can have a large surface distance when viewed from a different angle.
@@ -69,20 +69,8 @@ $$
 - $g$: the geodesic distance across the part's surface, from where the answer's ray lands to the true point
 - $G$: the part's geodesic diameter, the longest such distance anywhere on it
 ![[pointing-figures/widgets.js|surface-examples]]
-## Total loss
-**Total loss** (the number in every cell)
-
-$$
-L = \operatorname*{mean}_{f \in F}\ \operatorname*{mean}_{a \in A_f}\ \ell(a)
-$$
-
-- $F$: the part families in the condition, the unit of independence
-- $A_f$: the answers given on family $f$
-- $\ell$: the pixel or surface loss, depending on the condition
-
-I use the total loss when we need a single measure of performance, say, to sort the results tables below.
 ## Grading classes
-**Grading classes**, with $d = \lVert \hat{u} - u^{*} \rVert$ in the answered image and $r = 6.7$ px:
+We'll discretize loss into grading classes, with $d = \lVert \hat{u} - u^{*} \rVert$ in the answered image and $r = 6.7$ px:
 
 $$
 \text{class}(d) =
@@ -96,15 +84,15 @@ $$
 \end{cases}
 $$
 
-The grading classes use pixel distance because when I tested my own click errors they varied by 1.7x of each other. With surface distance there was a 16x variance across multiple clicks. The interface for the models is essentially image pixel selection, and oblique angles can amplify surface distances even when they're small in pixel space. For these reasons, pixel distance is the natural choice.
+The grading classes use pixel distance.
 ![[pointing-figures/widgets.js|grading]]
 
 # Results
-## Qualitative understanding
+## Explorer
 I've put a small explorer here to review individual samples easily. It's helpful to flip through this before trying to look at the aggregate results.
 
 ![[pointing-figures/widgets.js|explorer]]
-## Single-shot experiments
+## Performance table
 The results are in the table below. The cells show the mean metric, either pixel or surface loss. The histogram in each cell shows the distribution of that metric for that model-task pair. Clicking a cell opens an inline explorer for reviewing individual samples. Lower is better.
 
 ![[pointing-figures/widgets.js|results-single-shot]]
@@ -124,7 +112,7 @@ There are still some cases where the smartest models still miss the mark, shown 
 ![[pointing-figures/widgets.js|misses]]
 In general Astra and Gemini models don't make catastrophic mistakes, just slight imprecision. Fable seems less spatially intelligent given the symmetry mistakes and significant inaccuracy.
 
-Gemini Neon and Argon seem to specialize. The single-shot experiment results [ turn this into a link back ] show that. Neon has a total loss of 1.8% for single-part with large view change, compared to the best model Astra-6.2 at 1.3%. For the workbench scene, Argon achieves the best loss at 5.4% compared to Astra-6.2 at 3.8%. In both cases they rank #2, which is impressive for two models that are not technically the smartest.
+Gemini Neon and Argon seem to specialize. The [[#Performance table|single-shot experiment results]] show that. Neon has a total loss of 1.8% for single-part with large view change, compared to the best model Astra-6.2 at 1.3%. For the workbench scene, Argon achieves the best loss at 5.4% compared to Astra-6.2 at 3.8%. In both cases they rank #2, which is impressive for two models that are not technically the smartest.
 
 In the below figure I collect the samples which were wrong for any of the top models from each vendor so we can compare (note that Neon is present for single part and Argon for the workbench). Click into any cell to view the sample.
 
@@ -140,22 +128,41 @@ Neon does better than the other Gemini models, and even better than Sol-6.2. It 
 
 The trend holds up in the workbench scene too: Astra-6.2 is the clear winner, Terra-6.1 and Luna-6 do poorly, Sol-6.2 is comparable to Fable-5.2 and Argon, and Neon wins from the Gemini models. Neon technically does worse on loss due to one "off the part" mistake, but it maintains a larger set of "precise" answers than the others.
 ## Open weight performance
-Performance for open weight models are notably bad. Some models have several percentage point errors on the trivial **same image** task. Many models were too poor to include in these results (the List of models ... section [ link it ] shows which ones).
+Performance for open weight models are notably bad. Some models have several percentage point errors on the trivial **same image** task. Many models were too poor to include in these results (the [[#List of models which completely failed the task|List of models]] section shows which ones).
 
 ![[pointing-figures/widgets.js|open-weights-table]]
 Muse Spark and Gemma are clear winners when looking at pixel loss, though Qwen-3.8-27b and Qwen-3.8-flash do relatively well. We'll consider only these models since the others are very poor and not worth analysis.
 
-Looking at the distributions shows that these models do work for many cases, and their average loss is pulled up by egregious mistakes.
+Looking at the distributions shows that these models do work for many cases, and their average loss is pulled up by egregious mistakes. The grading class widget below helps visualize this better:
 
-The models also seem to like marking nearby features like holes and edges, Gemma in particular.
+![[pointing-figures/widgets.js|open-weights-degradation]]
+
+The explorer below helps to grasp a qualitative understanding of performance.
 
 ![[pointing-figures/widgets.js|open-weights]]
-![[pointing-figures/widgets.js|open-weights-degradation]]
-> Claude: every model here publishes its weights, so the groups are the makers: Alibaba (Qwen3.8-27B, Qwen3.8 Flash, Qwen3-VL-235B, Qwen3-VL-8B), Meta (Muse Spark Open 816B, Muse Glimmer 30B), Google (Gemma 4 31B), Ai2 (MolmoPoint-8B). GPT-6.2 Astra is the reference row. The table now uses the first answer per question only, so every model is scored on the same questions; Gemma 4 and Qwen3-VL-235B had three answers per question before. It has no "precise" column now: that one summed over the four views. Qwen3.8-27B is missing 2 large-view answers and Muse Spark 4 (the runs stopped there); they are left out of the large-view loss. Single part, small view surface loss: open weights 12.8% to 63.9% (best Qwen3.8-27B), Meta 25.6% and 40.3%; workbench small view: open weights 29.9% to 64.9%, Meta 35.1% and 37.2%. Meta's two models also miss on Same image, where the answer is the marked pixel itself: Muse Spark has 11 of 31 within r on the single part (median 11.5 px off), Muse Glimmer 1 of 31 (median 27 px); every open-weights model except Qwen3-VL-8B (1 of 31) gets most of them: 25 to 31 of 31. The example question is a typical one, picked so both groups' median errors sit near their overall medians (`discussion_picks.py`, OPEN_PICK). I have no release dates for the Muse models in the data; the "newer" point needs your source.
-
+The models also seem to like marking nearby features like holes and edges, Gemma in particular. In general the results don't feel too off, but they're clearly not trained for precision pointing.
 # Conclusion
 - This benchmark is pretty much solved, although not for Fable yet
 - Something works in the open weight models, but they make a lot of very bad mistakes
+- 
+
+> Claude: candidate conclusions for you to keep, rewrite or delete. Numbers are single part, large view change, surface loss, as the tables show them, unless noted.
+>
+> Claude: 1. An order of magnitude in five months. The summer models sat at 15 to 36% (Gemini 3.1 Pro 15.1%, Fable 5 25.0%, GPT-5.6 31.6%, GPT-5.5 36.4%). Now Astra-6.2 is at 1.3%, Neon 1.8%, Sol-6.2 4.3%. On exact 2D, GPT-5.5 got 3/31 precise and GPT-5.6 6/31; Astra-6.2 and Sol-6.2 now get 31/31.
+>
+> Claude: 2. The summer failure was partly 2D. Exact 2D is a plain rotate, scale and shift with no 3D at all, and the summer models failed it too (Gemini 3.1 Pro 11/31 precise). Both tasks were fixed in the same generation, which suggests the jump was in precise image-space localization as much as in 3D understanding.
+>
+> Claude: 3. "Lowest thinking" is not the same compute across models. At "low", Neon still thinks about 1,450 tokens per answer and Hydrogen about 970, while Carbon uses about 100 and Argon about 30. Neon's lead over Carbon (1.8% vs 10.5%) may be bought with thinking, not model quality. Thinking is not the whole story: Astra-6.2 gets 1.3% with 118 tokens, Hydrogen thinks 970 and gets 9.5%, and Argon beats Neon on the workbench (5.4% vs 7.2%).
+>
+> Claude: 4. Price per token does not predict price per answer. Neon is Google's mid tier at $3/$15 per million tokens, but its thinking makes it about 6 times Argon's cost per answer ($0.028 vs $0.0047) and 2.5 times Astra-6.2's ($0.011). Sol-6.2 at $0.003 and 4.3% is the value pick. The numbers also age fast: Carbon and Argon went from $2/$10 to $4/$20 on Dec 1, and Argon retires on Dec 15 (Google's [Gemini API pricing](https://aistudio.google.com/docs/pricing) page).
+>
+> Claude: 5. Every open-weights VLM loses to a matcher that was never trained on the task. DINOv2 nearest-patch gets 9.7% on small view and 19.6% on large view. The best open-weights models get 12.8% (Qwen3.8-27B) and 31.4% (Qwen3-VL-235B). The DINOv2 baseline is weak (19/31 precise on same image), so this is a low bar.
+>
+> Claude: 6. The open-weights gap starts before 3D. On same image, Muse Glimmer gets 1/31 precise, Qwen3-VL-8B 1/31, Muse Spark 11/31. MolmoPoint, which is trained to point, gets 31/31 on same image but 58.7% on small view. Pointing training fixes localization, not correspondence. The data for correspondence is cheap to make (this benchmark's own generator does it), so this looks like a training-data gap more than a capability ceiling.
+>
+> Claude: 7. Other work agrees. AgenTAP ([arXiv 2611.34943](https://arxiv.org/abs/2611.34943), Nov 25) found that a GPT-6 Astra agent beats expert point trackers on video without correspondence fine-tuning.
+>
+> Claude: 8. What a harder version could test: the large view change is the only task with headroom (Astra-6.2 is 13/16 precise), so wider angles, a tighter r, occlusion, or several points per question would keep it useful.
 
 # Appendix
 ## Model prompts
