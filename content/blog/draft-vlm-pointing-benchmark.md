@@ -143,9 +143,10 @@ The trend holds up in the workbench scene too: Astra-6.2 is the clear winner, Te
 Performance for open weight models are notably bad. Some models have several percentage point errors on the trivial **same image** task. Many models were too poor to include in these results (the List of models ... section [ link it ] shows which ones).
 
 ![[pointing-figures/widgets.js|open-weights-table]]
-Muse Spark and Gemma are clear winners when looking at pixel loss.
+Muse Spark and Gemma are clear winners when looking at pixel loss. In the single part case, Gemma seems to like marking nearby features like holes and edges.
 
 ![[pointing-figures/widgets.js|open-weights]]
+![[pointing-figures/widgets.js|open-weights-degradation]]
 > Claude: every model here publishes its weights, so the groups are the makers: Alibaba (Qwen3.8-27B, Qwen3.8 Flash, Qwen3-VL-235B, Qwen3-VL-8B), Meta (Muse Spark Open 816B, Muse Glimmer 30B), Google (Gemma 4 31B), Ai2 (MolmoPoint-8B). GPT-6.2 Astra is the reference row. The table now uses the first answer per question only, so every model is scored on the same questions; Gemma 4 and Qwen3-VL-235B had three answers per question before. It has no "precise" column now: that one summed over the four views. Qwen3.8-27B is missing 2 large-view answers and Muse Spark 4 (the runs stopped there); they are left out of the large-view loss. Single part, small view surface loss: open weights 12.8% to 63.9% (best Qwen3.8-27B), Meta 25.6% and 40.3%; workbench small view: open weights 29.9% to 64.9%, Meta 35.1% and 37.2%. Meta's two models also miss on Same image, where the answer is the marked pixel itself: Muse Spark has 11 of 31 within r on the single part (median 11.5 px off), Muse Glimmer 1 of 31 (median 27 px); every open-weights model except Qwen3-VL-8B (1 of 31) gets most of them: 25 to 31 of 31. The example question is a typical one, picked so both groups' median errors sit near their overall medians (`discussion_picks.py`, OPEN_PICK). I have no release dates for the Muse models in the data; the "newer" point needs your source.
 
 # Conclusion

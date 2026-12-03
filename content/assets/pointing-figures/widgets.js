@@ -2,6 +2,7 @@
 // Embedded from the draft as ![[pointing-figures/widgets.js|<name>]], where <name> is one of
 //   explorer · results-single-shot (both datasets) · results-single-part · results-workbench · results-harness-workbench
 //   and the static figures above the tables: goal · drone · task · answers · grading
+//   open-weights-degradation (the degradation figure on the open-weights models)
 //   surface-examples (a carousel of questions where a click close in pixels is far along the surface)
 //   and the discussion figures: progress · misses · misses-overlap · degradation · open-weights (one question at a time) · open-weights-table
 // The post is single-shot only (2026-11-30): the explorer shows no harness switch unless its slices are listed in SLICES.
@@ -16,7 +17,7 @@ const VER = new URL(import.meta.url).search;
 const SLICES = {explorer: ["zs_v1", "zs_wb"], "results-single-part": ["zs_v1"], "results-single-shot": ["zs_v1", "zs_wb"],
                 "results-workbench": ["zs_wb"], "results-harness-workbench": ["h_wb"],
                 task: ["zs_v1", "zs_wb"], answers: ["zs_wb"], grading: ["zs_v1", "zs_wb"], goal: [], drone: [],
-                progress: ["zs_v1", "zs_wb"], misses: ["zs_v1", "zs_wb"], "misses-overlap": ["zs_v1", "zs_wb"], degradation: ["zs_v1", "zs_wb"], "open-weights": ["zs_v1", "zs_wb"], "open-weights-table": ["zs_v1", "zs_wb"], "surface-examples": ["zs_v1", "zs_wb"]};
+                progress: ["zs_v1", "zs_wb"], misses: ["zs_v1", "zs_wb"], "misses-overlap": ["zs_v1", "zs_wb"], degradation: ["zs_v1", "zs_wb"], "open-weights": ["zs_v1", "zs_wb"], "open-weights-table": ["zs_v1", "zs_wb"], "surface-examples": ["zs_v1", "zs_wb"], "open-weights-degradation": ["zs_v1", "zs_wb"]};
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const R6 = 6.7, RINGS = [R6, 2 * R6, 3 * R6], RING_COL = ["#22c55e", "#eab308", "#ef4444"], ANSWER = "#3b82f6";
 const PIXEL = new Set(["same_image", "exact_2d", "view_roll"]);
@@ -86,13 +87,17 @@ const lossLine = (c, m) => m === "px" || PIXEL.has(c)
 // the loss toggle every table shares: pixel or surface; surface is the default
 const lossSeg = (name = "loss") => `<span class="ui-field"><span class="ui-label">loss</span><span class="ui-seg" data-name="${name}"><button value="px">pixel</button><button value="surf" aria-pressed="true">surface</button></span></span>`;
 // a cell's or a group's loss: mean over part families of the mean over that family's answers
-function famMean(rs, mode) {
+// stat: "mean" (the default) or "median" over the part families; a family's repeat answers are always averaged first
+function famMean(rs, mode, stat = "mean") {
   const by = new Map();
   for (const r of rs) { const v = lossOf(r, mode); if (v == null) continue; if (!by.has(r.family)) by.set(r.family, []); by.get(r.family).push(v); }
   if (!by.size) return null;
-  let s = 0; for (const a of by.values()) s += a.reduce((x, y) => x + y, 0) / a.length;
-  return s / by.size;
+  const fs = [...by.values()].map((a) => a.reduce((x, y) => x + y, 0) / a.length);
+  return stat === "median" ? median(fs) : fs.reduce((x, y) => x + y, 0) / fs.length;
 }
+const STATS = ["mean", "median"];
+const statSeg = (name = "stat") => `<span class="ui-field"><span class="ui-label">average</span><span class="ui-seg" data-name="${name}"><button value="mean" aria-pressed="true">mean</button><button value="median">median</button></span></span>`;
+const STAT_LINE = {mean: "Mean over part families", median: "Median over part families"};
 const cellRows = (sl, alias, cond) => sl.R.filter((r) => r.sysA === alias && r.condK === cond);
 
 // ---------- drawing ----------
@@ -167,10 +172,10 @@ async function table(root, key, harness, host) {
   const hasSurf = conds.some((c) => !PIXEL.has(c));
   // the gold square: the best model in each column, per loss; the reference rows (human, DINOv2) do not compete
   const best = {};
-  for (const m of LOSSES) for (const c of conds) best[m + c] = Math.min(...sl.systems.filter((s) => s.tier !== "reference").map((s) => famMean(cellRows(sl, s.alias, c), m) ?? Infinity));
-  const val = (rs, m, c) => { const v = famMean(rs, m); return `<span class="v${v != null && Math.abs(v - best[m + c]) < 1e-12 ? " best" : ""}">${lossStr(v, unitOf(c, m))}</span>${spark(rs.map((r) => lossOf(r, m)).filter((x) => x != null))}`; };
-  // the details card follows the loss toggle (rewritten on each change below)
-  const info = (c, m) => `${LABEL[c]} · ${lossLine(c, m)} · Mean over part families; lower is better · N = ${nOf(c)} questions`;
+  for (const m of LOSSES) for (const t of STATS) for (const c of conds) best[m + t + c] = Math.min(...sl.systems.filter((s) => s.tier !== "reference").map((s) => famMean(cellRows(sl, s.alias, c), m, t) ?? Infinity));
+  const val = (rs, m, t, c) => { const v = famMean(rs, m, t); return `<span class="v${v != null && Math.abs(v - best[m + t + c]) < 1e-12 ? " best" : ""}">${lossStr(v, unitOf(c, m))}</span>${spark(rs.map((r) => lossOf(r, m)).filter((x) => x != null))}`; };
+  // the details card follows the loss and average toggles (rewritten on each change below)
+  const info = (c, m, t = "mean") => `${LABEL[c]} · ${lossLine(c, m)} · ${STAT_LINE[t]}; lower is better · N = ${nOf(c)} questions`;
   const head = `<tr><th data-sort data-resize="model" data-w="9rem">model</th>` + (harness ? `<th data-sort data-info="Harness · The coding agent the model runs inside">harness</th><th data-sort data-info="Effort · The model's reasoning effort setting inside the harness">effort</th>` : "") + conds.map((c) => `<th class="num" data-sort data-c="${c}" data-info="${esc(info(c, "surf"))}">${esc(SHORT[c] || LABEL[c])}</th>`).join("")
     + (harness ? `<th class="num" data-sort data-info="Precise · Answers within r = 6.7 px · one answer per question">precise</th><th class="num" data-sort data-info="Cost · Mean dollars per question">$ / question</th><th class="num" data-sort data-info="Time · Median wall time per question">time</th>` : "") + `</tr>`;
   const ncol = 1 + conds.length + (harness ? 5 : 0);
@@ -186,7 +191,8 @@ async function table(root, key, harness, host) {
     for (const c of conds) {
       const rs = cellRows(sl, s.alias, c);
       if (!rs.length) { h += `<td class="num na">—</td>`; continue; }
-      const inner = LOSSES.map((m) => `<span data-for="loss" data-when="${m}"${m === "surf" ? "" : " hidden"}>${val(rs, m, c)}</span>`).join("");
+      // one number per loss and average; the toggles show one (shown() below)
+      const inner = LOSSES.flatMap((m) => STATS.map((t) => `<span data-lm="${m}" data-lt="${t}"${m === "surf" && t === "mean" ? "" : " hidden"}>${val(rs, m, t, c)}</span>`)).join("");
       h += `<td class="num" data-drawer="ptw-${n}-${si}-${c}" data-a="${esc(s.alias)}" data-c="${c}">${inner}</td>`;
     }
     if (harness) {
@@ -212,19 +218,20 @@ async function table(root, key, harness, host) {
     ? `<span class="ui-field"><span class="ui-label">group</span><span class="ui-seg" data-name="group"><button value="model" aria-pressed="true">model</button><button value="hname">harness</button></span></span>`
     : `<span class="ui-field"><span class="ui-label">group</span><span class="ui-seg" data-name="group"><button value="company" aria-pressed="true">maker</button><button value="tier">class</button><button value="access">open / closed</button></span></span>`;
   const rows = body(!canGroup ? "none" : harness ? "model" : "company");
-  const toggle = hasSurf ? lossSeg() : "";
+  const toggle = (hasSurf ? lossSeg() : "") + statSeg();
   root.innerHTML = host ? `<div class="ui-table"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div>` : `<figure class="ui-fig" data-ui-scope>
     ${toggle || grouper ? `<div class="ui-bar">${grouper}${toggle}</div>` : ""}
     <div class="ui-table"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div>
-    <figcaption>Mean loss over part families, <em>lower is better</em>; the bars under each number are the spread of single answers from 0 to 1. Click a cell for its answers.</figcaption></figure>`;
+    <figcaption>Loss over part families, <em>lower is better</em>; the bars under each number are the spread of single answers from 0 to 1. Click a cell for its answers.</figcaption></figure>`;
   const mode = () => H.querySelector('.ui-seg[data-name="loss"]')?.dataset.value || "surf";
+  const stat = () => H.querySelector('.ui-seg[data-name="stat"]')?.dataset.value || "mean";
+  const shown = () => { const m = mode(), t = stat(); for (const el of root.querySelectorAll("tbody [data-lm]")) el.hidden = el.dataset.lm !== m || el.dataset.lt !== t; };
   // a new grouping redraws the body; ui.js then re-applies any column sort inside the groups.
-  // A new loss swaps the shown numbers (ui.js) and rewrites the column details to name that loss.
+  // A new loss or average swaps the shown numbers and rewrites the column details to name them.
   H.addEventListener("ui:change", (e) => {
-    if (e.detail.name === "loss") { for (const th of root.querySelectorAll("th[data-c]")) th.dataset.info = info(th.dataset.c, e.detail.value); return; }
+    if (e.detail.name === "loss" || e.detail.name === "stat") { shown(); for (const th of root.querySelectorAll("th[data-c]")) th.dataset.info = info(th.dataset.c, mode(), stat()); return; }
     if (e.detail.name !== "group") return;
-    const tb = root.querySelector("tbody"); tb.innerHTML = body(e.detail.value);
-    const m = mode(); for (const el of tb.querySelectorAll('[data-for="loss"]')) el.hidden = el.dataset.when !== m;
+    const tb = root.querySelector("tbody"); tb.innerHTML = body(e.detail.value); shown();
   });
   // A cell's drawer row is written on its first click, just before ui.js opens it (this listener runs first).
   root.addEventListener("click", (e) => {
@@ -255,7 +262,7 @@ async function singleShot(root) {
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope>
     <div class="ui-bar"><span class="ui-field"><span class="ui-label">scenario</span><span class="ui-seg" data-name="ds"><button value="v1" aria-pressed="true">single part</button><button value="wb">workbench</button></span></span></div>
     <div class="ui-bar"><span class="ui-field"><span class="ui-label">group</span><span class="ui-seg" data-name="group"><button value="company" aria-pressed="true">maker</button><button value="tier">class</button><button value="access">open / closed</button></span></span>
-      ${lossSeg()}</div>
+      ${lossSeg()}${statSeg()}</div>
     <div data-for="ds" data-when="v1" data-n="${n}a"></div><div data-for="ds" data-when="wb" data-n="${n}b" hidden></div>
 </figure>`;
   const fig = root.querySelector("figure");
@@ -631,10 +638,10 @@ function fillQuestionModal(root, sl, qs) {
 }
 async function progressFig(root) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
-  const st = {maker: "OpenAI", k: "zs_v1"};
+  const st = {maker: "OpenAI", k: "zs_v1", t: "mean"};
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">
       <span class="ui-field"><span class="ui-label">maker</span><span class="ui-seg" data-name="pm">${Object.keys(PROGRESS_CHAINS).map((m, i) => `<button value="${m}" aria-pressed="${!i}">${m.toLowerCase()}</button>`).join("")}</span></span>
-      ${scenarioSeg("pk")}</div><div data-body></div></figure>`;
+      ${scenarioSeg("pk")}${statSeg("pt")}</div><div data-body></div></figure>`;
   const body = root.querySelector("[data-body]");
   let qs = [];
   function draw() {
@@ -654,20 +661,21 @@ async function progressFig(root) {
     }).join("");
     // the chain's loss on the view changes of this scenario: the same numbers as the results table
     const views = VIEWS[st.k];
-    const top = Object.fromEntries(views.map((c) => [c, Math.min(...chain.map((s) => famMean(cellRows(sl, s.alias, c), "surf") ?? Infinity))]));
+    const top = Object.fromEntries(views.map((c) => [c, Math.min(...chain.map((s) => famMean(cellRows(sl, s.alias, c), "surf", st.t) ?? Infinity))]));
     const rows = chain.map((s, g) => {
-      const cells = views.map((c) => { const rs = cellRows(sl, s.alias, c), v = famMean(rs, "surf"); return `<td class="num" style="white-space:nowrap"><span${v != null && v === top[c] ? ` class="best"` : ""}>${lossStr(v, "surf")}</span> <span class="ui-muted">${rs.filter((r) => r.cls === "precise").length}/${rs.length}</span></td>`; }).join("");
+      const cells = views.map((c) => { const rs = cellRows(sl, s.alias, c), v = famMean(rs, "surf", st.t); return `<td class="num" style="white-space:nowrap"><span${v != null && v === top[c] ? ` class="best"` : ""}>${lossStr(v, "surf")}</span> <span class="ui-muted">${rs.filter((r) => r.cls === "precise").length}/${rs.length}</span></td>`; }).join("");
       return `<tr><td class="key"><i class="ui-swatch" style="--c:${chain[g].colour}"></i><span class="ui-clip">${esc(s.label)}</span></td>${cells}</tr>`;
     }).join("");
     body.innerHTML = `<div class="ui-panels cards compact" style="--n:3;--n-phone:3">${cards}</div>
       <div class="ui-table compact airy" style="margin-top:0.9rem;box-shadow:none"><table><thead><tr><th data-resize="model" data-w="9rem">model</th>${views.map((c) =>
-        `<th class="num" data-info="${esc(LABEL[c])} · ${esc(lossLine(c, "surf"))} · Mean over part families; lower is better · Then the answers within r, of all answers">${esc(SHORT[c])}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
+        `<th class="num" data-info="${esc(LABEL[c])} · ${esc(lossLine(c, "surf"))} · ${STAT_LINE[st.t]}; lower is better · Then the answers within r, of all answers">${esc(SHORT[c])}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
     window.ui.init(body);
   }
   root.addEventListener("ui:change", (e) => {
     const {name, value} = e.detail;
     if (name === "pm" && value !== st.maker) { st.maker = value; draw(); }
     else if (name === "pk" && value !== st.k) { st.k = value; draw(); }
+    else if (name === "pt" && value !== st.t) { st.t = value; draw(); }
   });
   root.addEventListener("click", (e) => {
     const t = e.target.closest(".ui-tile[data-modal]");
@@ -766,32 +774,42 @@ async function overlapFig(root) {
 // small), and how their answers on a view change spread over the grading classes.
 const DEGRADE = {OpenAI: ["gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna"], Anthropic: ["fable-5.2", "opus-5.5"],
                  Google: ["gemini-4-carbon", "gemini-4-argon", "gemini-4-neon", "gemini-4-hydrogen"]};
-async function degradeFig(root) {
+// groups: {maker: [aliases]}; ref: aliases shown for reference that do not compete for the gold
+// pick: the models checked at the start, when the rows are a picker table (unchecked rows fold away)
+async function degradeFig(root, groups = DEGRADE, ref = [], pick = null) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
-  const st = {k: "zs_v1", cond: "view20"};
+  const st = {k: "zs_v1", cond: "view20", t: "mean", sel: pick && new Set(pick), open: false};
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("dk")}</div><div class="ui-bar" data-conds></div><div data-body></div></figure>`;
   const condBar = root.querySelector("[data-conds]"), body = root.querySelector("[data-body]");
   function conds() {
     const vs = VIEWS[st.k]; if (!vs.includes(st.cond)) st.cond = vs[0];
-    condBar.innerHTML = `<span class="ui-field"><span class="ui-label">view</span><span class="ui-seg" data-name="dc">${vs.map((c) => `<button value="${c}" aria-pressed="${c === st.cond}">${esc(TOG[c])}</button>`).join("")}</span></span>`;
+    condBar.innerHTML = `<span class="ui-field"><span class="ui-label">view</span><span class="ui-seg" data-name="dc">${vs.map((c) => `<button value="${c}" aria-pressed="${c === st.cond}">${esc(TOG[c])}</button>`).join("")}</span></span>`
+      + statSeg("dt").replace('value="mean" aria-pressed="true"', `value="mean" aria-pressed="${st.t === "mean"}"`).replace('value="median"', `value="median" aria-pressed="${st.t === "median"}"`);
     window.ui.init(condBar); draw();
   }
   function draw() {
-    const sl = S[st.k], c = st.cond;
-    const used = new Set();
-    // the gold squares: the lowest loss and the most precise answers among the listed models
-    const listed = Object.values(DEGRADE).flat().filter((a) => sl.systems.some((x) => x.alias === a)).map((a) => cellRows(sl, a, c));
-    const topLoss = Math.min(...listed.map((rs) => famMean(rs, "surf") ?? Infinity)), topP = Math.max(...listed.map((rs) => rs.filter((r) => r.cls === "precise").length / rs.length));
+    const sl = S[st.k], c = st.cond, t = st.t;
+    const used = new Set(), has = (a) => sl.systems.some((x) => x.alias === a);
+    // one class column only when the rows' classes differ (the open-weights rows are all "open weights")
+    const showTier = new Set(Object.values(groups).flat().filter((a) => has(a) && !ref.includes(a)).map((a) => sl.systems.find((x) => x.alias === a).tier)).size > 1;
+    // the gold: the lowest loss and the most precise answers among the competing models
+    if (pick) st.open = !!body.querySelector(".ui-table[data-pick].is-open");
+    const listed = Object.values(groups).flat().filter((a) => has(a) && !ref.includes(a) && (!pick || st.sel.has(a))).map((a) => cellRows(sl, a, c));
+    const topLoss = Math.min(...listed.map((rs) => famMean(rs, "surf", t) ?? Infinity)), topP = Math.max(...listed.map((rs) => rs.filter((r) => r.cls === "precise").length / rs.length));
     const row = (a) => { const s = sl.systems.find((x) => x.alias === a); if (!s) return "";
       const rs = cellRows(sl, a, c), n = {}; for (const r of rs) n[r.cls] = (n[r.cls] || 0) + 1;
       const segs = CLS_ORDER.filter((k) => n[k]).map((k) => { used.add(k); const w = (100 * n[k]) / rs.length;
         return `<i style="--c:var(--tone-${TONE[k]});--w:${w.toFixed(2)}%" title="${esc(CLS_NAME[k])} ${n[k]} of ${rs.length}"></i>`; }).join("");
-      const p = n.precise || 0;
-      return `<tr><td class="key"><span class="ui-clip">${esc(shortName(sl, a))}</span></td><td class="ui-muted">${esc(s.tier)}</td><td style="width:42%"><span class="ui-stack">${segs}</span></td>
-        <td class="num${p / rs.length === topP ? " is-best" : ""}" data-v="${p / rs.length}">${Math.round((100 * p) / rs.length)}%</td><td class="num${famMean(rs, "surf") === topLoss ? " is-best" : ""}">${lossStr(famMean(rs, "surf"), "surf")}</td></tr>`; };
-    const rows = Object.entries(DEGRADE).map(([mk, as]) => `<tr class="ui-group"><th colspan="5" scope="rowgroup">${esc(mk)}</th></tr>` + as.map(row).join("")).join("");
-    body.innerHTML = `<div class="ui-table"><table><thead><tr><th data-resize="model" data-w="8rem">model</th><th>class</th><th>answers by grading class</th>
-        <th class="num" data-info="Precise · Answers within r, of all answers">precise</th><th class="num" data-info="Surface loss · Distance along the part's surface, as % of its geodesic diameter · Mean over part families; lower is better">loss</th></tr></thead><tbody>${rows}</tbody></table></div>
+      const p = n.precise || 0, v = famMean(rs, "surf", t), comp = !ref.includes(a) && (!pick || st.sel.has(a));
+      const check = !pick ? "" : ref.includes(a) ? `<td class="check"></td>` : `<td class="check"><button class="ui-check" aria-pressed="${st.sel.has(a)}" aria-label="show ${esc(shortName(sl, a))}"></button></td>`;
+      return `<tr${pick && !ref.includes(a) ? ` data-value="${esc(a)}"` : ""}>${check}<td class="key"><span class="ui-clip">${esc(shortName(sl, a))}</span></td>${showTier ? `<td class="ui-muted">${esc(s.tier)}</td>` : ""}<td style="width:42%"><span class="ui-stack">${segs}</span></td>
+        <td class="num${comp && p / rs.length === topP ? " is-best" : ""}" data-v="${p / rs.length}">${Math.round((100 * p) / rs.length)}%</td><td class="num${comp && v === topLoss ? " is-best" : ""}">${lossStr(v, "surf")}</td></tr>`; };
+    const ncol = (showTier ? 5 : 4) + (pick ? 1 : 0);
+    // a picker lists its rows flat (a group head would be left empty when its models are folded away), the reference last
+    const rows = pick ? Object.values(groups).flat().sort((x, y) => ref.includes(x) - ref.includes(y)).map(row).join("")
+      : Object.entries(groups).map(([mk, as]) => `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">${esc(mk)}</th></tr>` + as.map(row).join("")).join("");
+    body.innerHTML = `<div class="ui-table${st.open ? " is-open" : ""}"${pick ? ` data-pick="dsys"` : ""}><table><thead><tr>${pick ? `<th class="check"></th>` : ""}<th data-resize="model" data-w="8rem">model</th>${showTier ? "<th>class</th>" : ""}<th>answers by grading class</th>
+        <th class="num" data-info="Precise · Answers within r, of all answers">precise</th><th class="num" data-info="Surface loss · Distance along the part's surface, as % of its geodesic diameter · ${STAT_LINE[t]}; lower is better">loss</th></tr></thead><tbody>${rows}</tbody></table></div>
       <div class="ui-legend boxed" style="margin-top:0.8rem">${CLS_ORDER.filter((k) => used.has(k)).map((k) => `<span><i class="ui-swatch" style="--c:var(--tone-${TONE[k]})"></i>${esc(CLS_NAME[k])}</span>`).join("")}</div>`;
     window.ui.init(body);
   }
@@ -799,6 +817,8 @@ async function degradeFig(root) {
     const {name, value} = e.detail;
     if (name === "dk" && value !== st.k) { st.k = value; conds(); }
     else if (name === "dc" && value !== st.cond) { st.cond = value; draw(); }
+    else if (name === "dt" && value !== st.t) { st.t = value; draw(); }
+    else if (name === "dsys" && pick) { st.sel = new Set(value ? value.split(",") : []); draw(); }
   });
   conds();
 }
@@ -883,6 +903,8 @@ const OPEN_GROUPS = [["Alibaba", ["qwen3.8-27b", "qwen3.8-flash", "qwen3-vl-235b
                      ["Meta", ["muse-spark-open", "muse-glimmer-30b"], ["#e879f9", "#a21caf"]],
                      ["Google", ["gemma4-31b"], ["#facc15"]],
                      ["Ai2", ["molmopoint-8b"], ["#a3e635"]]];
+// the models the open-weights explorer and degradation figures start with; the reader can check the others back on
+const OPEN_DEFAULT = ["muse-spark-open", "qwen3-vl-235b", "gemma4-31b", "qwen3.8-flash"];
 const OPEN_REF = "gpt-6.2-astra", OPEN_REF_COL = "#8b949e";
 const openKey = (a, c0) => `<i class="ui-swatch" style="--c:${c0}"></i>`;
 // the question each scenario opens on (figure-build/discussion_picks.py): both groups' median errors near their overall medians
@@ -893,7 +915,7 @@ const OPEN_ROWS = () => [...OPEN_GROUPS.flatMap(([g, as, cs]) => as.map((a, i) =
 async function openFig(root) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
   // sel: the models whose crosses are drawn, picked in the table (every one to start); the reference has no cross
-  const st = {k: "zs_v1", cond: OPEN_PICK.zs_v1[1], qi: 0, qs: [], sel: new Set(OPEN_ROWS().map((x) => x.a).filter((a) => a !== OPEN_REF)), open: false};
+  const st = {k: "zs_v1", cond: OPEN_PICK.zs_v1[1], qi: 0, qs: [], sel: new Set(OPEN_DEFAULT), open: false};
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("ok")}</div><div data-pick></div><div data-body></div></figure>`;
   const pick = root.querySelector("[data-pick]"), body = root.querySelector("[data-body]");
   function controls() {
@@ -942,32 +964,33 @@ async function openFig(root) {
 // the loss of every open-weights and Meta model, and the best closed model for reference, on every condition
 async function openTable(root) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
-  let k = "zs_v1", m = "surf";
-  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("otk")}</div><div class="ui-bar">${lossSeg("otl")}</div><div data-body></div></figure>`;
+  let k = "zs_v1", m = "surf", t = "mean";
+  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("otk")}</div><div class="ui-bar">${lossSeg("otl")}${statSeg("ott")}</div><div data-body></div></figure>`;
   const body = root.querySelector("[data-body]");
   function draw() {
     // first answer per question only, so every model is scored on the same question set (some ran three repeats)
     const sl = S[k], conds = sl.conds, sys = (a) => sl.systems.find((s) => s.alias === a);
     const R0 = sl.R.filter((r) => !r.rep);
     const cell = (a, c) => R0.filter((r) => r.sysA === a && r.condK === c);
-    const avg = (a) => { const v = conds.map((c) => famMean(cell(a, c), m)).filter((x) => x != null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : Infinity; };
+    const avg = (a) => { const v = conds.map((c) => famMean(cell(a, c), m, t)).filter((x) => x != null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : Infinity; };
     // the gold square: the best open-weights model in each column (the closed reference does not compete)
-    const best = Object.fromEntries(conds.map((c) => [c, Math.min(...OPEN_GROUPS.flatMap(([, as]) => as).map((a) => famMean(cell(a, c), m) ?? Infinity))]));
+    const best = Object.fromEntries(conds.map((c) => [c, Math.min(...OPEN_GROUPS.flatMap(([, as]) => as).map((a) => famMean(cell(a, c), m, t) ?? Infinity))]));
     const row = (a, c0) => {
       const s = sys(a);
-      return `<tr><td class="key">${openKey(a, c0)}<span class="ui-clip">${esc(s.label)}</span></td>${conds.map((c) => { const v = famMean(cell(a, c), m);
+      return `<tr><td class="key">${openKey(a, c0)}<span class="ui-clip">${esc(s.label)}</span></td>${conds.map((c) => { const v = famMean(cell(a, c), m, t);
         return `<td class="num${a !== OPEN_REF && v != null && v === best[c] ? " is-best" : ""}">${lossStr(v, unitOf(c, m))}</td>`; }).join("")}</tr>`;
     };
     const ncol = conds.length + 1;
     const groups = OPEN_GROUPS.map(([g, as, cs]) => `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">${esc(g)}<span class="n">${as.length}</span></th></tr>` + as.slice().sort((x, y) => avg(x) - avg(y)).map((a) => row(a, cs[as.indexOf(a)])).join("")).join("")
       + `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">Reference: best closed model</th></tr>` + row(OPEN_REF, OPEN_REF_COL);
     body.innerHTML = `<div class="ui-table"><table><thead><tr><th data-resize="model" data-w="9rem">model</th>${conds.map((c) =>
-        `<th class="num" data-info="${esc(LABEL[c])} · ${esc(lossLine(c, m))} · Mean over part families, first answer per question; lower is better">${esc(SHORT[c])}</th>`).join("")}</tr></thead><tbody>${groups}</tbody></table></div>`;
+        `<th class="num" data-info="${esc(LABEL[c])} · ${esc(lossLine(c, m))} · ${STAT_LINE[t]}, first answer per question; lower is better">${esc(SHORT[c])}</th>`).join("")}</tr></thead><tbody>${groups}</tbody></table></div>`;
     window.ui.init(body);
   }
   root.addEventListener("ui:change", (e) => {
     if (e.detail.name === "otk" && e.detail.value !== k) { k = e.detail.value; draw(); }
     else if (e.detail.name === "otl" && e.detail.value !== m) { m = e.detail.value; draw(); }
+    else if (e.detail.name === "ott" && e.detail.value !== t) { t = e.detail.value; draw(); }
   });
   draw();
 }
@@ -1004,6 +1027,7 @@ function mountAll() {
       : name === "results-single-shot" ? singleShot(el)
       : name === "task" ? taskFig(el) : name === "answers" ? answersFig(el) : name === "grading" ? gradingFig(el) : name === "goal" ? goalFig(el)
       : name === "drone" ? droneFig(el) : name === "progress" ? progressFig(el) : name === "misses" ? missesFig(el) : name === "misses-overlap" ? overlapFig(el) : name === "frontier" ? frontierFig(el) : name === "degradation" ? degradeFig(el) : name === "open-weights" ? openFig(el) : name === "open-weights-table" ? openTable(el) : name === "surface-examples" ? surfaceFig(el)
+      : name === "open-weights-degradation" ? degradeFig(el, {...Object.fromEntries(OPEN_GROUPS.map(([g, as]) => [g, as])), "Reference: best closed model": [OPEN_REF]}, [OPEN_REF], OPEN_DEFAULT)
       : SLICES[name] ? table(el, SLICES[name][0], false) : Promise.reject(new Error(`no widget named "${name}"`));
     run.then(() => window.ui.init(el)).catch((e) => {
       for (const k of SLICES[name] || []) delete cache[k];
