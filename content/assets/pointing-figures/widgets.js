@@ -891,7 +891,8 @@ const OPEN_ROWS = () => [...OPEN_GROUPS.flatMap(([g, as, cs]) => as.map((a, i) =
 // a table of each model's error on that question below. ← → (or the flipper) step through the scenario's questions.
 async function openFig(root) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
-  const st = {k: "zs_v1", cond: OPEN_PICK.zs_v1[1], qi: 0, qs: []};
+  // sel: the models whose crosses are drawn, picked in the table (every one to start); the reference has no cross
+  const st = {k: "zs_v1", cond: OPEN_PICK.zs_v1[1], qi: 0, qs: [], sel: new Set(OPEN_ROWS().map((x) => x.a).filter((a) => a !== OPEN_REF)), open: false};
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("ok")}</div><div data-pick></div><div data-body></div></figure>`;
   const pick = root.querySelector("[data-pick]"), body = root.querySelector("[data-body]");
   function controls() {
@@ -912,16 +913,18 @@ async function openFig(root) {
     if (stem == null) { body.innerHTML = `<div class="ui-state">No question here that every model answered.</div>`; return; }
     const b = sl.bundles[sl.stems[stem]], cv = b.conds[st.cond], sys = (a) => sl.systems.find((s) => s.alias === a);
     const per = OPEN_ROWS().map((x) => ({...x, rs: sl.R.filter((r) => r.sysA === x.a && r.stem === stem && r.condK === st.cond)}));
-    const sets = per.filter(({a}) => a !== OPEN_REF).flatMap(({c0, rs}) => rs.filter((r) => r.pred).map((r) => ({p: r.pred, c: c0})));
+    st.open = !!body.querySelector(".ui-table[data-pick].is-open"); // the reader unfolded the table: keep it open
+    const sets = per.filter(({a}) => st.sel.has(a)).flatMap(({c0, rs}) => rs.filter((r) => r.pred).map((r) => ({p: r.pred, c: c0})));
     const rows = per.map(({a, g, c0, rs}) => { const e = rs.map((r) => r.err).filter((x) => x != null), m = e.length ? median(e) : null;
-      return `<tr><td class="key">${openKey(a, c0)}<span class="ui-clip">${esc(sys(a).label)}</span></td><td>${esc(g === "Reference" ? "best closed" : g)}</td><td class="num" data-v="${m ?? ""}">${m == null ? "no answer" : fmt(m, 1) + " px"}</td><td class="tags">${rs[0] ? badge(rs[0].cls) : ""}</td></tr>`; }).join("");
+      const ref = a === OPEN_REF, check = ref ? `<td class="check"></td>` : `<td class="check"><button class="ui-check" aria-pressed="${st.sel.has(a)}" aria-label="show ${esc(sys(a).label)}"></button></td>`;
+      return `<tr${ref ? "" : ` data-value="${esc(a)}"`}>${check}<td class="key">${openKey(a, c0)}<span class="ui-clip">${esc(sys(a).label)}</span></td><td>${esc(g === "Reference" ? "best closed" : g)}</td><td class="num" data-v="${m ?? ""}">${m == null ? "no answer" : fmt(m, 1) + " px"}</td><td class="tags">${rs[0] ? badge(rs[0].cls) : ""}</td></tr>`; }).join("");
     body.innerHTML = `<p class="ui-eyebrow" style="margin:0.2rem 0 0.5rem;color:var(--text)">${esc(famName(sl.stems[stem]))}</p>
       <div class="ui-panels" style="--n:3;--n-phone:2">
         <figure><p class="ui-eyebrow">source</p>${fullSvg(b.src)}</figure>
         <figure><p class="ui-eyebrow">target</p>${fullSvg(cv.img)}</figure>
         <figure class="span-phone"><p class="ui-eyebrow">target zoomed</p>${zoomMany(cv.img, cv.tgt, sets)}</figure></div>
       ${RING_LEGEND()}
-      <div class="ui-table compact airy" style="margin-top:0.9rem;box-shadow:none"><table><thead><tr><th data-sort data-resize="model" data-w="9rem">model</th><th data-sort>maker</th><th class="num" data-sort data-info="Pixel error · From the answer to the truth in the target image${sl.R.some((r) => r.rep > 0) ? " · Median over the model's answers" : ""}">pixel error</th><th>class</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      <div class="ui-table compact airy${st.open ? " is-open" : ""}" data-pick="osys" style="margin-top:0.9rem;box-shadow:none"><table><thead><tr><th class="check"></th><th data-sort data-resize="model" data-w="9rem">model</th><th data-sort>maker</th><th class="num" data-sort data-info="Pixel error · From the answer to the truth in the target image${sl.R.some((r) => r.rep > 0) ? " · Median over the model's answers" : ""}">pixel error</th><th>class</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     window.ui.init(body);
   }
   root.addEventListener("ui:change", (e) => {
@@ -929,6 +932,7 @@ async function openFig(root) {
     if (name === "ok" && value !== st.k) { st.k = value; st.cond = OPEN_PICK[value][1]; controls(); }
     else if (name === "ov" && value !== st.cond) { st.cond = value; controls(); }
     else if (name === "oq" && Number(value) - 1 !== st.qi) { st.qi = Number(value) - 1; draw(); }
+    else if (name === "osys") { st.sel = new Set(value ? value.split(",") : []); draw(); }
   });
   root.addEventListener("pointerenter", () => { activeExplorer = root; });
   root.addEventListener("focusin", () => { activeExplorer = root; });
