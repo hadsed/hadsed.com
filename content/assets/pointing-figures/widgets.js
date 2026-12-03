@@ -907,7 +907,7 @@ const OPEN_GROUPS = [["Alibaba", ["qwen3.8-27b", "qwen3.8-flash", "qwen3-vl-235b
 const OPEN_DEFAULT = ["muse-spark-open", "qwen3-vl-235b", "gemma4-31b", "qwen3.8-flash"];
 const OPEN_REF = "gpt-6.2-astra", OPEN_REF_COL = "#8b949e";
 const openKey = (a, c0) => `<i class="ui-swatch" style="--c:${c0}"></i>`;
-// the question each scenario opens on (figure-build/discussion_picks.py): both groups' median errors near their overall medians
+// the view each scenario opens on (the first view change); the question stems are from figure-build/discussion_picks.py
 const OPEN_PICK = {"zs_v1": ["grease_nipple_006956_s20260505", "view20"], "zs_wb": ["workbench_t_pipe_fitting_000436_s20260505", "view_small"]};
 const OPEN_ROWS = () => [...OPEN_GROUPS.flatMap(([g, as, cs]) => as.map((a, i) => ({a, g, c0: cs[i]}))), {a: OPEN_REF, g: "Reference", c0: OPEN_REF_COL}];
 // one question at a time: source, target, and every open-weights and reference answer on the target, zoomed;
@@ -921,11 +921,10 @@ async function openFig(root) {
   function controls() {
     const sl = S[st.k];
     if (!sl.conds.includes(st.cond)) st.cond = OPEN_PICK[st.k][1];
-    // questions every listed model answered in this view; the flipper opens on the picked one when the view is its own
+    // questions every listed model answered in this view, in question order
     const rowsOf = sl.R.filter((r) => r.condK === st.cond), al = OPEN_ROWS().map((x) => x.a);
     st.qs = [...new Set(rowsOf.map((r) => r.stem))].filter((q) => al.every((a) => rowsOf.some((r) => r.stem === q && r.sysA === a))).sort((x, y) => x - y);
-    const at = st.qs.indexOf(sl.stems.indexOf(OPEN_PICK[st.k][0]));
-    st.qi = st.cond === OPEN_PICK[st.k][1] && at >= 0 ? at : 0;
+    st.qi = 0; // every scenario and view opens on its first question
     const nn = Math.max(1, st.qs.length);
     pick.innerHTML = `<div class="ui-bar"><span class="ui-field"><span class="ui-label">view</span><span class="ui-seg fit" data-name="ov">${sl.conds.filter((c) => !PIXEL.has(c)).map((c) => `<button value="${c}" aria-pressed="${c === st.cond}">${esc(TOG[c])}</button>`).join("")}</span></span>
       <span class="ui-gap"></span><span class="ui-step" data-name="oq" data-total="${nn}" data-value="${st.qi + 1}"><button class="ui-icon" data-step="-1" aria-label="previous question">←</button><output>${st.qi + 1} / ${nn}</output><button class="ui-icon" data-step="1" aria-label="next question">→</button></span></div>`;
