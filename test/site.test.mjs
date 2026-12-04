@@ -114,6 +114,28 @@ test("crawlers get robots.txt, a sitemap, a real 404 and a Person schema", () =>
   assert.match(read("projects/subassembler/index.html"), /<meta name="description" content="Step-by-step assembly walkthroughs generated from CAD\.">/);
 });
 
+test("an empty Notes page stays out of search until it has a note", () => {
+  const empty = !readdirSync(new URL("../content/notes", import.meta.url)).some((f) => f.endsWith(".md"));
+  const html = read("notes/index.html");
+  const sitemap = read("sitemap.xml");
+  if (empty) {
+    assert.match(html, /<meta name="robots" content="noindex">/);
+    assert.doesNotMatch(sitemap, /hadsed\.com\/notes\//);
+  } else {
+    assert.doesNotMatch(html, /<meta name="robots"/);
+    assert.match(sitemap, /<loc>https:\/\/hadsed\.com\/notes\/<\/loc>/);
+  }
+});
+
+test("Search Console's live test sees the page itself, not the sky wrapper", () => {
+  const check = read("index.html").match(/if \(window\.top !== window \|\| (\/[^/]+\/i)\.test\(navigator\.userAgent\)\)/);
+  assert.ok(check, "bot check in base.njk");
+  const re = new Function(`return ${check[1]}`)();
+  assert.ok(re.test("Mozilla/5.0 (compatible; Google-InspectionTool/1.0;)"));
+  assert.ok(re.test("Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"));
+  assert.ok(!re.test("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"));
+});
+
 test("every indexable page carries JSON-LD tied to the same person; the sitemap has lastmod", () => {
   const ld = (p) => JSON.parse(read(p).match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   assert.equal(ld("projects/subassembler/index.html")["@type"], "CreativeWork");
