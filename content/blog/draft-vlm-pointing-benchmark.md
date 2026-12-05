@@ -139,12 +139,17 @@ Neon does better than the other Gemini models, and even better than Sol-6.2. It 
 
 The trend holds up in the workbench scene too: Astra-6.2 is the clear winner, Terra-6.1 and Luna-6 do poorly, Sol-6.2 is comparable to Fable-5.2 and Argon, and Neon wins from the Gemini models. Neon technically does worse on loss due to one "off the part" mistake, but it maintains a larger set of "precise" answers than the others.
 
-## Does Carbon regress from Argon?
-> Claude: Findings for this section (pixel loss, test half, each question paired across the two models; both gave one answer per question). No regression. Large view: single part Carbon 34 px vs Argon 48 px (Carbon lower on 10 of 16 questions, 7 vs 5 precise); workbench Carbon 11 px vs Argon 9 px (Carbon lower on 13 of 31, 12 vs 10 precise). Neither gap is significant (Wilcoxon signed-rank p = 0.40 and 0.54; McNemar on precise p = 0.69 and 0.77). Over all 8 columns Carbon has the lower loss on 108 questions, Argon on 84, with 31 ties. The only column under p = 0.05 is workbench same image, a 1 px gap in Carbon's favour that does not survive a correction for 8 tests.
+## Does Gemini Carbon regress?
+The base model for Carbon is Argon, but on the performance metrics and cost-performance frontier it seems Argon wins. 
 
-> Claude: n is small. With 16 questions, the 95% interval on the single part large-view gap runs from Carbon 34 px better to 1 px worse, so it cannot show a small change either way. With 31 workbench questions it rules out a Carbon regression above about 5 px. In the overlap figure, 71 questions have a miss (not precise) from at least one model: 30 from both, 13 from Carbon only, 28 from Argon only. Pooled over all columns that leans to Carbon (McNemar p = 0.03), about half of that from the easy columns (exact 2D, same image: 7 Argon-only misses, 0 Carbon-only). If anything Carbon is a little cleaner; no column is worse beyond noise.
+> Claude:
+> - No regression. Carbon and Argon score the same within noise; neither wins by more than chance.
+> - Large view change: Carbon is better on the single part (34 px vs 48 px), Argon is better on the workbench (9 px vs 11 px). Both gaps are noise.
+> - Carbon misses a little less overall: 13 questions only Carbon got wrong, 28 only Argon got wrong.
+> - The sample is small (16 to 31 questions per view), so a small difference would not show up.
+> - Cost is the same: same price, and both use about 31 output tokens per answer, so about $0.005 each.
+> - The appendix's "Carbon 100 tokens, Argon 30" looks wrong for the test half; worth checking.
 
-> Claude: Cost, from the per-answer cost logs: no real gap on these questions. Same price in the run ($2/$10 per M tokens, intro) and today ($4/$20 for both since Dec 1). Both bill about 31 output tokens per test answer; Carbon thought longer on one workbench answer. Per answer: single part $0.0047 vs $0.0047, workbench $0.0049 vs $0.0049 (Carbon +0.7%). At today's price both are about $0.011. The appendix's 100 vs 30 tokens disagrees with this; it looks like it counts the dev-half answers too, where Carbon thinks more on the single part. Argon leaves the API on Dec 15 and its name then routes to Carbon.
 ![[pointing-figures/widgets.js|carbon-argon-overlap]]
 ![[pointing-figures/widgets.js|carbon-argon-degradation]]
 ## Open weight performance
