@@ -2,6 +2,7 @@ import { basename, dirname } from "node:path";
 import { existsSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import matter from "gray-matter";
+import markdownKatex from "@vscode/markdown-it-katex";
 import { buildModel, urlFor, roleSlug, slugify, uniqueId, isoDate } from "./lib/content.mjs";
 import { markdownCallouts, tocFrom } from "./lib/article.mjs";
 import { prepareHeroes, heroHtml, heroShareUrl } from "./lib/hero.mjs";
@@ -122,11 +123,34 @@ export default function (eleventyConfig) {
 
   // Obsidian callouts (> [!note] Title) and the reading pages' table of contents (lib/article.mjs).
   eleventyConfig.amendLibrary("md", markdownCallouts);
+  // LaTeX the way Obsidian writes it: $inline$ and $$display$$, typeset at build time by KaTeX,
+  // so a page with math needs only katex.min.css and its fonts, no script.
+  eleventyConfig.amendLibrary("md", (md) => md.use(markdownKatex.default || markdownKatex, { throwOnError: false, enableMathBlockInHtml: false, enableMathInlineInHtml: false }));
+  eleventyConfig.addPassthroughCopy({ "node_modules/katex/dist/katex.min.css": "css/katex/katex.min.css", "node_modules/katex/dist/fonts": "css/katex/fonts" });
   eleventyConfig.addFilter("toc", tocFrom);
 
   // Obsidian links: [[page]], [[page|text]], [[page#Heading]], [[#Heading]] (this page).
   // Embeds: ![[image.png]] becomes an image; ![[viz.html]], a self-contained page from content/assets,
   // runs in its own frame inside the page (its CSS and JS can't touch the site's).
+  // ![[widgets.js|name]] is a native figure: an ES module from content/assets that renders into the page's
+  // own DOM (and inherits the page's styles). The module finds its mounts by data-widget-src; the text
+  // after the | is handed to it as the widget's name. The same module on one page runs once.
+  const embedWidget = (file, alias) => {
+    // the asset cache keeps a script for a day, so its URL carries a hash of its contents:
+    // a changed script is a new URL and a reload picks it up at once
+    const disk = `content/assets/${file}`;
+    const v = existsSync(disk) ? createHash("md5").update(readFileSync(disk)).digest("hex").slice(0, 10) : "";
+    const src = `/assets/${encodeURI(file)}${v ? `?v=${v}` : ""}`;
+    return `<div class="widget-mount" data-widget-src="${src}" data-widget="${(alias || "").trim()}"></div><script type="module" src="${src}"></script>`;
+  };
+  // The figure kit (vault hadsed.com/design-system, copied to content/assets/kit): the wikilinks transform
+  // puts it once ahead of the first widget embed on a page. Hashed URLs, like the scripts above.
+  const kitTags = (withScript = true) => {
+    const tag = (f) => { const disk = `content/assets/kit/${f}`; if (!existsSync(disk)) return null;
+      return `/assets/kit/${f}?v=${createHash("md5").update(readFileSync(disk)).digest("hex").slice(0, 10)}`; };
+    const css = tag("ui.css"), js = tag("ui.js");
+    return (css ? `<link rel="stylesheet" href="${css}">` : "") + (js && withScript ? `<script src="${js}" defer></script>` : "");
+  };
   const embedFrame = (file) =>
     `<iframe class="embed-frame" src="/assets/${encodeURI(file)}" title="${file.replace(/\.html$/, "")}" loading="lazy" allow="fullscreen; xr-spatial-tracking"></iframe>`;
   // ![[pic.png|600]] sets a width, as in Obsidian; any other text after the | is the alt text,
@@ -141,13 +165,14 @@ export default function (eleventyConfig) {
     return content
       .replace(/<p>\s*!\[\[([^\]|]+)(?:\|([^\]]+))?\]\]\s*<\/p>/g, (m, file, alias) => {
         file = file.trim();
+        if (file.endsWith(".js")) return embedWidget(file, alias);
         if (file.endsWith(".html")) return `<figure class="embed">${embedFrame(file)}${alias ? `<figcaption>${alias.trim()}</figcaption>` : ""}</figure>`;
         const caption = alias && !/^\d+(x\d+)?$/.test(alias.trim()) ? `<figcaption>${alias.trim()}</figcaption>` : "";
         return `<figure class="figure">${embedImage(file, alias)}${caption}</figure>`;
       })
       .replace(/(!?)\[\[([^\]|#]*)(?:#([^\]|]+))?(?:\|([^\]]+))?\]\]/g, (match, embed, name, heading, alias) => {
         name = name.trim();
-        if (embed) return name.endsWith(".html") ? embedFrame(name) : embedImage(name, alias);
+        if (embed) return name.endsWith(".js") ? embedWidget(name, alias) : name.endsWith(".html") ? embedFrame(name) : embedImage(name, alias);
         const hit = name ? model.targets.get(name) : self;
         if (!hit) throw new Error(`Unresolved wikilink ${match} in ${where}`);
         let href = hit.url;
@@ -164,7 +189,13 @@ export default function (eleventyConfig) {
   };
   eleventyConfig.addTransform("wikilinks", function (content) {
     if (!(this.page.outputPath || "").endsWith(".html")) return content;
-    return resolveLinks(content, this.page.inputPath, this.page.url);
+    const out = resolveLinks(content, this.page.inputPath, this.page.url);
+    // a page with figure scripts gets the figure kit once, ahead of the first figure
+    // (display math needs only the stylesheet: its panel is a kit component)
+    const at = out.indexOf('<div class="widget-mount"');
+    if (at >= 0) return out.slice(0, at) + kitTags() + out.slice(at);
+    const m = out.indexOf('<p class="katex-block"');
+    return m < 0 ? out : out.slice(0, m) + kitTags(false) + out.slice(m);
   });
   // Links to other sites open in a new tab (LinkedIn, GitHub, Scholar, links in posts). Own-site links stay put.
   eleventyConfig.addTransform("outsideLinks", function (content) {
