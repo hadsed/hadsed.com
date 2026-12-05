@@ -140,15 +140,11 @@ Neon does better than the other Gemini models, and even better than Sol-6.2. It 
 The trend holds up in the workbench scene too: Astra-6.2 is the clear winner, Terra-6.1 and Luna-6 do poorly, Sol-6.2 is comparable to Fable-5.2 and Argon, and Neon wins from the Gemini models. Neon technically does worse on loss due to one "off the part" mistake, but it maintains a larger set of "precise" answers than the others.
 
 ## Does Gemini Carbon regress?
-The base model for Carbon is Argon, but on the performance metrics and cost-performance frontier it seems Argon wins. 
+The base model for Carbon is Argon, but on the performance metrics and cost-performance frontier it seems Argon wins.
 
-> Claude:
-> - No regression. Carbon and Argon score the same within noise; neither wins by more than chance.
-> - Large view change: Carbon is better on the single part (34 px vs 48 px), Argon is better on the workbench (9 px vs 11 px). Both gaps are noise.
-> - Carbon misses a little less overall: 13 questions only Carbon got wrong, 28 only Argon got wrong.
-> - The sample is small (16 to 31 questions per view), so a small difference would not show up.
-> - Cost is the same: same price, and both use about 31 output tokens per answer, so about $0.005 each.
-> - The appendix's "Carbon 100 tokens, Argon 30" looks wrong for the test half; worth checking.
+Carbon does better on the single part (34 px vs 48 px) and Argon does better on the workbench (9 px vs 11 px). Those are pretty close--the single part performance is quite poor for both, so a larger spread is more acceptable.
+
+The below widgets help paint the picture better. Carbon misses one sample with significant pixel loss, hence its overall loss is brought up compared to Argon. Overall Carbon has more precise answers for the same cost.
 
 ![[pointing-figures/widgets.js|carbon-argon-overlap]]
 ![[pointing-figures/widgets.js|carbon-argon-degradation]]
@@ -209,33 +205,33 @@ Billed cost per answer, in US dollars, mean over every answer in both scenarios.
 
 | model | maker | thinking | tokens per answer | $ per answer |
 | --- | --- | --- | ---: | ---: |
-| <span style="color:#d946ef">■</span> claude-fable-5 | Anthropic | adaptive | 878 | 0.082 |
-| <span style="color:#9f1239">■</span> claude-fable-5.2 | Anthropic | adaptive | 1,011 | 0.047 |
-| <span style="color:#f472b6">■</span> claude-opus-5 | Anthropic | off | 806 | 0.027 |
-| <span style="color:#a855f7">■</span> claude-opus-5.5 | Anthropic | adaptive | 622 | 0.016 |
-| <span style="color:#8b5cf6">■</span> gpt-6.2-astra | OpenAI | low | 118 | 0.011 |
+| <span style="color:#d946ef">■</span> claude-fable-5 | Anthropic | adaptive | 881 | 0.082 |
+| <span style="color:#9f1239">■</span> claude-fable-5.2 | Anthropic | adaptive | 953 | 0.047 |
+| <span style="color:#f472b6">■</span> claude-opus-5 | Anthropic | off | 855 | 0.027 |
+| <span style="color:#a855f7">■</span> claude-opus-5.5 | Anthropic | adaptive | 608 | 0.016 |
+| <span style="color:#8b5cf6">■</span> gpt-6.2-astra | OpenAI | low | 119 | 0.011 |
 | <span style="color:#22d3ee">■</span> gpt-5.5 | OpenAI | off | 19 | 0.0089 |
 | <span style="color:#2563eb">■</span> gpt-5.6-sol | OpenAI | off | 27 | 0.0045 |
-| <span style="color:#60a5fa">■</span> gpt-6.2-sol | OpenAI | low | 118 | 0.0028 |
+| <span style="color:#60a5fa">■</span> gpt-6.2-sol | OpenAI | low | 117 | 0.0028 |
 | <span style="color:#0891b2">■</span> gpt-6.1-terra | OpenAI | off | 19 | 0.0009 |
 | <span style="color:#7dd3fc">■</span> gpt-6-luna | OpenAI | off | 16 | 0.0001 |
-| <span style="color:#fb923c">■</span> gemini-4-neon | Google | low | 1,451 | 0.028 |
-| <span style="color:#65a30d">■</span> gemini-4-hydrogen | Google | low | 966 | 0.011 |
-| <span style="color:#f59e0b">■</span> gemini-4-carbon | Google | low | 100 | 0.0048 |
+| <span style="color:#fb923c">■</span> gemini-4-neon | Google | low | 1,425 | 0.028 |
+| <span style="color:#65a30d">■</span> gemini-4-hydrogen | Google | low | 958 | 0.011 |
+| <span style="color:#9a3412">■</span> gemini-robotics-er-2 | Google | off | 717 | 0.013 |
+| <span style="color:#ca8a04">■</span> gemini-3.1-pro | Google | off | 323 | 0.0060 |
+| <span style="color:#f59e0b">■</span> gemini-4-carbon | Google | low | 33 | 0.0048 |
 | <span style="color:#facc15">■</span> gemini-4-argon | Google | low | 31 | 0.0048 |
-| <span style="color:#9a3412">■</span> gemini-robotics-er-2 | Google | off | 734 | 0.0047 |
-| <span style="color:#ca8a04">■</span> gemini-3.1-pro | Google | off | 305 | 0.0030 |
-| <span style="color:#64748b">■</span> muse-wonder | Meta | minimal | 615 | 0.016 |
-| <span style="color:#0d9488">■</span> qwen3.8-27b | Alibaba | xhigh | 6,533 | 0.012 |
-| <span style="color:#cbd5e1">■</span> muse-spark-open-816b | Meta | medium | 2,417 | 0.011 |
-| <span style="color:#5eead4">■</span> qwen3.8-flash | Alibaba | on | 5,023 | 0.0024 |
-| <span style="color:#94a3b8">■</span> muse-glimmer-30b | Meta | medium | 1,697 | 0.0023 |
+| <span style="color:#64748b">■</span> muse-wonder | Meta | minimal | 602 | 0.016 |
+| <span style="color:#0d9488">■</span> qwen3.8-27b | Alibaba | xhigh | 6,253 | 0.012 |
+| <span style="color:#cbd5e1">■</span> muse-spark-open-816b | Meta | medium | 2,394 | 0.011 |
+| <span style="color:#5eead4">■</span> qwen3.8-flash | Alibaba | on | 4,879 | 0.0024 |
+| <span style="color:#94a3b8">■</span> muse-glimmer-30b | Meta | medium | 1,678 | 0.0023 |
 | <span style="color:#2dd4bf">■</span> qwen3-vl-235b | Alibaba | none | 25 | 0.0003 |
 | <span style="color:#a16207">■</span> gemma-4-31b | Google | off | 28 | 0.0002 |
 | <span style="color:#7c3aed">■</span> qwen3-vl-8b | Alibaba | none | 24 | 0.0001 |
 | <span style="color:#4f46e5">■</span> MolmoPoint-8B | Ai2 | none | 18 | 0 |
 
-Thinking settings. Adaptive: the Claude 5.x models refuse a request with thinking off, so they run with adaptive thinking. Off, low: the setting sent to the API. Minimal: Muse Wonder ran through OpenRouter, which refuses it with reasoning off, so it got "minimal", the lowest effort it accepts (its default is "low"). Muse Wonder Full has no API, so it is not in the results. For the OpenRouter models the run sent no setting, so each ran at the default that OpenRouter lists for it: xhigh for Qwen3.8-27B (it also offers low and none), reasoning on for Qwen3.8 Flash (no levels), medium for both Muse models (low is the floor), and off for Gemma 4 31B. None: the model has no thinking mode. Tokens per answer count everything the model generates, thinking included, as a mean over the test-half answers. Gemini leaves thinking out of its output count, so for Gemini it is total minus prompt tokens. Fable 5.2 generates 1,011 tokens per answer against 118 for GPT-6.2 Astra, about 8.5 times as many. Opus 5 ran with thinking off and still generates 806. "Low" thinking still costs tokens: about 1,450 for Gemini 4 Neon and 970 for Hydrogen, against 30 for Argon and 100 for Carbon. Gemini 3.1 Pro and Gemini Robotics-ER 2 think at the "off" setting too, and their $ per answer was computed before the billing fix that counts Gemini thinking, so it is low: with thinking billed, Gemini 3.1 Pro is about $0.0058 per answer. Qwen3.8-27B is expensive for its size because it ran at xhigh. The open-weights models ran through OpenRouter.
+Thinking settings. Adaptive: the Claude 5.x models refuse a request with thinking off, so they run with adaptive thinking. Off, low: the setting sent to the API. Minimal: Muse Wonder ran through OpenRouter, which refuses it with reasoning off, so it got "minimal", the lowest effort it accepts (its default is "low"). Muse Wonder Full has no API, so it is not in the results. For the OpenRouter models the run sent no setting, so each ran at the default that OpenRouter lists for it: xhigh for Qwen3.8-27B (it also offers low and none), reasoning on for Qwen3.8 Flash (no levels), medium for both Muse models (low is the floor), and off for Gemma 4 31B. None: the model has no thinking mode. Tokens per answer count everything the model generates, thinking included, as a mean over the same test-half answers as the $ column (the 16 dropped questions left out). Gemini leaves thinking out of its output count, so for Gemini it is total minus prompt tokens. Fable 5.2 generates 953 tokens per answer against 119 for GPT-6.2 Astra, about 8 times as many. Opus 5 ran with thinking off and still generates 855. "Low" thinking still costs tokens: about 1,425 for Gemini 4 Neon and 958 for Hydrogen, against 31 for Argon and 33 for Carbon. Gemini 3.1 Pro and Gemini Robotics-ER 2 think at the "off" setting too; their thinking is billed here like the other Gemini models. Qwen3.8-27B is expensive for its size because it ran at xhigh. The open-weights models ran through OpenRouter.
 
 ## List of models which completely failed the task
 These models were tried and left out of the results.
