@@ -1,0 +1,167 @@
+---
+layout: base.njk
+title: Blog cards and links
+permalink: /lab/blog-cards/
+eleventyExcludeFromCollections: true
+---
+{#- Previews only (src/lab/ is never built for production): link colors in articles, and one blog
+    card used on /blog/ and under "Blog posts" on project pages. Built from the real posts. -#}
+{%- macro card(post, kind, compact, demo) -%}
+{%- set hero = post.data.hero_image %}
+<article class="bc bc-{{ kind }}{% if compact %} bc-compact{% endif %}{% if demo %} demo-hover{% endif %}" data-hero-area>
+  {%- if hero and kind != 'text' %}<a class="pic" href="{{ post.url }}" tabindex="-1" aria-hidden="true">{{ hero | heroHtml("", true) | safe }}</a>{% endif %}
+  <div class="body">
+    <p class="t-meta">{{ post.date | shortDate }}</p>
+    <h3 class="t-title"><a href="{{ post.url }}">{{ post.data.title }}</a></h3>
+    {%- if post.data.summary %}<p class="t-sum">{{ post.data.summary }}</p>{% endif %}
+    <p class="bc-go">Read post <span aria-hidden="true">&rarr;</span></p>
+  </div>
+</article>
+{%- endmacro -%}
+<style>
+  .opt { margin: 0 0 4.5rem; max-width: var(--measure); }
+  .opt-label { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--glow); margin: 0 0 0.3rem; }
+  .opt-how { color: var(--muted); font-size: 0.85rem; margin: 0 0 1.25rem; max-width: 40rem; }
+  .part { font-family: Petrona, Georgia, serif; font-weight: 400; color: var(--bright); font-size: 1.7rem; margin: 0 0 1.5rem; }
+  .jump { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 0 0 3rem; font-size: 0.85rem; }
+
+  /* ---------- 1. Link colors ---------- */
+  .links-a { --lk: var(--pink); }
+  .links-b { --lk: var(--pink); }
+  .links-c { --lk: #7db4ff; }
+  .opt .prose a { color: var(--lk); text-decoration-color: color-mix(in srgb, var(--lk) 55%, transparent); text-decoration-thickness: 1px; }
+  .opt .prose a:hover { text-decoration-color: var(--lk); }
+  .links-b .prose strong, .links-c .prose strong { color: var(--bright); }
+  .links-b .prose em, .links-c .prose em { color: inherit; }
+
+  /* ---------- 2. The blog card ---------- */
+  .bc { position: relative; border: 1px solid color-mix(in srgb, var(--rule) 55%, transparent); border-radius: 4px; overflow: hidden; background: rgba(15, 21, 32, 0.55); transition: border-color 0.15s, background 0.15s; }
+  .bc:hover, .bc.demo-hover { border-color: color-mix(in srgb, var(--pink) 70%, transparent); background: rgba(15, 21, 32, 0.75); }
+  .bc .t-title a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+  .bc .t-title a:hover { color: inherit; }
+  .bc:hover .t-title, .bc.demo-hover .t-title { color: var(--pink); }
+  .bc .pic { display: block; position: relative; overflow: hidden; background: #0f1520; }
+  .bc .pic .card-hero, .bc .pic img, .bc .pic .hero-motion { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .bc .body { padding: 1rem 1.15rem 1.05rem; }
+  .bc .t-title { font-size: 1.3rem; transition: color 0.15s; }
+  .bc .t-sum { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .bc-go { margin: 0.7rem 0 0; font-size: 0.8rem; color: var(--pink); }
+  .bc-go span { display: inline-block; transition: transform 0.15s; }
+  .bc:hover .bc-go span, .bc.demo-hover .bc-go span { transform: translateX(3px); }
+  .bc-list { display: grid; gap: 1rem; }
+  .bc-compact .t-sum { -webkit-line-clamp: 2; }
+  .bc-compact .bc-go { display: none; }
+  .bc-compact .body { padding: 0.8rem 1rem 0.85rem; }
+
+  /* A: row. Picture on the left, words on the right. */
+  .bc-row { display: grid; grid-template-columns: 15rem 1fr; }
+  .bc-row .pic { aspect-ratio: auto; min-height: 9rem; }
+  .bc-row.bc-compact { grid-template-columns: 10rem 1fr; }
+  .bc-row.bc-compact .pic { min-height: 6.5rem; }
+  .bc-row.bc-compact .t-title { font-size: 1.15rem; }
+  .bc-row.bc-compact .body { padding: 0.8rem 1rem 0.85rem; }
+
+  /* B: tile. The project card, for posts: picture band on top. */
+  .bc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1rem; align-items: start; }
+  .bc-tile .pic { aspect-ratio: 16 / 9; }
+
+  /* C: text only. A pink edge marks it as a post; no picture. */
+  .bc-text { border-left: 3px solid var(--pink); }
+  .bc-text .body { padding: 0.95rem 1.15rem 1rem; }
+  .bc-text.bc-compact .t-title { font-size: 1.15rem; }
+
+  /* Mock project page around the compact cards */
+  .mock { border-top: 1px dashed color-mix(in srgb, var(--rule) 30%, transparent); padding-top: 1.5rem; }
+  .mock .mock-copy { color: var(--muted); font-size: 0.9rem; margin: 0 0 2rem; }
+
+  @media (max-width: 40rem) {
+    .bc-row, .bc-row.bc-compact { grid-template-columns: 1fr; }
+    .bc-row .pic, .bc-row.bc-compact .pic { aspect-ratio: 16 / 9; min-height: 0; }
+    .bc-row.bc-compact { grid-template-columns: 6.5rem 1fr; }
+    .bc-row.bc-compact .pic { aspect-ratio: auto; min-height: 0; }
+    .bc-row.bc-compact .t-sum, .bc-row.bc-compact .bc-go { display: none; }
+    .bc-row.bc-compact .t-title { font-size: 1.02rem; }
+    .bc-row.bc-compact .body { padding: 0.65rem 0.8rem; }
+    .bc-grid { grid-template-columns: 1fr; }
+    .bc .t-title { font-size: 1.2rem; }
+  }
+</style>
+
+<h2 class="label">Lab: blog cards and links</h2>
+<p class="jump"><a href="#links">1. Links in articles</a><a href="#cards">2. Blog page cards</a><a href="#project">3. Posts on a project page</a></p>
+
+{#- A real paragraph from the pointing post, with a bold word and an italic word added so the
+    difference shows. -#}
+{%- set para %}
+<p>But they are not yet fully "spatially intelligent". While they seem to understand the 3D nature of a scene from an image, they <strong>aren't able</strong> to fully reconstruct that scene in order to execute some task. For instance, VLMs cannot create a digital twin of a scene (<a href="#links">ReconSpatial</a>, <a href="#links">SpatialScout</a>), or flawlessly control a robot <em>without</em> bumping into objects (<a href="#links">VRBench</a>). The full results are in the <a href="#links">performance table</a>.</p>
+{%- endset %}
+
+<h3 class="part" id="links">1. Links in articles</h3>
+
+<section class="opt links-a">
+  <p class="opt-label">A. Now</p>
+  <p class="opt-how">Links, bold and italics are all the same pink, so a link looks like emphasis. This is why links read as "not links".</p>
+  <div class="prose">{{ para | safe }}</div>
+</section>
+
+<section class="opt links-b">
+  <p class="opt-label">B. Pink means link (my pick)</p>
+  <p class="opt-how">Only links are pink, with a thin pink underline. Bold turns bright white, italics stay body color. Pink becomes a single signal: you can click this.</p>
+  <div class="prose">{{ para | safe }}</div>
+</section>
+
+<section class="opt links-c">
+  <p class="opt-label">C. Blue means link</p>
+  <p class="opt-how">Same rule as B in a soft blue. Most familiar as "a link", but it is quieter on this navy and loses the pink accent the site already has.</p>
+  <div class="prose">{{ para | safe }}</div>
+</section>
+
+<h3 class="part" id="cards">2. Blog page cards</h3>
+<p class="opt-how">One card for every post link on the site. The whole card is the link. On hover the edge and title go pink and the arrow nudges, so pink keeps meaning "click". Date on top, serif title, three lines of summary at most.</p>
+
+<section class="opt">
+  <p class="opt-label">A. Row (my pick)</p>
+  <p class="opt-how">Picture left, words right, one post per row. Reads as a list in date order, which is what a blog is. Phones put the picture on top. The first card is shown in its hover state.</p>
+  <div class="bc-list">{% for post in collections.blog %}{{ card(post, 'row', false, loop.first) }}{% endfor %}</div>
+</section>
+
+<section class="opt">
+  <p class="opt-label">B. Tile</p>
+  <p class="opt-how">The project card with a "Read post" cue. Projects and posts look like one family. Weaker sense of time order, and a grid of two looks sparse until there are more posts.</p>
+  <div class="bc-grid">{% for post in collections.blog %}{{ card(post, 'tile') }}{% endfor %}</div>
+</section>
+
+<section class="opt">
+  <p class="opt-label">C. Text</p>
+  <p class="opt-how">No picture: a box with a pink edge. Fastest to scan and to load, and it holds up for posts with no hero. Less inviting.</p>
+  <div class="bc-list">{% for post in collections.blog %}{{ card(post, 'text') }}{% endfor %}</div>
+</section>
+
+<h3 class="part" id="project">3. Posts on a project page</h3>
+<p class="opt-how">The same card, compact. Shown as it would sit under a project's text.</p>
+
+<section class="opt">
+  <p class="opt-label">A. Row, compact (goes with 2A)</p>
+  <div class="mock">
+    <p class="mock-copy">A benchmark for one geometric skill: a vision model sees a CAD part with a marked point on its surface, then the same part from another camera, and has to mark the same point again.</p>
+    <h2 class="label">Blog posts</h2>
+    <div class="bc-list">{% for post in collections.blog %}{{ card(post, 'row', true) }}{% endfor %}</div>
+  </div>
+</section>
+
+<section class="opt">
+  <p class="opt-label">B. Tile (goes with 2B)</p>
+  <div class="mock">
+    <h2 class="label">Blog posts</h2>
+    <div class="bc-grid">{% for post in collections.blog %}{{ card(post, 'tile', true) }}{% endfor %}</div>
+  </div>
+</section>
+
+<section class="opt">
+  <p class="opt-label">C. Text, compact (goes with 2C)</p>
+  <div class="mock">
+    <h2 class="label">Blog posts</h2>
+    <div class="bc-list">{% for post in collections.blog %}{{ card(post, 'text', true) }}{% endfor %}</div>
+  </div>
+</section>
+<script src="{{ '/assets/hero.js' | busted }}" defer></script>
