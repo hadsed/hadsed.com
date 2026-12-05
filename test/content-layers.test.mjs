@@ -121,7 +121,7 @@ const about = readFileSync(aboutFile, "utf8");
 
 before(() => {
   for (const [path, body] of Object.entries(fixtures)) writeFileSync(new URL(path, root), body);
-  writeFileSync(aboutFile, about.replace(/^---\n/, '---\nselected_projects: ["[[zz-fixture-house]]"]\n'));
+  writeFileSync(aboutFile, about.replace(/^selected_projects:\n(?:  - .*\n)*/m, "").replace(/^---\n/, '---\nselected_projects: ["[[zz-fixture-house]]"]\n'));
   build();
 });
 
