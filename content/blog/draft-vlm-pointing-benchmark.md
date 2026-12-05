@@ -145,7 +145,7 @@ The base model for Carbon is Argon, but on the performance metrics and cost-perf
 
 Carbon does better on the single part (34 px vs 48 px) and Argon does better on the workbench (9 px vs 11 px). Those are pretty close--the single part performance is quite poor for both, so a larger spread is more acceptable.
 
-The below widgets help paint the picture better (large view tasks only). Carbon misses one sample with significant pixel loss, hence its overall loss is brought up compared to Argon. Overall Carbon has more precise answers for the same cost.
+The widget below paints the picture nicely (large view tasks only). Carbon misses one sample with significant pixel loss, hence its overall loss increases compared to Argon. Overall Carbon has more precise answers for the same cost, so it is indeed the better model.
 
 ![[pointing-figures/widgets.js|carbon-argon]]
 ## Open weight performance
@@ -154,7 +154,7 @@ Performance for open weight models are notably bad. Some models have several per
 ![[pointing-figures/widgets.js|open-weights-table]]
 Muse Spark and Gemma are clear winners when looking at pixel loss, though Qwen-3.8-27b and Qwen-3.8-flash do relatively well. We'll consider only these models since the others are very poor and not worth analysis.
 
-Looking at the distributions shows that these models do work for many cases, and their average loss is pulled up by egregious mistakes. The grading class widget below helps visualize this better:
+Looking at the distributions shows that these models do work for many cases, and their average loss is pulled up by egregious mistakes. The grading class widget below helps visualize this better.
 
 ![[pointing-figures/widgets.js|open-weights-degradation]]
 

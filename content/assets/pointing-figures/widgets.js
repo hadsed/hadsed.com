@@ -6,7 +6,7 @@
 //   surface-examples (a carousel of questions where a click close in pixels is far along the surface)
 //   and the discussion figures: progress · misses · misses-overlap · degradation · open-weights (one question at a time) · open-weights-table
 //   carbon-argon (Gemini 4 Carbon and Argon only, large view change: grading classes and the misses overlap in one figure)
-//   variance (the variance study: call-to-call spread per model and cell, from data-variance.json)
+//   variance (the variance study: per-question standard deviation of pixel loss across repeats, from data-variance.json)
 // The post is single-shot only (2026-11-30): the explorer shows no harness switch unless its slices are listed in SLICES.
 // The site turns each embed into <div class="widget-mount" data-widget="<name>"> and loads this module once.
 // Everything is drawn with the figure kit (hadsed.com/design-system: ui.css + ui.js), which the page loads:
@@ -1074,38 +1074,46 @@ async function surfaceFig(root) {
 // ---------- variance study (2026-12-05) ----------
 // Every model answered 8 questions per cell (2 per difficulty quartile) at least three times: the main run's answers
 // plus extra ones from the variance run (figure-build/variance.py writes data-variance.json). The main tables are
-// unchanged. Three views: the spread of one answer to the same question, the spread that implies for a cell's mean
-// over all its questions, and how much lower best-of-3 comes out than the mean of the same three answers.
-const VAR_SHOW = {sd: ["one answer", "Spread of one answer · Typical change in pixel loss between two answers to the same question (standard deviation over repeats, averaged over the sampled questions)"],
-  msd: ["cell mean", "Spread of the cell mean · How far the cell's mean pixel loss would move if the whole run were repeated: one-answer spread over √N questions"],
-  gain: ["best-of-3 gain", "Best-of-3 gain · How much lower the best of three answers is than their mean, in %; what scoring on the best answer gives a model"]};
+// unchanged. One measure: for each question, the standard deviation of pixel loss across its repeated answers, in px.
+// A cell shows the mean or median of that over its questions, and a histogram of the per-question values.
+const VAR_BINS = [1, 3, 10, 30, 100, 300, Infinity], VAR_BIN_NAME = ["under 1 px", "1–3 px", "3–10 px", "10–30 px", "30–100 px", "100–300 px", "300 px or more"];
+const VAR_COL = ["#2a9d8f", "#2a9d8f", "#5b8fb9", "#5b8fb9", "#d08a2e", "#d9534f", "#d9534f"];
+function varHist(sds) {
+  if (sds.length < 3) return "";
+  const w = 80, h = 12, n = VAR_BINS.map(() => 0), bw = w / VAR_BINS.length;
+  for (const v of sds) n[VAR_BINS.findIndex((b) => v < b)]++;
+  const top = Math.max(...n) || 1;
+  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="per-question spread">` + n.map((k, i) => {
+    const bh = k ? Math.max(1, Math.round(h * k / top)) : 0;
+    return `<rect x="${(i * bw).toFixed(1)}" y="${h - bh}" width="${(bw - 1).toFixed(1)}" height="${bh}" fill="${VAR_COL[i]}"><title>${VAR_BIN_NAME[i]}: ${k} of ${sds.length} questions</title></rect>`;
+  }).join("") + `</svg>`;
+}
 async function varianceFig(root) {
   const [V] = await Promise.all([getJSON(new URL(`data-variance.json${VER}`, BASE)), slice("zs_v1"), slice("zs_wb")]);
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
-  let k = "zs_wb", show = "sd";
-  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("vk")}<span class="ui-field"><span class="ui-label">spread of</span><span class="ui-seg" data-name="vs">${Object.entries(VAR_SHOW).map(([v, [l]], i) => `<button value="${v}"${i ? "" : ' aria-pressed="true"'}>${l}</button>`).join("")}</span></span></div><div data-body></div>
-    <figcaption>Pixel loss, 8 questions per column (2 from each difficulty quartile), three or more answers each. Lower spread means a single run is more repeatable.</figcaption></figure>`;
+  let k = "zs_wb", t = "mean";
+  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("vk")}${statSeg("vt")}</div><div data-body></div>
+    <figcaption>For each question, the standard deviation of pixel loss across a model's repeated answers to it (3 or more), in px. Each cell is the mean or median of that over 8 questions (2 from each difficulty quartile); the histogram shows the 8 values on a log scale, from under 1 px (left) to 300 px or more (right).</figcaption></figure>`;
   const body = root.querySelector("[data-body]");
-  const val = (x) => x == null ? null : x[show];
-  const txt = (v) => v == null ? "—" : show === "gain" ? fmt(v, 0) + "%" : fmt(v, v < 10 ? 1 : 0) + " px";
+  const txt = (v) => v == null ? "—" : fmt(v, v < 10 ? 1 : 0) + " px";
   function draw() {
     const sl = S[k], D = V[k], conds = D.conds;
     const systems = sl.systems.filter((s) => D.models[s.alias]);
-    const avg = (s) => { const v = conds.map((c) => val(D.models[s.alias][c])).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : Infinity; };
+    const avg = (s) => { const v = conds.map((c) => D.models[s.alias][c]?.[t]).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : Infinity; };
     const row = (s) => `<tr><td class="key"><i class="ui-swatch" style="--c:${esc(s.colour)}"></i><span class="ui-clip">${esc(s.label)}</span></td>${conds.map((c) => {
-      const x = D.models[s.alias][c], v = val(x);
-      return `<td class="num" data-v="${v ?? ""}"${x ? ` title="${x.k} answers per question on ${x.nq} questions; the column has ${x.N}"` : ""}>${txt(v)}</td>`; }).join("")}</tr>`;
+      const x = D.models[s.alias][c], v = x?.[t];
+      return `<td class="num" data-v="${v ?? ""}"${x ? ` title="${x.k}+ answers per question on ${x.nq} questions"` : ""}><span class="v">${txt(v)}</span>${x ? varHist(x.sds) : ""}</td>`; }).join("")}</tr>`;
     const order = GROUP_ORDER.company, ncol = conds.length + 1;
     const groups = [...new Set(systems.map((s) => s.company))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
     const rows = groups.map((g) => { const ms = systems.filter((s) => s.company === g).sort((a, b) => avg(a) - avg(b));
       return `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">${esc(g)}<span class="n">${ms.length}</span></th></tr>` + ms.map(row).join(""); }).join("");
     body.innerHTML = `<div class="ui-table"><table><thead><tr><th data-sort data-resize="model" data-w="9rem">model</th>${conds.map((c) =>
-      `<th class="num" data-sort data-info="${esc(LABEL[c])} · ${esc(VAR_SHOW[show][1])}">${esc(SHORT[c])}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
+      `<th class="num" data-sort data-info="${esc(LABEL[c])} · Per question: standard deviation of pixel loss across repeated answers, px · ${t === "mean" ? "Mean" : "Median"} over 8 questions; lower means more repeatable">${esc(SHORT[c])}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
     window.ui.init(body);
   }
   root.addEventListener("ui:change", (e) => {
     if (e.detail.name === "vk" && e.detail.value !== k) { k = e.detail.value; draw(); }
-    else if (e.detail.name === "vs" && e.detail.value !== show) { show = e.detail.value; draw(); }
+    else if (e.detail.name === "vt" && e.detail.value !== t) { t = e.detail.value; draw(); }
   });
   draw();
 }
