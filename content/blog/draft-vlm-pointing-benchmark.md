@@ -26,7 +26,7 @@ Camera pose-tracking in a sports video similarly relies on identifying high-qual
 ![[pointing-figures/widgets.js|goal]]
 ![[soccer-figure.jpg]]
 
-In this article I'll describe a benchmark for point tracking using simple mechanical parts in two different scenes and report costs and performance on open- and closed-source VLMs in a single-shot scenario. All in all, this benchmark cost around $775 in both exploratory runs and final results.
+In this article I'll describe a benchmark for point tracking using simple mechanical parts in two different scenes and report costs and performance on open- and closed-source VLMs in a single-shot scenario. All in all, this benchmark cost around $806 in both exploratory runs and final results.
 
 (In writing this manuscript I discovered a recent study called [AgenTAP](https://www.alphaxiv.org/abs/2611.34943) by a group of researchers at Princeton, UMich, UVA, and Meta that implements a very similar benchmark with broader data modalities and less focus on digital scenes. If you find this topic interesting I'd recommend checking it out! It's quite validating to find such an impressive group publishing the same idea during the same week I've started writing this up.)
 # Experimental setup
@@ -49,7 +49,11 @@ But view changes on single parts floating in space can be too hard a task. Many 
 
 The scenes are in meters, and each part has its own scale (9 mm to 1.07 m). Camera distance is computed as a function of part size (the diagonal of the bounding box) so the amount of image space is made roughly equivalent.
 
-It is interesting to measure frontier capabilities with this probe, so Open AI, Anthropic, and Gemini frontier models are included. It is also interesting to measure open source model capabilities to see the gaps. Thinking level is probably the highest configuration lever for cost and performance. I found more thinking doesn't help, and in many cases hurts, so I report data with thinking set to the lowest possible. Open source models are the exception since their performance is so poor in most configurations that it won't return an answer. For those we set the lowest reasonable thinking level. The chart in [[#Model costs]] shows the configuration for each.
+It is interesting to measure frontier capabilities with this probe, so OpenAI, Anthropic, and Google frontier models are included, along with Meta's Muse Wonder.
+
+> Claude: "frontier" proposal: "It is interesting to measure the strongest models with this probe, so the smartest OpenAI, Anthropic, and Google models are included, along with Meta's Muse Wonder."
+
+It is also interesting to measure open source model capabilities to see the gaps. Thinking level is probably the highest configuration lever for cost and performance. I found more thinking doesn't help, and in many cases hurts, so I report data with thinking set to the lowest possible. Open source models are the exception since their performance is so poor in most configurations that it won't return an answer. For those we set the lowest reasonable thinking level. The chart in [[#Model costs]] shows the configuration for each.
 # Losses and error
 ## Pixel loss
 Pixel loss is the primary measure of performance. It is not without flaws: for part surfaces viewed at oblique angles, a small error in pixel space can have a large surface distance when viewed from a different angle.
@@ -104,41 +108,55 @@ Neon outperforms Argon on accuracy but thinks a lot more (Neon does around 1450 
 
 Useful to note that Claude makes no appearance along the frontier. In general it is both more costly and worse performing than others at a similar class.
 
-Sol-6.2 is probably the cheapest usable model. Terra-6.1 makes a number of "wrong place" mistakes (way off from the target), which is probably not usable in any applications. This highlights a significant gap along the frontier: fine-grained geometric spatial intelligence it is still quite costly.
+Sol-6.2 is probably the cheapest usable model. Terra-6.1 makes a number of "wrong place" mistakes (way off from the target), which is probably not usable in any applications. This highlights a significant gap along the frontier: fine-grained geometric spatial intelligence is still quite costly.
 
-In general, Open AI models seem to dominate the frontier on these benchmarks. Both Sol-6.2 and Astra-6.2 appear in every configuration.
-## Variance
+In general, OpenAI models seem to dominate the frontier on these benchmarks. Both Sol-6.2 and Astra-6.2 appear in every configuration.
+## Pointing variance
+The above results count best sampl
+
 > Claude: Data is in (variance study, 2026-12-05, $31 of the $35 cap). Each model answered 8 questions per column (2 from each difficulty quartile) at least 3 times: the older models from their existing repeats, the single-answer models with 2 fresh answers each. The main tables are unchanged (best answer). Findings for you to write up: (1) the strongest models barely move between tries: one-answer spread about 1 to 3 px for Astra, Sol, Neon, Argon, Carbon, Fable 5.2; the cell mean moves under 1 px. (2) The noise lives in the hard columns: large view change on single parts is where Opus 5 (about 200 px), Fable 5 (160 px), Hydrogen (46 px) and Opus 5.5 (31 px) swing. (3) Weak open models flip between a hit and a total miss: Qwen3.8 27B 140 to 340 px; Muse Wonder 145 px on workbench views. (4) Best-of-3 comes out 20 to 50% lower than the mean of the same three answers for most models on non-trivial columns, so best-of scoring flatters any model that got repeats. Figure below toggles one-answer spread, cell-mean spread and best-of-3 gain.
 ![[pointing-figures/widgets.js|variance]]
 # Discussion
 ## Frontier progress
+
+> Claude: "frontier" proposal: heading "Progress over time" (anchor #frontier-progress changes; nothing links to it).
+
 When I first started building this benchmark we were at GPT-5.5, and results were pretty bad. GPT-5.6 was the turning point. I've grouped the models together so you can see this across the other vendors too.
 
 ![[pointing-figures/widgets.js|progress]]
 This seemed to coincide with applications that showcased CAD, digital asset creation, 3D simple scenes, and robotics capabilities later in the summer and fall. Gemini Robotics ER was the first model which had decent performance on this task, quickly followed by Fable and GPT-5.6.
 
-Clearly now the latest frontier-class models don't have much trouble with this task in general (though the next section shows there are still hard cases). It would be interesting to modify this benchmark to make it more challenging so we can track further progress.
+Clearly now the latest frontier-class models don't have much trouble with this task in general (though the next section shows there are still hard cases).
+
+> Claude: "frontier" proposal: "the latest frontier-class models" becomes "the latest smartest models".
+
+It would be interesting to modify this benchmark to make it more challenging so we can track further progress.
 ## Challenging cases
 There are still some cases where the smartest models still miss the mark, shown below.
 ![[pointing-figures/widgets.js|misses]]
 In general Astra and Gemini models don't make catastrophic mistakes, just slight imprecision. Fable seems less spatially intelligent given the symmetry mistakes and significant inaccuracy.
 
-Gemini Neon seems especially good at the single-part case. Neon has a total loss of 1.8% for single-part with large view change, compared to the best model Astra-6.2 at 1.3%. For the workbench scene, Argon achieves the best loss at 5.4% compared to Astra-6.2 at 3.8%. In both cases they rank #2.
+Gemini Neon seems especially good at the single-part case. Neon has a mean pixel loss of 5.6 px for single parts with a large view change, compared to the best model Astra-6.2 at 4.2 px. On the workbench Neon is also the best Gemini model, at 6.7 px against 5.1 px for Astra-6.2 (Argon is at 9.2 px). In both cases Neon ranks #2.
+
+> Claude: in pixel loss Neon, not Argon, is the best Gemini model on the workbench too. The two misses figures below still use Argon for the workbench. Say if you want Neon there.
 
 In the below figure I collect the samples which were wrong for any of the top models from each vendor so we can compare (note that Neon is present for single part and Argon for the workbench). Click into any cell to view the sample.
 
 ![[pointing-figures/widgets.js|misses-overlap]]
 ## Degradation along the frontier
+
+> Claude: "frontier" proposal: heading "Degradation across model classes".
+
 There is a tendency to say that smart models mostly have point tracking figured out and faster models retain some of that capability. This trend holds in general, but the Gemini-4 models subvert this notion as we discussed in the previous section.
 
 ![[pointing-figures/widgets.js|degradation]]
 We'll focus on the **large view** change task since it gives the most resolution into the degradation effect. The threshold to focus on is "wrong place" in orange, meaning it is essentially outside the target zone.
 
-For single parts, Sol-6.2 does a reasonable job at keeping the loss down at 4.3% vs Astra-6.2 at 1.3%, and even beats Fable-5.2. Terra-6.1 and Luna-6 make a lot more mistakes so we should not consider them in the same capability class.
+For single parts, Sol-6.2 does a reasonable job at keeping the loss down at 15 px vs Astra-6.2 at 4.2 px, and even beats Fable-5.2 (28 px). Terra-6.1 and Luna-6 make a lot more mistakes so we should not consider them in the same capability class.
 
-Neon does better than the other Gemini models, and even better than Sol-6.2. It makes one "wrong place" mistake but overall is quite impressive. It's worth noting that all other Gemini models hold up well, and Hydrogen does comparably to Sol-6.2.
+Neon does better than the other Gemini models, and even better than Sol-6.2. It makes one "wrong place" mistake but overall is quite impressive. It's worth noting that all other Gemini models hold up well.
 
-The trend holds up in the workbench scene too: Astra-6.2 is the clear winner, Terra-6.1 and Luna-6 do poorly, Sol-6.2 is comparable to Fable-5.2 and Argon, and Neon wins from the Gemini models. Neon technically does worse on loss due to one "off the part" mistake, but it maintains a larger set of "precise" answers than the others.
+The trend holds up in the workbench scene too: Astra-6.2 is the clear winner, Terra-6.1 and Luna-6 do poorly, Sol-6.2 is comparable to Fable-5.2 and Argon, and Neon wins from the Gemini models. Neon has the lowest pixel loss of the Gemini models (6.7 px) despite one "off the part" mistake, and it keeps the most "precise" answers.
 
 ## Does Gemini Carbon regress?
 The base model for Carbon is Argon, but on the performance metrics and cost-performance frontier it seems Argon wins.
@@ -149,10 +167,10 @@ The widget below paints the picture nicely (large view tasks only). Carbon misse
 
 ![[pointing-figures/widgets.js|carbon-argon]]
 ## Open weight performance
-Performance for open weight models are notably bad. Some models have several percentage point errors on the trivial **same image** task. Many models were too poor to include in these results (the [[#List of models which completely failed the task|List of models]] section shows which ones).
+Performance for open weight models is notably bad. Some models miss by 15 px or more on average on the trivial **same image** task. Many models were too poor to include in these results (the [[#List of models which completely failed the task|List of models]] section shows which ones).
 
 ![[pointing-figures/widgets.js|open-weights-table]]
-Muse Spark and Gemma are clear winners when looking at pixel loss, though Qwen-3.8-27b and Qwen-3.8-flash do relatively well. We'll consider only these models since the others are very poor and not worth analysis.
+Gemma 4 and Qwen3-VL-235B are clear winners when looking at pixel loss, though Muse Spark and Qwen-3.8-flash do relatively well on the easier views. (Muse Spark gave no answer to 10 large view questions, which count as misses.) We'll consider only these models since the others are very poor and not worth analysis.
 
 Looking at the distributions shows that these models do work for many cases, and their average loss is pulled up by egregious mistakes. The grading class widget below helps visualize this better.
 
@@ -163,9 +181,17 @@ The explorer below helps to grasp a qualitative understanding of performance.
 ![[pointing-figures/widgets.js|open-weights]]
 The models also seem to like marking nearby features like holes and edges, Gemma in particular. In general the results don't feel too off, but they're clearly not trained for precision pointing.
 # Conclusion & future work
-I created this benchmark earlier in 2026 because I found the spatial intelligence of frontier models lacking. It proved to be a challenging benchmark into the summer, but in the span of a few months the frontier models solved it. That's quite impressive, and I believe lends credence to the probe.
+I created this benchmark earlier in 2026 because I found the spatial intelligence of frontier models lacking. It proved to be a challenging benchmark into the summer, but in the span of a few months the frontier models solved it.
 
-Open weight models in general have always trailed the frontier. I think the remaining utility of this benchmark is in helping define and measure that. In some cases the gap is massive, but in general open weight models seem to have _some_ spatial intelligence by virtue of pointing to the correct object and get getting reasonably close to the target regularly.
+> Claude: "frontier" proposal: "the spatial intelligence of the smartest models lacking" and "the smartest models solved it".
+
+That's quite impressive, and I believe lends credence to the probe.
+
+Open weight models in general have always trailed the frontier.
+
+> Claude: "frontier" proposal: "have always trailed the closed models".
+
+I think the remaining utility of this benchmark is in helping define and measure that. In some cases the gap is massive, but in general open weight models seem to have _some_ spatial intelligence by virtue of pointing to the correct object and getting reasonably close to the target regularly.
 
 The link between this benchmark and downstream applications is a little weak. I'd like to make that stronger if possible by way of examples. If point tracking is a fundamental capability that transfers to general spatial intelligence, it's possible that training an open weight model to be competitive on pointing could be much cheaper than training directly on downstream tasks.
 
