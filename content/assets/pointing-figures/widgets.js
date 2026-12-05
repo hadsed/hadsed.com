@@ -74,9 +74,31 @@ async function slice(k) {
     const R = d.rows.map((a) => { const o = {}; d.cols.forEach((c, i) => { o[c] = a[i]; }); return o; });
     for (const r of R) { r.sysA = d.systems[r.sys].alias; r.condK = d.conds[r.cond]; r.stemK = d.stems[r.stem]; r.key = k; }
     for (const x of d.systems) if (MODEL_COL[x.alias]) x.colour = MODEL_COL[x.alias];
-    return Object.assign(d, {R: bestOfReps(R, d.systems), key: k});
+    return Object.assign(d, {R: bestOfReps(fillUnanswered(R, d, k), d.systems), key: k});
   });
   return cache[k];
+}
+// A question a model never answered (no row at all, e.g. the call failed) counts as a miss, like an answer that did
+// not parse: full pixel and surface loss, class "no answer" (Had, 2026-12-05). The questions of a condition are the
+// ones any non-reference model answered; the reference rows (human, DINOv2) are left as they are.
+function fillUnanswered(R, d, k) {
+  const ref = new Set(d.systems.map((s, i) => s.company === "Reference" ? i : -1).filter((i) => i >= 0));
+  const qs = new Map(), have = new Set();
+  for (const r of R) {
+    have.add(r.sys + ":" + r.cond + ":" + r.stem);
+    if (!ref.has(r.sys)) { if (!qs.has(r.cond)) qs.set(r.cond, new Set()); qs.get(r.cond).add(r.stem); }
+  }
+  const out = R.slice();
+  d.systems.forEach((s, i) => {
+    if (ref.has(i)) return;
+    for (const [cond, stems] of qs) for (const stem of stems) {
+      if (have.has(i + ":" + cond + ":" + stem)) continue;
+      const condK = d.conds[cond], stemK = d.stems[stem];
+      out.push({sys: i, cond, stem, rep: 0, pred: null, err: null, lpx: 1, lsurf: PIXEL.has(condK) ? null : 1, cls: "undecodable",
+        family: d.bundles[stemK].family, cost: null, wall: null, sysA: s.alias, condK, stemK, key: k, unanswered: true});
+    }
+  });
+  return out;
 }
 // Some models ran 3 to 5 answers per question; every model is scored on its best one.
 // One rule: per question keep the whole attempt with the lowest pixel loss (a miss counts as worst).
@@ -1091,9 +1113,10 @@ function varHist(sds) {
 async function varianceFig(root) {
   const [V] = await Promise.all([getJSON(new URL(`data-variance.json${VER}`, BASE)), slice("zs_v1"), slice("zs_wb")]);
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
-  let k = "zs_wb", t = "mean";
-  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("vk")}${statSeg("vt")}</div><div data-body></div>
-    <figcaption>For each question, the standard deviation of pixel loss across a model's repeated answers to it (3 or more), in px. Each cell is the mean or median of that over 8 questions (2 from each difficulty quartile); the histogram shows the 8 values on a log scale, from under 1 px (left) to 300 px or more (right).</figcaption></figure>`;
+  let k = "zs_wb", t = "mean", by = "company";
+  // grouping as in the results table: by maker, by class (smartest, mid, ...) or open / closed
+  const grouper = `<span class="ui-field"><span class="ui-label">group</span><span class="ui-seg" data-name="vg"><button value="company" aria-pressed="true">maker</button><button value="tier">class</button><button value="access">open / closed</button></span></span>`;
+  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("vk")}</div><div class="ui-bar">${grouper}${statSeg("vt")}</div><div data-body></div></figure>`;
   const body = root.querySelector("[data-body]");
   const txt = (v) => v == null ? "—" : fmt(v, v < 10 ? 1 : 0) + " px";
   function draw() {
@@ -1103,10 +1126,10 @@ async function varianceFig(root) {
     const row = (s) => `<tr><td class="key"><i class="ui-swatch" style="--c:${esc(s.colour)}"></i><span class="ui-clip">${esc(s.label)}</span></td>${conds.map((c) => {
       const x = D.models[s.alias][c], v = x?.[t];
       return `<td class="num" data-v="${v ?? ""}"${x ? ` title="${x.k}+ answers per question on ${x.nq} questions"` : ""}><span class="v">${txt(v)}</span>${x ? varHist(x.sds) : ""}</td>`; }).join("")}</tr>`;
-    const order = GROUP_ORDER.company, ncol = conds.length + 1;
-    const groups = [...new Set(systems.map((s) => s.company))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
-    const rows = groups.map((g) => { const ms = systems.filter((s) => s.company === g).sort((a, b) => avg(a) - avg(b));
-      return `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">${esc(g)}<span class="n">${ms.length}</span></th></tr>` + ms.map(row).join(""); }).join("");
+    const order = GROUP_ORDER[by] || [], ncol = conds.length + 1;
+    const groups = [...new Set(systems.map((s) => s[by]))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+    const rows = groups.map((g) => { const ms = systems.filter((s) => s[by] === g).sort((a, b) => avg(a) - avg(b));
+      return `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">${esc(GROUP_NAME[g] || g)}<span class="n">${ms.length}</span></th></tr>` + ms.map(row).join(""); }).join("");
     body.innerHTML = `<div class="ui-table"><table><thead><tr><th data-sort data-resize="model" data-w="9rem">model</th>${conds.map((c) =>
       `<th class="num" data-sort data-info="${esc(LABEL[c])} · Per question: standard deviation of pixel loss across repeated answers, px · ${t === "mean" ? "Mean" : "Median"} over 8 questions; lower means more repeatable">${esc(SHORT[c])}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
     window.ui.init(body);
@@ -1114,6 +1137,7 @@ async function varianceFig(root) {
   root.addEventListener("ui:change", (e) => {
     if (e.detail.name === "vk" && e.detail.value !== k) { k = e.detail.value; draw(); }
     else if (e.detail.name === "vt" && e.detail.value !== t) { t = e.detail.value; draw(); }
+    else if (e.detail.name === "vg" && e.detail.value !== by) { by = e.detail.value; draw(); }
   });
   draw();
 }

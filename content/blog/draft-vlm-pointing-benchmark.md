@@ -107,9 +107,12 @@ Useful to note that Claude makes no appearance along the frontier. In general it
 Sol-6.2 is probably the cheapest usable model. Terra-6.1 makes a number of "wrong place" mistakes (way off from the target), which is probably not usable in any applications. This highlights a significant gap along the frontier: fine-grained geometric spatial intelligence it is still quite costly.
 
 In general, Open AI models seem to dominate the frontier on these benchmarks. Both Sol-6.2 and Astra-6.2 appear in every configuration.
-## Variance
+## Pointing variance
+The above results count best sampled predictions, but in general most models have some variance in their predictions. I'll show that here by splitting the samples into quartiles and choosing two random samples from each quartile. For each sample we run three predictions and report the spread.
+
 > Claude: Data is in (variance study, 2026-12-05, $31 of the $35 cap). Each model answered 8 questions per column (2 from each difficulty quartile) at least 3 times: the older models from their existing repeats, the single-answer models with 2 fresh answers each. The main tables are unchanged (best answer). Findings for you to write up: (1) the strongest models barely move between tries: one-answer spread about 1 to 3 px for Astra, Sol, Neon, Argon, Carbon, Fable 5.2; the cell mean moves under 1 px. (2) The noise lives in the hard columns: large view change on single parts is where Opus 5 (about 200 px), Fable 5 (160 px), Hydrogen (46 px) and Opus 5.5 (31 px) swing. (3) Weak open models flip between a hit and a total miss: Qwen3.8 27B 140 to 340 px; Muse Wonder 145 px on workbench views. (4) Best-of-3 comes out 20 to 50% lower than the mean of the same three answers for most models on non-trivial columns, so best-of scoring flatters any model that got repeats. Figure below toggles one-answer spread, cell-mean spread and best-of-3 gain.
 ![[pointing-figures/widgets.js|variance]]
+Both Claude and GPT models degrade when going from smartest to mid-tier, but Claude degrades in variance considerably. Muse Wonder has exceptionally high variance for a mid-tier model
 # Discussion
 ## Frontier progress
 When I first started building this benchmark we were at GPT-5.5, and results were pretty bad. GPT-5.6 was the turning point. I've grouped the models together so you can see this across the other vendors too.
