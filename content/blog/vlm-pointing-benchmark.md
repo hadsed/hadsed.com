@@ -26,7 +26,6 @@ These capabilities become important in applications where the intent can be subt
 
 Camera pose-tracking in a sports video similarly relies on identifying high-quality keypoints for good 3D reconstruction results.
 ![[pointing-figures/widgets.js|goal]]
-![[soccer-figure.jpg]]
 
 In this article I'll describe a benchmark for point tracking using simple mechanical parts in two different scenes and report costs and performance on open- and closed-source VLMs in a single-shot scenario. All in all, this benchmark cost around $806 in both exploratory runs and final results.
 
