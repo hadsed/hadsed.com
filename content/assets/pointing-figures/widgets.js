@@ -6,6 +6,7 @@
 //   surface-examples (a carousel of questions where a click close in pixels is far along the surface)
 //   and the discussion figures: progress · misses · misses-overlap · degradation · open-weights (one question at a time) · open-weights-table
 //   carbon-argon (Gemini 4 Carbon and Argon only, large view change: grading classes and the misses overlap in one figure)
+//   variance (the variance study: call-to-call spread per model and cell, from data-variance.json)
 // The post is single-shot only (2026-11-30): the explorer shows no harness switch unless its slices are listed in SLICES.
 // The site turns each embed into <div class="widget-mount" data-widget="<name>"> and loads this module once.
 // Everything is drawn with the figure kit (hadsed.com/design-system: ui.css + ui.js), which the page loads:
@@ -18,7 +19,7 @@ const VER = new URL(import.meta.url).search;
 const SLICES = {explorer: ["zs_v1", "zs_wb"], "results-single-part": ["zs_v1"], "results-single-shot": ["zs_v1", "zs_wb"],
                 "results-workbench": ["zs_wb"], "results-harness-workbench": ["h_wb"],
                 task: ["zs_v1", "zs_wb"], answers: ["zs_wb"], grading: ["zs_v1", "zs_wb"], goal: [], drone: [],
-                progress: ["zs_v1", "zs_wb"], misses: ["zs_v1", "zs_wb"], "misses-overlap": ["zs_v1", "zs_wb"], degradation: ["zs_v1", "zs_wb"], "open-weights": ["zs_v1", "zs_wb"], "open-weights-table": ["zs_v1", "zs_wb"], "surface-examples": ["zs_v1", "zs_wb"], "open-weights-degradation": ["zs_v1", "zs_wb"], "carbon-argon": ["zs_v1", "zs_wb"]};
+                progress: ["zs_v1", "zs_wb"], misses: ["zs_v1", "zs_wb"], "misses-overlap": ["zs_v1", "zs_wb"], degradation: ["zs_v1", "zs_wb"], "open-weights": ["zs_v1", "zs_wb"], "open-weights-table": ["zs_v1", "zs_wb"], "surface-examples": ["zs_v1", "zs_wb"], "open-weights-degradation": ["zs_v1", "zs_wb"], "carbon-argon": ["zs_v1", "zs_wb"], variance: ["zs_v1", "zs_wb"]};
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const R6 = 6.7, RINGS = [R6, 2 * R6, 3 * R6], RING_COL = ["#22c55e", "#eab308", "#ef4444"], ANSWER = "#3b82f6";
 const PIXEL = new Set(["same_image", "exact_2d", "view_roll"]);
@@ -1070,6 +1071,45 @@ async function surfaceFig(root) {
     <div class="ui-carousel" data-name="se" aria-label="questions">${slides}</div>${RING_LEGEND()}</figure>`;
 }
 
+// ---------- variance study (2026-12-05) ----------
+// Every model answered 8 questions per cell (2 per difficulty quartile) at least three times: the main run's answers
+// plus extra ones from the variance run (figure-build/variance.py writes data-variance.json). The main tables are
+// unchanged. Three views: the spread of one answer to the same question, the spread that implies for a cell's mean
+// over all its questions, and how much lower best-of-3 comes out than the mean of the same three answers.
+const VAR_SHOW = {sd: ["one answer", "Spread of one answer · Typical change in pixel loss between two answers to the same question (standard deviation over repeats, averaged over the sampled questions)"],
+  msd: ["cell mean", "Spread of the cell mean · How far the cell's mean pixel loss would move if the whole run were repeated: one-answer spread over √N questions"],
+  gain: ["best-of-3 gain", "Best-of-3 gain · How much lower the best of three answers is than their mean, in %; what scoring on the best answer gives a model"]};
+async function varianceFig(root) {
+  const [V] = await Promise.all([getJSON(new URL(`data-variance.json${VER}`, BASE)), slice("zs_v1"), slice("zs_wb")]);
+  const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
+  let k = "zs_wb", show = "sd";
+  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("vk")}<span class="ui-field"><span class="ui-label">spread of</span><span class="ui-seg" data-name="vs">${Object.entries(VAR_SHOW).map(([v, [l]], i) => `<button value="${v}"${i ? "" : ' aria-pressed="true"'}>${l}</button>`).join("")}</span></span></div><div data-body></div>
+    <figcaption>Pixel loss, 8 questions per column (2 from each difficulty quartile), three or more answers each. Lower spread means a single run is more repeatable.</figcaption></figure>`;
+  const body = root.querySelector("[data-body]");
+  const val = (x) => x == null ? null : x[show];
+  const txt = (v) => v == null ? "—" : show === "gain" ? fmt(v, 0) + "%" : fmt(v, v < 10 ? 1 : 0) + " px";
+  function draw() {
+    const sl = S[k], D = V[k], conds = D.conds;
+    const systems = sl.systems.filter((s) => D.models[s.alias]);
+    const avg = (s) => { const v = conds.map((c) => val(D.models[s.alias][c])).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : Infinity; };
+    const row = (s) => `<tr><td class="key"><i class="ui-swatch" style="--c:${esc(s.colour)}"></i><span class="ui-clip">${esc(s.label)}</span></td>${conds.map((c) => {
+      const x = D.models[s.alias][c], v = val(x);
+      return `<td class="num" data-v="${v ?? ""}"${x ? ` title="${x.k} answers per question on ${x.nq} questions; the column has ${x.N}"` : ""}>${txt(v)}</td>`; }).join("")}</tr>`;
+    const order = GROUP_ORDER.company, ncol = conds.length + 1;
+    const groups = [...new Set(systems.map((s) => s.company))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+    const rows = groups.map((g) => { const ms = systems.filter((s) => s.company === g).sort((a, b) => avg(a) - avg(b));
+      return `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">${esc(g)}<span class="n">${ms.length}</span></th></tr>` + ms.map(row).join(""); }).join("");
+    body.innerHTML = `<div class="ui-table"><table><thead><tr><th data-sort data-resize="model" data-w="9rem">model</th>${conds.map((c) =>
+      `<th class="num" data-sort data-info="${esc(LABEL[c])} · ${esc(VAR_SHOW[show][1])}">${esc(SHORT[c])}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
+    window.ui.init(body);
+  }
+  root.addEventListener("ui:change", (e) => {
+    if (e.detail.name === "vk" && e.detail.value !== k) { k = e.detail.value; draw(); }
+    else if (e.detail.name === "vs" && e.detail.value !== show) { show = e.detail.value; draw(); }
+  });
+  draw();
+}
+
 // ---------- mount ----------
 let count = 0;
 function mountAll() {
@@ -1084,7 +1124,7 @@ function mountAll() {
       : name === "explorer" ? explorer(el) : name === "results-harness-workbench" ? table(el, "h_wb", true)
       : name === "results-single-shot" ? singleShot(el)
       : name === "task" ? taskFig(el) : name === "answers" ? answersFig(el) : name === "grading" ? gradingFig(el) : name === "goal" ? goalFig(el)
-      : name === "drone" ? droneFig(el) : name === "progress" ? progressFig(el) : name === "misses" ? missesFig(el) : name === "misses-overlap" ? overlapFig(el) : name === "frontier" ? frontierFig(el) : name === "degradation" ? degradeFig(el) : name === "carbon-argon" ? caFig(el) : name === "open-weights" ? openFig(el) : name === "open-weights-table" ? openTable(el) : name === "surface-examples" ? surfaceFig(el)
+      : name === "drone" ? droneFig(el) : name === "progress" ? progressFig(el) : name === "misses" ? missesFig(el) : name === "misses-overlap" ? overlapFig(el) : name === "frontier" ? frontierFig(el) : name === "degradation" ? degradeFig(el) : name === "carbon-argon" ? caFig(el) : name === "open-weights" ? openFig(el) : name === "open-weights-table" ? openTable(el) : name === "surface-examples" ? surfaceFig(el) : name === "variance" ? varianceFig(el)
       : name === "open-weights-degradation" ? degradeFig(el, {...Object.fromEntries(OPEN_GROUPS.map(([g, as]) => [g, as])), "Reference: best closed model": [OPEN_REF]}, [OPEN_REF], OPEN_DEFAULT)
       : SLICES[name] ? table(el, SLICES[name][0], false) : Promise.reject(new Error(`no widget named "${name}"`));
     run.then(() => window.ui.init(el)).catch((e) => {
