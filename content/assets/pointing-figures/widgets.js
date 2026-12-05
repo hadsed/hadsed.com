@@ -1114,6 +1114,7 @@ async function varianceFig(root) {
   const [V] = await Promise.all([getJSON(new URL(`data-variance.json${VER}`, BASE)), slice("zs_v1"), slice("zs_wb")]);
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
   let k = "zs_wb", t = "mean", by = "company";
+  const n = root.dataset.n;
   // grouping as in the results table: by maker, by class (smartest, mid, ...) or open / closed
   const grouper = `<span class="ui-field"><span class="ui-label">group</span><span class="ui-seg" data-name="vg"><button value="company" aria-pressed="true">maker</button><button value="tier">class</button><button value="access">open / closed</button></span></span>`;
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("vk")}</div><div class="ui-bar">${grouper}${statSeg("vt")}</div><div data-body></div></figure>`;
@@ -1125,7 +1126,7 @@ async function varianceFig(root) {
     const avg = (s) => { const v = conds.map((c) => D.models[s.alias][c]?.[t]).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : Infinity; };
     const row = (s) => `<tr><td class="key"><i class="ui-swatch" style="--c:${esc(s.colour)}"></i><span class="ui-clip">${esc(s.label)}</span></td>${conds.map((c) => {
       const x = D.models[s.alias][c], v = x?.[t];
-      return `<td class="num" data-v="${v ?? ""}"${x ? ` title="${x.k}+ answers per question on ${x.nq} questions"` : ""}><span class="v">${txt(v)}</span>${x ? varHist(x.sds) : ""}</td>`; }).join("")}</tr>`;
+      return `<td class="num" data-v="${v ?? ""}"${x ? ` data-drawer="var-${n}-${k}-${esc(s.alias)}-${c}" data-a="${esc(s.alias)}" data-c="${c}" title="${x.k}+ answers per question on ${x.nq} questions; click for the answers"` : ""}><span class="v">${txt(v)}</span>${x ? varHist(x.sds) : ""}</td>`; }).join("")}</tr>`;
     const order = GROUP_ORDER[by] || [], ncol = conds.length + 1;
     const groups = [...new Set(systems.map((s) => s[by]))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
     const rows = groups.map((g) => { const ms = systems.filter((s) => s[by] === g).sort((a, b) => avg(a) - avg(b));
@@ -1139,7 +1140,44 @@ async function varianceFig(root) {
     else if (e.detail.name === "vt" && e.detail.value !== t) { t = e.detail.value; draw(); }
     else if (e.detail.name === "vg" && e.detail.value !== by) { by = e.detail.value; draw(); }
   });
+  // A cell's drawer is written on its first click, just before ui.js opens it (as in the results table):
+  // one tile per question, every answer of that model drawn on the target, colour = answer number.
+  root.addEventListener("click", (e) => {
+    const td = e.target.closest("td[data-drawer]");
+    if (td && !document.getElementById(td.dataset.drawer)) {
+      const sl = S[k], s = sl.systems.find((x) => x.alias === td.dataset.a), c = td.dataset.c, x = V[k].models[s.alias][c];
+      const list = x.qs.map((q, i) => ({...q, sd: x.sds[i]})).sort((a, b) => b.sd - a.sd);
+      const ncol = V[k].conds.length + 1;
+      const tr = document.createElement("tr"); tr.className = "ui-drawer"; tr.id = td.dataset.drawer; tr.hidden = true;
+      tr._list = list; tr._sub = `${s.label} · ${LABEL[c]}`; tr._c = c;
+      tr.innerHTML = `<td class="ui-drawer-cell" colspan="${ncol}"><div class="ui-drawer-in">
+        <div class="ui-drawer-head"><span class="t">${esc(s.label)}</span><span>${varKey(Math.max(...list.map((q) => q.pred.length)))}</span>
+        <button class="ui-icon" data-drawer-close aria-label="close">✕</button></div>
+        <div class="ui-tiles scroll">${list.map((q, i) => { const cv = sl.bundles[q.stem].conds[c];
+          return `<button class="ui-tile" data-modal="" data-slide="${i}" aria-label="${esc(famName(q.stem))}, spread ${fmt(q.sd, 1)} px">${zoomMany(cv.img, cv.tgt, varSets(q))}<span class="cap"><span>SD ${fmt(q.sd, q.sd < 10 ? 1 : 0)} px</span><span class="ui-muted">${q.pred.length}×</span></span></button>`; }).join("")}</div></div></td>`;
+      td.parentNode.after(tr);
+    }
+    const tile = e.target.closest(".ui-tile[data-modal]");
+    if (tile) { const tr = tile.closest("tr.ui-drawer"); tile.dataset.modal = fillVarModal(root, S[k], tr._list, tr._c, tr._sub); }
+  });
   draw();
+}
+// the answers of one question: a colour per answer number, so the same try is the same colour on every tile
+const VAR_ANS = ["#3b82f6", "#f59e0b", "#ec4899", "#a855f7", "#14b8a6"];
+const varSets = (q) => q.pred.map((p, i) => p && {p, c: VAR_ANS[i % VAR_ANS.length]}).filter(Boolean);
+const varKey = (m) => VAR_ANS.slice(0, m).map((c, i) => `<span style="color:${c}">✕</span> ${i + 1}`).join(" &nbsp;");
+function fillVarModal(root, sl, list, c, sub) {
+  const dlg = dialogFor(root);
+  dlg.querySelector(".ui-modal-foot").hidden = true;
+  dlg.querySelector(".ui-modal-body").innerHTML = list.map((q) => {
+    const b = sl.bundles[q.stem], cv = b.conds[c];
+    return `<div class="ui-slide" data-title="${esc(famName(q.stem))}" data-sub="${esc(sub)}" hidden>
+      <div class="ui-pair"><div><p class="h">source</p>${fullView(b.src)}</div><div><p class="h">target, every answer</p>${fullMany(cv.img, cv.tgt, varSets(q))}</div></div>
+      <div class="ui-kv"><div><span>spread</span><span class="ui-mono">SD ${fmt(q.sd, 1)} px over ${q.pred.length} answers</span></div>
+        ${q.pred.map((p, i) => `<div><span style="color:${VAR_ANS[i % VAR_ANS.length]}">answer ${i + 1}</span><span class="ui-mono">${p ? p.map(Math.round).join(", ") : "none"} · pixel loss ${fmt(q.px[i], 1)} px</span></div>`).join("")}
+        <div><span>truth</span><span class="ui-mono">${cv.tgt.map(Math.round).join(", ")}</span></div></div></div>`;
+  }).join("");
+  return dlg.id;
 }
 
 // ---------- mount ----------
