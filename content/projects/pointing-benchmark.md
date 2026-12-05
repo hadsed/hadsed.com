@@ -1,6 +1,6 @@
 ---
-title: Pointing benchmark
-summary: How precisely vision models find the same point on a 3D part when the camera moves.
+title: Point-tracking VLM benchmark
+summary: Probing VLMs for fine-grained spatial intelligence on CAD parts.
 started: 2026-07
 status: active
 hero_image: "[[pointing-hero.gif]]"
@@ -9,5 +9,4 @@ posts:
   - "[[vlm-pointing-benchmark]]"
 ---
 <!-- Placeholder. Rewrite freely. -->
-
-A benchmark for one geometric skill: a vision model sees a CAD part with a marked point on its surface, then the same part from another camera, and has to mark the same point again. It separates geometric understanding from semantic understanding, and it is cheap to generate many examples and run ablations.
+VLMs are the future for computer vision. They’re great at object recognition and semantic pointing, but their geometric understanding of rigid objects has been lacking until recently. I created a set of tasks to quantify closed and open weight models for their ability to track points across different views as a way of measuring fine-grained spatial intelligence.
