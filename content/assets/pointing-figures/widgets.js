@@ -917,15 +917,12 @@ async function frontierFig(root) {
 // colors: one hue family per maker, bright enough to read on the grey renders; inside a maker each model gets its own
 // shade (and a small hue step), so the crosses tell apart. The reference model is not drawn: a plain grey key in the table.
 const OPEN_GROUPS = [["Alibaba", ["qwen3.8-27b", "qwen3.8-flash", "qwen3-vl-235b", "qwen3-vl-8b"], ["#22d3ee", "#a5f3fc", "#3b82f6", "#14b8a6"]],
-                     ["Meta", ["muse-wonder", "muse-spark-open", "muse-glimmer-30b"], ["#c084fc", "#e879f9", "#a21caf"]],
+                     ["Meta", ["muse-spark-open", "muse-glimmer-30b"], ["#e879f9", "#a21caf"]],
                      ["Google", ["gemma4-31b"], ["#facc15"]],
                      ["Ai2", ["molmopoint-8b"], ["#a3e635"]]];
 // the models the open-weights explorer and degradation figures start with; the reader can check the others back on
-const OPEN_DEFAULT = ["muse-wonder", "muse-spark-open", "qwen3-vl-235b", "gemma4-31b", "qwen3.8-flash"];
+const OPEN_DEFAULT = ["muse-spark-open", "qwen3-vl-235b", "gemma4-31b", "qwen3.8-flash"];
 const OPEN_REF = "gpt-6.2-astra", OPEN_REF_COL = "#8b949e";
-// Meta's closed model sits with its maker for comparison, marked closed; it does not compete for the open-weights gold
-const OPEN_CLOSED = new Set(["muse-wonder"]);
-const closedTag = (a) => OPEN_CLOSED.has(a) ? ` <span class="ui-muted">closed</span>` : "";
 const openKey = (a, c0) => `<i class="ui-swatch" style="--c:${c0}"></i>`;
 // the view each scenario opens on (the first view change); the question stems are from figure-build/discussion_picks.py
 const OPEN_PICK = {"zs_v1": ["grease_nipple_006956_s20260505", "view20"], "zs_wb": ["workbench_t_pipe_fitting_000436_s20260505", "view_small"]};
@@ -959,7 +956,7 @@ async function openFig(root) {
     const sets = per.filter(({a}) => st.sel.has(a)).flatMap(({c0, rs}) => rs.filter((r) => r.pred).map((r) => ({p: r.pred, c: c0})));
     const rows = per.map(({a, g, c0, rs}) => { const e = rs.map((r) => r.err).filter((x) => x != null), m = e.length ? median(e) : null;
       const ref = a === OPEN_REF, check = ref ? `<td class="check"></td>` : `<td class="check"><button class="ui-check" aria-pressed="${st.sel.has(a)}" aria-label="show ${esc(sys(a).label)}"></button></td>`;
-      return `<tr${ref ? "" : ` data-value="${esc(a)}"`}>${check}<td class="key">${openKey(a, c0)}<span class="ui-clip">${esc(sys(a).label)}${closedTag(a)}</span></td><td>${esc(g === "Reference" ? "best closed" : g)}</td><td class="num" data-v="${m ?? ""}">${m == null ? "no answer" : fmt(m, 1) + " px"}</td><td class="tags">${rs[0] ? badge(rs[0].cls) : ""}</td></tr>`; }).join("");
+      return `<tr${ref ? "" : ` data-value="${esc(a)}"`}>${check}<td class="key">${openKey(a, c0)}<span class="ui-clip">${esc(sys(a).label)}</span></td><td>${esc(g === "Reference" ? "best closed" : g)}</td><td class="num" data-v="${m ?? ""}">${m == null ? "no answer" : fmt(m, 1) + " px"}</td><td class="tags">${rs[0] ? badge(rs[0].cls) : ""}</td></tr>`; }).join("");
     body.innerHTML = `<p class="ui-eyebrow" style="margin:0.2rem 0 0.5rem;color:var(--text)">${esc(famName(sl.stems[stem]))}</p>
       <div class="ui-panels" style="--n:3;--n-phone:2">
         <figure><p class="ui-eyebrow">source</p>${fullSvg(b.src)}</figure>
@@ -993,10 +990,10 @@ async function openTable(root) {
     const tb = t;
     const avg = (a) => { const v = conds.map((c) => famMean(cell(a, c), m, tb)).filter((x) => x != null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : Infinity; };
     // the gold square: the best open-weights model in each column (the closed reference does not compete)
-    const best = Object.fromEntries(conds.map((c) => [c, Math.min(...OPEN_GROUPS.flatMap(([, as]) => as).filter((a) => !OPEN_CLOSED.has(a)).map((a) => famMean(cell(a, c), m, tb) ?? Infinity))]));
+    const best = Object.fromEntries(conds.map((c) => [c, Math.min(...OPEN_GROUPS.flatMap(([, as]) => as).map((a) => famMean(cell(a, c), m, tb) ?? Infinity))]));
     const row = (a, c0) => {
       const s = sys(a);
-      return `<tr><td class="key">${openKey(a, c0)}<span class="ui-clip">${esc(s.label)}${closedTag(a)}</span></td>${conds.map((c) => { const rs = cell(a, c), v = famMean(rs, m, tb), vs = famVals(rs, m), u = unitOf(c, m);
+      return `<tr><td class="key">${openKey(a, c0)}<span class="ui-clip">${esc(s.label)}</span></td>${conds.map((c) => { const rs = cell(a, c), v = famMean(rs, m, tb), vs = famVals(rs, m), u = unitOf(c, m);
         // the number, and under it the spread of the per-question losses from 0 to 1 (as in the results table)
         return `<td class="num" data-v="${v ?? ""}"><span class="v${a !== OPEN_REF && v != null && v === best[c] ? " best" : ""}">${lossStr(v, u)}</span>${spark(vs)}</td>`; }).join("")}</tr>`;
     };

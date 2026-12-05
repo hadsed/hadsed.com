@@ -157,7 +157,6 @@ The trend holds up in the workbench scene too: Astra-6.2 is the clear winner, Te
 Performance for open weight models are notably bad. Some models have several percentage point errors on the trivial **same image** task. Many models were too poor to include in these results (the [[#List of models which completely failed the task|List of models]] section shows which ones).
 
 ![[pointing-figures/widgets.js|open-weights-table]]
-> Claude: Muse Wonder (Meta, closed, added Dec 3) now sits in the Meta group of this table and the open-weights figures below, marked closed; it does not compete for the gold. It is in the results table, Pareto and degradation figures too. Surface loss, Wonder vs Muse Spark Open: single part small view 16.7% vs 25.6%, large view 32.9% vs 40.6%; workbench small 22.8% vs 35.1%, large 37.9% vs 44.3%. Same image pixel loss 1.3% (19/31 precise). It ranks 12th to 21st of 25 across the eight columns, near Luna-6 and Gemma 4 on view changes. Run at "minimal" thinking (reasoning cannot be turned off), 615 tokens and $0.016 per answer.
 Muse Spark and Gemma are clear winners when looking at pixel loss, though Qwen-3.8-27b and Qwen-3.8-flash do relatively well. We'll consider only these models since the others are very poor and not worth analysis.
 
 Looking at the distributions shows that these models do work for many cases, and their average loss is pulled up by egregious mistakes. The grading class widget below helps visualize this better:
