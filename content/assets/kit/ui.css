@@ -248,6 +248,9 @@ th[aria-sort="descending"] .ui-th-sort::after { transform: rotate(180deg); }
 .ui-table td[data-drawer]:hover { background: var(--ui-hover); box-shadow: inset 0 -1px 0 var(--ui-line-strong); }
 .ui-table td[data-drawer].is-open { background: var(--ui-on); box-shadow: inset 0 -2px 0 var(--glow); color: var(--bright); }
 .ui-table .spark { display: block; margin: 0.25rem 0 0 auto; }
+/* Two cell charts in one cell: the default .spark and an alternative .spark.alt; data-spark="alt" on any ancestor swaps them */
+.ui-table .spark.alt, [data-spark="alt"] .ui-table .spark:not(.alt) { display: none; }
+[data-spark="alt"] .ui-table .spark.alt { display: block; }
 .ui-table.compact th, .ui-table.compact td { padding-top: 0.28rem; padding-bottom: 0.28rem; }
 /* More room between columns, for a short table of mixed text and numbers: class="ui-table airy" */
 .ui-table.airy th, .ui-table.airy td { padding-right: 1.2rem; }

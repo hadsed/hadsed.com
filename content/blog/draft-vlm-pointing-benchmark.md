@@ -27,6 +27,8 @@ Camera pose-tracking in a sports video similarly relies on identifying high-qual
 ![[soccer-figure.jpg]]
 
 In this article I'll describe a benchmark for point tracking using simple mechanical parts in two different scenes and report costs and performance on open- and closed-source VLMs in a single-shot scenario.
+
+(In writing this manuscript I discovered a recent study called [AgenTAP](https://www.alphaxiv.org/abs/2611.34943) by a group of researchers at Princeton, UMich, UVA, and Meta that implements a very similar benchmark with broader data modalities and less focus on digital scenes. If you find this topic interesting I'd recommend checking it out! It's quite validating to find such an impressive group publishing the same idea during the same week I've started writing this up.)
 # Experimental setup
 For benchmarking VLM pointing capability, I chose a set of parts from [BenchCAD](https://benchcad.com/) and setup a few tasks that rely on painting a surface point in one view of the object and asking the VLM to recover the surface point given a different view that is unmarked.
 ![[pointing-figures/widgets.js|task]]
@@ -98,11 +100,12 @@ The results are in the table below. The cells show the mean metric, either pixel
 ![[pointing-figures/widgets.js|results-single-shot]]
 ## Pareto frontier
 ![[pointing-figures/widgets.js|frontier]]
+Neon outperforms Argon on accuracy but thinks a lot more (Neon does around 1450 tokens per answer, while Argon did around 30). This extra cost puts Neon off the frontier curve, but important to note Argon is being retired on Dec 15th, 2026. As well, at the time of this run Google discounted Gemini pricing by 50%, and without that the pricing is about Astra-6.2 levels.
 
-> Claude: Pareto notes for you to rewrite. Only models on the frontier. Default view: single part, small view change, surface loss. Costs are list prices on Nov 30, 2026.
->
-> Claude: Neon is the top of the frontier at 0.76% and 21/21 precise, but it costs $0.037 per answer, 2.5 times Astra-6.2 ($0.015, 0.85%). Two things stack. Neon's price is $3/$15 per million tokens, against $2/$10 for Carbon and Argon on the run date. And at the "low" setting Neon still thinks about 1,450 tokens per answer, which Google bills as output; Argon thinks about 30. So most of Neon's cost is thinking, and the last tenth of a percent of loss costs 2.5 times as much.
->
+Useful to note that Claude makes no appearance along the frontier. In general it is both more costly and worse performing than others at a similar class.
+
+Terra-6.1 is technically the cheapest usable model, but at only 4x less cost than Sol-6.2 with the number of mistakes it makes, it's probably not
+
 > Claude: Argon ($0.005, 1.36%) and Sol-6.2 ($0.004, 1.56%) are the value picks. Argon's cost is almost all input (two images and the prompt), because it barely thinks. Argon is retiring on Dec 15 and Carbon/Argon prices doubled on Dec 1, so at today's prices Argon would cost about the same as Astra-6.2.
 >
 > Claude: Terra-6.1 at $0.001 (3.4%) is the cheapest model that is usable on this view. Below it, Luna-6 and the two cheap open-weights models (Gemma 4 31B and Qwen3-VL-235B, under $0.0003) are on the frontier only because they are cheap: 11 to 17% loss.
@@ -167,26 +170,17 @@ The explorer below helps to grasp a qualitative understanding of performance.
 
 ![[pointing-figures/widgets.js|open-weights]]
 The models also seem to like marking nearby features like holes and edges, Gemma in particular. In general the results don't feel too off, but they're clearly not trained for precision pointing.
-# Conclusion
+# Conclusion & future work
 I created this benchmark earlier in 2026 because I found the spatial intelligence of frontier models lacking. It proved to be a challenging benchmark into the summer, but in the span of a few months the frontier models solved it. That's quite impressive, and I believe lends credence to the probe.
 
-Open weight models trail the frontier, and this benchmark shows by how much. In some cases the gap is massive, but in general open weight models seem to have _some_ spatial intelligence by virtue of pointing to the correct object and get 
+Open weight models in general have always trailed the frontier. I think the remaining utility of this benchmark is in helping define and measure that. In some cases the gap is massive, but in general open weight models seem to have _some_ spatial intelligence by virtue of pointing to the correct object and get getting reasonably close to the target regularly.
 
-- This benchmark is pretty much solved, although not for Fable yet
-- Something works in the open weight models, but they make a lot of very bad mistakes
-- Order of magnitude improvement in five months between summer and winter 2026 for closed models
-- 
+The link between this benchmark and downstream applications is a little weak. I'd like to make that stronger if possible by way of examples. If point tracking is a fundamental capability that transfers to general spatial intelligence, it's possible that training an open weight model to be competitive on pointing could be much cheaper than training directly on downstream tasks.
 
-> Claude: candidate conclusions for you to keep, rewrite or delete. Numbers are single part, large view change, surface loss, as the tables show them, unless noted.
->
-> Claude: 1. An order of magnitude in five months. The summer models sat at 15 to 36% (Gemini 3.1 Pro 15.1%, Fable 5 25.0%, GPT-5.6 31.6%, GPT-5.5 36.4%). Now Astra-6.2 is at 1.3%, Neon 1.8%, Sol-6.2 4.3%. On exact 2D, GPT-5.5 got 3/31 precise and GPT-5.6 6/31; Astra-6.2 and Sol-6.2 now get 31/31.
->
-> Claude: 6. The open-weights gap starts before 3D. On same image, Muse Glimmer gets 1/31 precise, Qwen3-VL-8B 1/31, Muse Spark 11/31. MolmoPoint, which is trained to point, gets 31/31 on same image but 58.7% on small view. Pointing training fixes localization, not correspondence. The data for correspondence is cheap to make (this benchmark's own generator does it), so this looks like a training-data gap more than a capability ceiling.
->
-> Claude: 7. Other work agrees. AgenTAP ([arXiv 2611.34943](https://arxiv.org/abs/2611.34943), Nov 25) found that a GPT-6 Astra agent beats expert point trackers on video without correspondence fine-tuning.
+It would be interesting to see if this benchmark could be made more challenging for the closed models. More drastic view changes, adding a temporal dimension, or introducing non-rigid object transformations all seem promising avenues with good downstream applications.
 
-
-# Appendix
+All in all, this was a great benchmark to put together and I'm quite happy with how it turned out! Hopefully you've found it useful as well.
+# Appendix (AI generated)
 ## Model prompts
 Every model gets the same text for a condition, with no system prompt, and answers through structured output as a JSON object with two numbers, `u` and `v`. There is one call per answer and no retry when the answer does not parse. The wording was frozen before the sealed test half was run; the runner refuses to start if the text differs from the frozen copy.
 

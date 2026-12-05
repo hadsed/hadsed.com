@@ -151,6 +151,20 @@ function spark(values) {
     return `<rect x="${(i * bw).toFixed(1)}" y="${h - bh}" width="${(bw - 0.8).toFixed(1)}" height="${bh}" fill="${col}"/>`;
   }).join("") + `</svg>`;
 }
+// the other cell chart: the share of a cell's answers in each grading class, one bar per class in CLS_ORDER
+// (full height = every answer). Kit: a second .spark with class "alt", shown when the figure has data-spark="alt".
+function classBar(rs) {
+  if (rs.length < 3) return "";
+  const w = 80, h = 12, n = {}, bw = w / CLS_ORDER.length;
+  for (const r of rs) n[r.cls] = (n[r.cls] || 0) + 1;
+  return `<svg class="spark alt" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="grading classes">` + CLS_ORDER.map((c, i) => {
+    const k = n[c] || 0, bh = k ? Math.max(1, Math.round(h * k / rs.length)) : 0;
+    return `<rect x="${(i * bw).toFixed(1)}" y="${h - bh}" width="${(bw - 1).toFixed(1)}" height="${bh}" fill="${CLS_COL[c]}"><title>${esc(CLS_NAME[c])}: ${k} of ${rs.length}</title></rect>`;
+  }).join("") + `</svg>`;
+}
+// the cell chart toggle: the spread of single-answer losses, or the grading classes (classBar)
+const ccSeg = (name = "cc") => `<span class="ui-field"><span class="ui-label">cell chart</span><span class="ui-seg" data-name="${name}"><button value="dist" aria-pressed="true">distribution</button><button value="cls">grading class</button></span></span>`;
+const ccSet = (fig, v) => { if (v === "cls") fig.dataset.spark = "alt"; else delete fig.dataset.spark; };
 
 const counts = (rs) => { const n = {}; for (const r of rs) n[r.cls] = (n[r.cls] || 0) + 1; return CLS_ORDER.filter((c) => n[c]).map((c) => badge(c, n[c])).join(" "); };
 const offBy = (r) => r.err == null ? "no answer" : fmt(r.err, 1) + " px";
@@ -215,7 +229,7 @@ async function table(root, key, harness, host) {
       if (!rs.length) { h += `<td class="num na">—</td>`; continue; }
       // one number per loss and statistic; the toggles show one (shown() below)
       const inner = LOSSES.flatMap((m) => STATS.map((t) => `<span data-lm="${m}" data-lt="${t}"${m === "surf" && t === "mean" ? "" : " hidden"}>${val(rs, m, t, c)}</span>`)).join("");
-      h += `<td class="num" data-drawer="ptw-${n}-${si}-${c}" data-a="${esc(s.alias)}" data-c="${c}">${inner}</td>`;
+      h += `<td class="num" data-drawer="ptw-${n}-${si}-${c}" data-a="${esc(s.alias)}" data-c="${c}">${inner}${classBar(rs)}</td>`;
     }
     if (harness) {
       const rs = cellRows(sl, s.alias, conds[0]);
@@ -240,17 +254,18 @@ async function table(root, key, harness, host) {
     ? `<span class="ui-field"><span class="ui-label">group</span><span class="ui-seg" data-name="group"><button value="model" aria-pressed="true">model</button><button value="hname">harness</button></span></span>`
     : `<span class="ui-field"><span class="ui-label">group</span><span class="ui-seg" data-name="group"><button value="company" aria-pressed="true">maker</button><button value="tier">class</button><button value="access">open / closed</button></span></span>`;
   const rows = body(!canGroup ? "none" : harness ? "model" : "company");
-  const toggle = (hasSurf ? lossSeg() : "") + statSeg();
+  const toggle = (hasSurf ? lossSeg() : "") + statSeg() + ccSeg();
   root.innerHTML = host ? `<div class="ui-table"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div>` : `<figure class="ui-fig" data-ui-scope>
     ${toggle || grouper ? `<div class="ui-bar">${grouper}${toggle}</div>` : ""}
     <div class="ui-table"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div>
-    <figcaption>Loss over part families, <em>lower is better</em>; the bars under each number are the spread of single answers from 0 to 1. Click a cell for its answers.</figcaption></figure>`;
+    <figcaption>Loss over part families, <em>lower is better</em>; the bars under each number are the spread of single answers from 0 to 1, or their grading classes. Click a cell for its answers.</figcaption></figure>`;
   const mode = () => H.querySelector('.ui-seg[data-name="loss"]')?.dataset.value || "surf";
   const stat = () => H.querySelector('.ui-seg[data-name="stat"]')?.dataset.value || "mean";
   const shown = () => { const m = mode(), t = stat(); for (const el of root.querySelectorAll("tbody [data-lm]")) el.hidden = el.dataset.lm !== m || el.dataset.lt !== t; };
   // a new grouping redraws the body; ui.js then re-applies any column sort inside the groups.
   // A new loss or statistic swaps the shown numbers and rewrites the column details to name them.
   H.addEventListener("ui:change", (e) => {
+    if (e.detail.name === "cc") { if (!host) ccSet(root.querySelector("figure"), e.detail.value); return; }
     if (e.detail.name === "loss" || e.detail.name === "stat") { shown(); for (const th of root.querySelectorAll("th[data-c]")) th.dataset.info = info(th.dataset.c, mode(), stat()); return; }
     if (e.detail.name !== "group") return;
     const tb = root.querySelector("tbody"); tb.innerHTML = body(e.detail.value); shown();
@@ -284,10 +299,11 @@ async function singleShot(root) {
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope>
     <div class="ui-bar"><span class="ui-field"><span class="ui-label">scenario</span><span class="ui-seg" data-name="ds"><button value="v1" aria-pressed="true">single part</button><button value="wb">workbench</button></span></span></div>
     <div class="ui-bar"><span class="ui-field"><span class="ui-label">group</span><span class="ui-seg" data-name="group"><button value="company" aria-pressed="true">maker</button><button value="tier">class</button><button value="access">open / closed</button></span></span>
-      ${lossSeg()}${statSeg()}</div>
+      ${lossSeg()}${statSeg()}${ccSeg()}</div>
     <div data-for="ds" data-when="v1" data-n="${n}a"></div><div data-for="ds" data-when="wb" data-n="${n}b" hidden></div>
 </figure>`;
   const fig = root.querySelector("figure");
+  fig.addEventListener("ui:change", (e) => { if (e.detail.name === "cc") ccSet(fig, e.detail.value); });
   await table(root.querySelector('[data-when="v1"]'), "zs_v1", false, fig);
   await table(root.querySelector('[data-when="wb"]'), "zs_wb", false, fig);
 }
@@ -981,7 +997,7 @@ async function openFig(root) {
 async function openTable(root) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
   let k = "zs_v1", m = "surf", t = "mean";
-  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("otk")}</div><div class="ui-bar">${lossSeg("otl")}${statSeg("ott")}</div><div data-body></div></figure>`;
+  root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("otk")}</div><div class="ui-bar">${lossSeg("otl")}${statSeg("ott")}${ccSeg("otc")}</div><div data-body></div></figure>`;
   const body = root.querySelector("[data-body]");
   function draw() {
     const sl = S[k], conds = sl.conds, sys = (a) => sl.systems.find((s) => s.alias === a);
@@ -995,7 +1011,7 @@ async function openTable(root) {
       const s = sys(a);
       return `<tr><td class="key">${openKey(a, c0)}<span class="ui-clip">${esc(s.label)}</span></td>${conds.map((c) => { const rs = cell(a, c), v = famMean(rs, m, tb), vs = famVals(rs, m), u = unitOf(c, m);
         // the number, and under it the spread of the per-question losses from 0 to 1 (as in the results table)
-        return `<td class="num" data-v="${v ?? ""}"><span class="v${a !== OPEN_REF && v != null && v === best[c] ? " best" : ""}">${lossStr(v, u)}</span>${spark(vs)}</td>`; }).join("")}</tr>`;
+        return `<td class="num" data-v="${v ?? ""}"><span class="v${a !== OPEN_REF && v != null && v === best[c] ? " best" : ""}">${lossStr(v, u)}</span>${spark(vs)}${classBar(rs)}</td>`; }).join("")}</tr>`;
     };
     const ncol = conds.length + 1;
     const groups = OPEN_GROUPS.map(([g, as, cs]) => `<tr class="ui-group"><th colspan="${ncol}" scope="rowgroup">${esc(g)}<span class="n">${as.length}</span></th></tr>` + as.slice().sort((x, y) => avg(x) - avg(y)).map((a) => row(a, cs[as.indexOf(a)])).join("")).join("")
@@ -1008,6 +1024,7 @@ async function openTable(root) {
     if (e.detail.name === "otk" && e.detail.value !== k) { k = e.detail.value; draw(); }
     else if (e.detail.name === "otl" && e.detail.value !== m) { m = e.detail.value; draw(); }
     else if (e.detail.name === "ott" && e.detail.value !== t) { t = e.detail.value; draw(); }
+    else if (e.detail.name === "otc") ccSet(root.querySelector("figure"), e.detail.value);
   });
   draw();
 }
