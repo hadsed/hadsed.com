@@ -33,9 +33,9 @@ const CLS_COL = {precise: "#2a9d8f", near: "#8bbf5a", mid: "#5b8fb9", wrong_regi
                  wrong_part: "#c0397a", off_canvas: "#a33", undecodable: "#7d8590"};
 const CLS_ORDER = Object.keys(CLS_COL);
 const GROUP_ORDER = {company: ["OpenAI", "Anthropic", "Google", "Meta", "Alibaba", "DeepSeek", "Moonshot", "Mistral", "NVIDIA", "Zhipu", "Ai2", "Reference"],
-                     tier: ["frontier", "mid", "small", "open weights", "reference"],
+                     tier: ["smartest", "mid", "small", "open weights", "reference"],
                      access: ["closed API", "open weights", "reference"]};
-const GROUP_NAME = {"closed API": "Closed API", frontier: "Frontier", mid: "Mid", small: "Small", "open weights": "Open weights", reference: "Reference"};
+const GROUP_NAME = {"closed API": "Closed API", smartest: "Smartest", mid: "Mid", small: "Small", "open weights": "Open weights", reference: "Reference"};
 // grading class -> the kit's badge tone (ui.css .ui-badge[data-tone])
 const TONE = {precise: "precise", near: "near", mid: "mid", wrong_region: "wrong", background: "off", wrong_part: "object", off_canvas: "off", undecodable: "none"};
 const badge = (c, n) => `<span class="ui-badge" data-tone="${TONE[c] || "none"}">${esc(CLS_NAME[c] || c)}${n != null ? ` <b>${n}</b>` : ""}</span>`;
@@ -239,7 +239,7 @@ async function table(root, key, harness, host) {
     }
     return h + `</tr>`;
   };
-  // grouping: by maker or by class (frontier, mid, small, ...); inside a group, best first by mean loss over the columns
+  // grouping: by maker or by class (smartest, mid, small, ...); inside a group, best first by mean loss over the columns
   const canGroup = harness || systems.every((s) => s.company && s.tier && s.access);
   const avg = (s) => { const v = conds.map((c) => famMean(cellRows(sl, s.alias, c), "surf")).filter((x) => x != null);
     return v.length ? v.reduce((a, b) => a + b, 0) / v.length : Infinity; };
@@ -474,7 +474,7 @@ async function taskFig(root) {
   conds();
 }
 
-const TIER_NAME = {frontier: "frontier", mid: "mid", small: "small", "open weights": "open weights"};
+const TIER_NAME = {smartest: "smartest", mid: "mid", small: "small", "open weights": "open weights"};
 async function answersFig(root) {
   const sl = await slice("zs_wb"), stem = TASK_STEM.zs_wb, cond = "view_small";
   const b = sl.bundles[stem], cv = b.conds[cond], si = sl.stems.indexOf(stem);
@@ -807,7 +807,7 @@ async function overlapFig(root) {
 }
 
 // ---------- discussion: degradation across the frontier ----------
-// Each maker's current models, from its largest class to its smallest (the class is the maker's own: frontier, mid,
+// Each maker's current models, from its largest class to its smallest (the class is the maker's own: smartest, mid,
 // small), and how their answers on a view change spread over the grading classes.
 const DEGRADE = {OpenAI: ["gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna"], Anthropic: ["fable-5.2", "opus-5.5"],
                  Google: ["gemini-4-carbon", "gemini-4-argon", "gemini-4-neon", "gemini-4-hydrogen"],

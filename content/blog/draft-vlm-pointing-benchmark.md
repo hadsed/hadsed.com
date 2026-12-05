@@ -26,7 +26,7 @@ Camera pose-tracking in a sports video similarly relies on identifying high-qual
 ![[pointing-figures/widgets.js|goal]]
 ![[soccer-figure.jpg]]
 
-In this article I'll describe a benchmark for point tracking using simple mechanical parts in two different scenes and report costs and performance on open- and closed-source VLMs in a single-shot scenario.
+In this article I'll describe a benchmark for point tracking using simple mechanical parts in two different scenes and report costs and performance on open- and closed-source VLMs in a single-shot scenario. All in all, this benchmark cost around $775 in both exploratory runs and final results.
 
 (In writing this manuscript I discovered a recent study called [AgenTAP](https://www.alphaxiv.org/abs/2611.34943) by a group of researchers at Princeton, UMich, UVA, and Meta that implements a very similar benchmark with broader data modalities and less focus on digital scenes. If you find this topic interesting I'd recommend checking it out! It's quite validating to find such an impressive group publishing the same idea during the same week I've started writing this up.)
 # Experimental setup
