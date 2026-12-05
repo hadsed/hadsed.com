@@ -415,6 +415,7 @@ h1 .status { margin-left: 0.6rem; }
 
 :root {
   --pink: #ff5fa8;
+  --link: #7db4ff;
   --bright: #f4f6f8;
 }
 
@@ -473,11 +474,12 @@ h1 .status { margin-left: 0.6rem; }
   .prose .toc-inline a { text-decoration: none; }
 }
 
-/* Emphasis and links: hot pink on every theme. */
-.prose a { color: var(--pink); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--pink) 45%, transparent); text-underline-offset: 3px; }
-.prose a:hover { text-decoration-color: var(--pink); }
-.prose strong { color: var(--pink); font-weight: 700; }
-.prose em { color: var(--pink); }
+/* Links are blue and only links are blue, so a link never looks like emphasis. Bold is bright
+   white; italics keep the text color. */
+.prose a { color: var(--link); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--link) 55%, transparent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.prose a:hover { text-decoration-color: var(--link); }
+.prose strong { color: var(--bright); font-weight: 700; }
+.prose em { color: inherit; }
 .prose .kind a { color: var(--text); }
 
 /* Obsidian callouts: > [!note] Title. A box like Obsidian's: a tinted title bar with the type's
@@ -562,3 +564,42 @@ details.callout:not([open]) > summary { border-bottom: 0; }
 .lightbox-open, .lightbox-open body { overflow: hidden; }
 .lightbox img { transition: transform 0.2s; }
 .lightbox { transition: background-color 0.2s; }
+
+/* ---------- Blog post cards (_includes/postcards.njk): /blog/ and project pages ---------- */
+.postcards { display: grid; gap: 1rem; max-width: var(--measure); }
+.postcard {
+  position: relative; display: grid; grid-template-columns: 15rem 1fr;
+  border: 1px solid color-mix(in srgb, var(--rule) 55%, transparent); border-radius: 4px; overflow: hidden;
+  background: rgba(15, 21, 32, 0.55); transition: border-color 0.15s, background 0.15s;
+}
+.postcard.no-pic { grid-template-columns: 1fr; }
+.postcard:hover { border-color: color-mix(in srgb, var(--link) 70%, transparent); background: rgba(15, 21, 32, 0.75); }
+.postcard .pic { display: block; position: relative; overflow: hidden; min-height: 9rem; background: #0f1520; }
+.postcard .pic .card-hero, .postcard .pic img, .postcard .pic .hero-motion { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.postcard .body { padding: 1rem 1.15rem 1.05rem; min-width: 0; }
+.postcard .t-title { transition: color 0.15s; }
+.postcard .t-title a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.postcard .t-title a:hover, .postcard:hover .t-title { color: var(--link); }
+.postcard .t-title a:focus-visible { outline: none; }
+.postcard:has(.t-title a:focus-visible) { border-color: var(--link); outline: 1px solid var(--link); }
+.postcard .t-sum { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.postcard-go { margin: 0.7rem 0 0; font-size: 0.8rem; color: var(--link); }
+.postcard-go span { display: inline-block; transition: transform 0.15s; }
+.postcard:hover .postcard-go span { transform: translateX(3px); }
+.postcards.compact .postcard { grid-template-columns: 10rem 1fr; }
+.postcards.compact .postcard.no-pic { grid-template-columns: 1fr; }
+.postcards.compact .pic { min-height: 6.5rem; }
+.postcards.compact .body { padding: 0.8rem 1rem 0.85rem; }
+.postcards.compact .t-title { font-size: 1.15rem; }
+.postcards.compact .t-sum { -webkit-line-clamp: 2; }
+.postcards.compact .postcard-go { display: none; }
+@media (max-width: 40rem) {
+  .postcard { grid-template-columns: 1fr; }
+  .postcard .pic { aspect-ratio: 16 / 9; min-height: 0; }
+  .postcard .t-title { font-size: 1.2rem; }
+  .postcards.compact .postcard { grid-template-columns: 6.5rem 1fr; }
+  .postcards.compact .pic { aspect-ratio: auto; min-height: 4.5rem; }
+  .postcards.compact .t-sum { display: none; }
+  .postcards.compact .t-title { font-size: 1.02rem; }
+  .postcards.compact .body { padding: 0.65rem 0.8rem; }
+}

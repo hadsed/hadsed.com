@@ -144,7 +144,7 @@ test("project page lists its posts and key notes; the index card shows title and
   assert.match(html, /<h1>Fixture House <span class="status status-active">active<\/span><\/h1>/);
   assert.match(html, /Started October 2026/);
   assert.match(html, /Started October 2026, last updated November 19th, 2026/);
-  assert.match(html, /Blog posts[\s\S]*href="\/blog\/2026-11-19-first-post\/">A first post<[\s\S]*November 19th, 2026/);
+  assert.match(html, /Blog posts[\s\S]*Nov 19th, 2026[\s\S]*href="\/blog\/2026-11-19-first-post\/">A first post</);
   assert.match(html, /Key notes[\s\S]*href="\/notes\/zz-fixture-plan-fit\/">Fitting a plan</);
   assert.doesNotMatch(html, /class="(orb|kind)"|<p class="meta">[^<]*·/);
   const index = read("projects/index.html");
