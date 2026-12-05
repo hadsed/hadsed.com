@@ -144,10 +144,9 @@ The base model for Carbon is Argon, but on the performance metrics and cost-perf
 
 Carbon does better on the single part (34 px vs 48 px) and Argon does better on the workbench (9 px vs 11 px). Those are pretty close--the single part performance is quite poor for both, so a larger spread is more acceptable.
 
-The below widgets help paint the picture better. Carbon misses one sample with significant pixel loss, hence its overall loss is brought up compared to Argon. Overall Carbon has more precise answers for the same cost.
+The below widgets help paint the picture better (large view tasks only). Carbon misses one sample with significant pixel loss, hence its overall loss is brought up compared to Argon. Overall Carbon has more precise answers for the same cost.
 
-![[pointing-figures/widgets.js|carbon-argon-overlap]]
-![[pointing-figures/widgets.js|carbon-argon-degradation]]
+![[pointing-figures/widgets.js|carbon-argon]]
 ## Open weight performance
 Performance for open weight models are notably bad. Some models have several percentage point errors on the trivial **same image** task. Many models were too poor to include in these results (the [[#List of models which completely failed the task|List of models]] section shows which ones).
 
