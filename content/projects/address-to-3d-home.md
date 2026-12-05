@@ -1,6 +1,6 @@
 ---
 title: Address to 3D home
-summary: A 3D model of a house from its street address.
+summary: Building a 3D model of a house using only its street address.
 year: 2026
 order: 3
 status: active
@@ -11,4 +11,4 @@ posts:
 ---
 <!-- Placeholder. Rewrite freely. -->
 
-Given a street address, assemble what is publicly known about the lot and the structure into a usable 3D model of the home, as a starting point for renovation and addition planning.
+Given a street address, assemble what is publicly known about the lot and the structure into a usable 3D model of the home as a starting point for renovation and addition planning.
