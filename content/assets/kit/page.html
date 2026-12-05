@@ -216,10 +216,12 @@ pre .c { color: #6f7a88; }
     <div class="ui-bar">
       <span class="ui-field"><span class="ui-label">loss</span>
       <span class="ui-seg sm" data-name="loss"><button value="px">pixel</button><button value="surf" aria-pressed="true">surface</button></span></span>
+      <span class="ui-field"><span class="ui-label">cell chart</span>
+      <span class="ui-seg sm" data-name="cc"><button value="dist" aria-pressed="true">distribution</button><button value="cls">grading class</button></span></span>
       <span class="ui-muted">test half, workbench, single-shot</span>
     </div>
     {{TABLE}}
-    <figcaption><span class="ui-fig-n">Figure 4</span>Mean loss over part families, <em>lower is better</em>; the bars under each number are the spread of single answers from 0 to 1. Pixel loss on the first two conditions always, since the view does not change there. Click a claude-fable-5 cell for its answers.
+    <figcaption><span class="ui-fig-n">Figure 4</span>Mean loss over part families, <em>lower is better</em>; the bars under each number are the spread of single answers from 0 to 1, or (cell chart) the share of answers in each grading class: a second <code>.spark.alt</code> in the cell, shown while an ancestor has <code>data-spark="alt"</code>. Pixel loss on the first two conditions always, since the view does not change there. Click a claude-fable-5 cell for its answers.
       <span class="src">Source: point-correspondence lab index, workbench test half, 2026-11.</span></figcaption>
   </figure>
   <details class="code"><summary>Markup</summary><pre>&lt;figure class="ui-fig"&gt;
@@ -435,4 +437,7 @@ pre .c { color: #6f7a88; }
     if (en.isIntersecting) links.forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id));
   }), { rootMargin: '-30% 0px -60% 0px' });
   document.querySelectorAll('section[id]').forEach((s) => io.observe(s));
+  // The cell chart toggle: the figure's data-spark swaps each cell's .spark for its .spark.alt (ui.css).
+  const fig4 = document.getElementById('figure');
+  fig4.addEventListener('ui:change', (e) => { if (e.detail.name === 'cc') { if (e.detail.value === 'cls') fig4.dataset.spark = 'alt'; else delete fig4.dataset.spark; } });
 </script>

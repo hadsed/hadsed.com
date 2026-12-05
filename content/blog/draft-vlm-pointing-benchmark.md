@@ -106,19 +106,13 @@ Useful to note that Claude makes no appearance along the frontier. In general it
 
 Sol-6.2 is probably the cheapest usable model. Terra-6.1 makes a number of "wrong place" mistakes (way off from the target), which is probably not usable in any applications. This highlights a significant gap along the frontier: fine-grained geometric spatial intelligence it is still quite costly.
 
-
-
->
-> Claude: On the large view change and on the workbench, Neon drops off the frontier and Astra-6.2 is the top (1.3% single part, 3.8% workbench). Sol-6.2 stays on the frontier in every view, and Argon or Carbon hold the middle on the workbench.
-
+In general, Open AI models seem to dominate the frontier on these benchmarks. Both Sol-6.2 and Astra-6.2 appear in every configuration.
 # Discussion
 ## Frontier progress
 When I first started building this benchmark we were at GPT-5.5, and results were pretty bad. GPT-5.6 was the turning point. I've grouped the models together so you can see this across the other vendors too.
 
 ![[pointing-figures/widgets.js|progress]]
 This seemed to coincide with applications that showcased CAD, digital asset creation, 3D simple scenes, and robotics capabilities later in the summer and fall. Gemini Robotics ER was the first model which had decent performance on this task, quickly followed by Fable and GPT-5.6.
-
-> Claude: Neon/Argon flag. The progress figure's Google chain is Gemini 3.1 Pro → Robotics-ER 2 → Argon → Neon, so it ends on the mid-tier model and skips Carbon, the current top tier. If the story is Neon vs Carbon, consider Carbon in the chain, or say why Neon is there (it is Google's best on the single part).
 
 Clearly now the latest frontier-class models don't have much trouble with this task in general (though the next section shows there are still hard cases). It would be interesting to modify this benchmark to make it more challenging so we can track further progress.
 ## Challenging cases

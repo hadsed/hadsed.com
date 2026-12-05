@@ -127,6 +127,22 @@ SHORT = {"same_image": "Same image", "view_roll": "Roll", "view_small": "Small v
 def info(c):
     unit = "Pixel loss, since the view does not change" if c in PIXEL else "Surface loss, or pixel loss with the toggle above"
     return f"{LABEL[c]} · {unit} · Mean over part families; lower is better · N = {nq[c]} questions, test half"
+CLS_COL = {"precise": "#2a9d8f", "near": "#8bbf5a", "mid": "#5b8fb9", "wrong_region": "#d08a2e", "background": "#d9534f",
+           "wrong_part": "#c0397a", "off_canvas": "#a33", "undecodable": "#7d8590"}
+
+
+def class_bar(rs):
+    """The alternative cell chart (.spark.alt): share of the cell's answers in each grading class, as widgets.js classBar."""
+    if len(rs) < 3: return ""
+    w, h = 80, 12; bw = w / len(CLS_ORDER); n = {}
+    for r in rs: n[r["cls"]] = n.get(r["cls"], 0) + 1
+    out = []
+    for i, c in enumerate(CLS_ORDER):
+        k = n.get(c, 0); bh = max(1, round(h * k / len(rs))) if k else 0
+        out.append(f'<rect x="{i*bw:.1f}" y="{h-bh}" width="{bw-1:.1f}" height="{bh}" fill="{CLS_COL[c]}"><title>{CLS[c][1]}: {k} of {len(rs)}</title></rect>')
+    return f'<svg class="spark alt" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="grading classes">{"".join(out)}</svg>'
+
+
 head = ('<tr><th data-sort>system</th>' + "".join(
     f'<th class="num" data-sort data-info="{e(info(c))}">{SHORT[c]}</th>' for c in conds) + '</tr>')
 
@@ -144,7 +160,7 @@ for k, s in enumerate(systems):
             return f'<span class="v{cls}">{fmt(v)}</span>{spark([x for x in (loss(r, mode) for r in rs) if x is not None])}'
         inner = val("surf") if c in PIXEL else f'<span data-for="loss" data-when="surf">{val("surf")}</span><span data-for="loss" data-when="px">{val("px")}</span>'
         attr = f' data-drawer="dr-{c}"' if a == OPEN_SYS else ""
-        tr.append(f'<td class="num"{attr}>{inner}</td>')
+        tr.append(f'<td class="num"{attr}>{inner}{class_bar(rs)}</td>')
     body.append(f'<tr>{"".join(tr)}</tr>')
     if a != OPEN_SYS: continue
     # drawer rows for this system: one per condition, the best answers first

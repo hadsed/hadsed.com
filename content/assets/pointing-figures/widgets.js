@@ -76,19 +76,20 @@ async function slice(k) {
   });
   return cache[k];
 }
-// Gemma 4 and Qwen3-VL-235B ran three answers per question; every model is scored on its best one (Had, 2026-12-03).
+// Some models ran 3 to 5 answers per question; every model is scored on its best one.
 // One rule: per question keep the whole attempt with the lowest pixel loss (a miss counts as worst).
 // Its dot, class, pixel loss and surface loss all come from that one attempt, whatever the toggle shows.
-// Only BEST_OF models; the older roster's 3-5 repeats stay as they were (averaged per question) pending Had.
-const BEST_OF = new Set(["gemma4-31b", "qwen3-vl-235b"]);
+// Every model with repeats (Had, 2026-12-04): one answer per question, everywhere.
 function bestOfReps(R, systems) {
   const by = new Map();
   for (const r of R) { const id = r.sys + ":" + r.cond + ":" + r.stem; if (!by.has(id)) by.set(id, []); by.get(id).push(r); }
   const lo = (v) => v == null ? Infinity : v, out = [];
   for (const rs of by.values()) {
-    if (rs.length === 1 || !BEST_OF.has(systems[rs[0].sys].alias)) { out.push(...rs); continue; }
+    if (rs.length === 1) { out.push(rs[0]); continue; }
     const b = rs.reduce((x, y) => lo(y.lpx) < lo(x.lpx) ? y : x);
-    out.push({...b, rep: 0, nrep: rs.length});
+    // cost and time stay per answer: the mean over every attempt, so picking the best one does not pick its price
+    const avgOf = (k) => { const v = rs.map((r) => r[k]).filter((x) => x != null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : b[k]; };
+    out.push({...b, rep: 0, nrep: rs.length, cost: avgOf("cost"), wall: avgOf("wall")});
   }
   return out;
 }
@@ -658,7 +659,7 @@ function droneFig(root) {
 // Picked by figure-build/discussion_picks.py (CHAINS there must match PROGRESS_CHAINS here).
 const PROGRESS_CHAINS = {OpenAI: ["gpt-5.5", "gpt", "gpt-6.2-astra"], Anthropic: ["opus-5", "claude-fable-5", "fable-5.2"],
                          Google: ["gemini", "gemini-robotics", "gemini-4-argon", "gemini-4-neon"]};
-const PROGRESS_PICKS = {"OpenAI": {"zs_v1": [["hinge_001555_s20260506", "view60"], ["waffle_plate_017837_s20260505", "view20"], ["mesh_panel_013785_s20260505", "view60"]], "zs_wb": [["workbench_battery_holder_000098_s20260506", "view_large"], ["workbench_t_slot_rail_019540_s20260505", "view_large"], ["workbench_bearing_retainer_cap_002669_s20260505", "view_small"]]}, "Anthropic": {"zs_v1": [["battery_holder_000098_s20260506", "view60"], ["f_bracket_014000_s20260505", "view20"], ["waffle_plate_017837_s20260505", "view20"]], "zs_wb": [["workbench_bearing_retainer_cap_002669_s20260505", "view_large"], ["workbench_f_bracket_014000_s20260505", "view_small"], ["workbench_sprocket_001611_s20260505", "view_large"]]}, "Google": {"zs_v1": [["mesh_panel_013785_s20260505", "view60"], ["battery_holder_000098_s20260506", "view20"], ["cable_routing_panel_004986_s20260505", "view60"]], "zs_wb": [["workbench_sprocket_001611_s20260505", "view_large"], ["workbench_waffle_plate_017837_s20260505", "view_small"], ["workbench_bearing_retainer_cap_002669_s20260505", "view_large"]]}};
+const PROGRESS_PICKS = {"OpenAI": {"zs_v1": [["mesh_panel_013785_s20260505", "view60"], ["waffle_plate_017837_s20260505", "view20"], ["f_bracket_014000_s20260505", "view60"]], "zs_wb": [["workbench_battery_holder_000098_s20260506", "view_large"], ["workbench_t_slot_rail_019540_s20260505", "view_large"], ["workbench_wing_nut_002526_s20260505", "view_small"]]}, "Anthropic": {"zs_v1": [["keyhole_plate_007416_s20260505", "view60"], ["mesh_panel_013785_s20260505", "view20"], ["connector_faceplate_017282_s20260505", "view20"]], "zs_wb": [["workbench_bearing_retainer_cap_002669_s20260505", "view_large"], ["workbench_keyhole_plate_007416_s20260505", "view_small"]]}, "Google": {"zs_v1": [["battery_holder_000098_s20260506", "view20"], ["mesh_panel_013785_s20260505", "view20"], ["hinge_001555_s20260506", "view60"]], "zs_wb": [["workbench_sprocket_001611_s20260505", "view_large"], ["workbench_f_bracket_014000_s20260505", "view_large"], ["workbench_grease_nipple_006956_s20260505", "view_small"]]}};
 const VIEWS = {zs_v1: ["view20", "view60"], zs_wb: ["view_small", "view_large"]};
 // defaults (Had, 2026-12-04): workbench, large view, pixel loss
 const LARGE = new Set(["view60", "view_large"]);
