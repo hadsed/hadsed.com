@@ -95,7 +95,7 @@ I've put a small explorer here to review individual samples easily. It's helpful
 
 ![[pointing-figures/widgets.js|explorer]]
 ## Performance table
-The results are in the table below. The cells show the mean metric, either pixel or surface loss. The histogram in each cell shows the distribution of that metric for that model-task pair. Clicking a cell opens an inline explorer for reviewing individual samples. Lower is better.
+The results are in the table below. The cells show the mean metric, either pixel or surface loss, so lower is better. The plot on each cell is the distribution of the loss, but that can be toggled to show the grading classes instead. Clicking a cell opens an inline explorer for displaying the sample counts per grading class and reviewing individual samples.
 
 ![[pointing-figures/widgets.js|results-single-shot]]
 ## Pareto frontier
@@ -104,11 +104,10 @@ Neon outperforms Argon on accuracy but thinks a lot more (Neon does around 1450 
 
 Useful to note that Claude makes no appearance along the frontier. In general it is both more costly and worse performing than others at a similar class.
 
-Terra-6.1 is technically the cheapest usable model, but at only 4x less cost than Sol-6.2 with the number of mistakes it makes, it's probably not
+Sol-6.2 is probably the cheapest usable model. Terra-6.1 makes a number of "wrong place" mistakes (way off from the target), which is probably not usable in any applications. This highlights a significant gap along the frontier: fine-grained geometric spatial intelligence it is still quite costly.
 
-> Claude: Argon ($0.005, 1.36%) and Sol-6.2 ($0.004, 1.56%) are the value picks. Argon's cost is almost all input (two images and the prompt), because it barely thinks. Argon is retiring on Dec 15 and Carbon/Argon prices doubled on Dec 1, so at today's prices Argon would cost about the same as Astra-6.2.
->
-> Claude: Terra-6.1 at $0.001 (3.4%) is the cheapest model that is usable on this view. Below it, Luna-6 and the two cheap open-weights models (Gemma 4 31B and Qwen3-VL-235B, under $0.0003) are on the frontier only because they are cheap: 11 to 17% loss.
+
+
 >
 > Claude: On the large view change and on the workbench, Neon drops off the frontier and Astra-6.2 is the top (1.3% single part, 3.8% workbench). Sol-6.2 stays on the frontier in every view, and Argon or Carbon hold the middle on the workbench.
 

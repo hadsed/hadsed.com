@@ -100,8 +100,8 @@ const lossOf = (r, mode) => mode === "px" || PIXEL.has(r.condK) ? r.lpx : r.lsur
 const lossLine = (c, m) => m === "px" || PIXEL.has(c)
   ? `Pixel loss · Distance in the target image, in pixels (capped at the 724 px diagonal)${m === "surf" ? " · No surface loss here: the camera does not move" : ""}`
   : "Surface loss · Distance along the part's surface, as % of its geodesic diameter";
-// the loss toggle every table shares: pixel or surface; surface is the default
-const lossSeg = (name = "loss") => `<span class="ui-field"><span class="ui-label">loss</span><span class="ui-seg" data-name="${name}"><button value="px">pixel</button><button value="surf" aria-pressed="true">surface</button></span></span>`;
+// the loss toggle every table shares: pixel or surface; pixel is the default (Had, 2026-12-04)
+const lossSeg = (name = "loss") => `<span class="ui-field"><span class="ui-label">loss</span><span class="ui-seg" data-name="${name}"><button value="px" aria-pressed="true">pixel</button><button value="surf">surface</button></span></span>`;
 // a cell's or a group's loss: mean over part families of the mean over that family's answers
 // stat: "mean" (the default) or "median" over the part families; repeats are already reduced to the best answer (bestOfReps)
 function famMean(rs, mode, stat = "mean") {
@@ -212,13 +212,13 @@ async function table(root, key, harness, host) {
   const val = (rs, m, t, c) => { const v = famMean(rs, m, t); return `<span class="v${v != null && Math.abs(v - best[m + t + c]) < 1e-12 ? " best" : ""}">${lossStr(v, unitOf(c, m))}</span>${spark(rs.map((r) => lossOf(r, m)).filter((x) => x != null))}`; };
   // the details card follows the loss and statistic toggles (rewritten on each change below)
   const info = (c, m, t = "mean") => `${LABEL[c]} · ${lossLine(c, m)} · ${STAT_LINE[t]}; lower is better · N = ${nOf(c)} questions`;
-  const head = `<tr><th data-sort data-resize="model" data-w="9rem">model</th>` + (harness ? `<th data-sort data-info="Harness · The coding agent the model runs inside">harness</th><th data-sort data-info="Effort · The model's reasoning effort setting inside the harness">effort</th>` : "") + conds.map((c) => `<th class="num" data-sort data-c="${c}" data-info="${esc(info(c, "surf"))}">${esc(SHORT[c] || LABEL[c])}</th>`).join("")
+  const head = `<tr><th data-sort data-resize="model" data-w="9rem">model</th>` + (harness ? `<th data-sort data-info="Harness · The coding agent the model runs inside">harness</th><th data-sort data-info="Effort · The model's reasoning effort setting inside the harness">effort</th>` : "") + conds.map((c) => `<th class="num" data-sort data-c="${c}" data-info="${esc(info(c, "px"))}">${esc(SHORT[c] || LABEL[c])}</th>`).join("")
     + (harness ? `<th class="num" data-sort data-info="Precise · Answers within r = 6.7 px · one answer per question">precise</th><th class="num" data-sort data-info="Cost · Mean dollars per question">$ / question</th><th class="num" data-sort data-info="Time · Median wall time per question">time</th>` : "") + `</tr>`;
   const ncol = 1 + conds.length + (harness ? 5 : 0);
   // harness rows carry "Harness · model · effort" as one label; the table shows model and harness as their own columns
   if (harness) for (const s of sl.systems) if (!s.hname) { const [h, m, e] = s.label.split(" · "); Object.assign(s, {hname: h, model: m, effort: e}); }
   let systems = sl.systems.slice();
-  if (harness) systems.sort((a, b) => famMean(cellRows(sl, a.alias, conds[0]), "surf") - famMean(cellRows(sl, b.alias, conds[0]), "surf"));
+  if (harness) systems.sort((a, b) => famMean(cellRows(sl, a.alias, conds[0]), "px") - famMean(cellRows(sl, b.alias, conds[0]), "px"));
   const rowOf = (s) => {
     const si = sl.systems.indexOf(s);
     let h = harness
@@ -228,7 +228,7 @@ async function table(root, key, harness, host) {
       const rs = cellRows(sl, s.alias, c);
       if (!rs.length) { h += `<td class="num na">—</td>`; continue; }
       // one number per loss and statistic; the toggles show one (shown() below)
-      const inner = LOSSES.flatMap((m) => STATS.map((t) => `<span data-lm="${m}" data-lt="${t}"${m === "surf" && t === "mean" ? "" : " hidden"}>${val(rs, m, t, c)}</span>`)).join("");
+      const inner = LOSSES.flatMap((m) => STATS.map((t) => `<span data-lm="${m}" data-lt="${t}"${m === "px" && t === "mean" ? "" : " hidden"}>${val(rs, m, t, c)}</span>`)).join("");
       h += `<td class="num" data-drawer="ptw-${n}-${si}-${c}" data-a="${esc(s.alias)}" data-c="${c}">${inner}${classBar(rs)}</td>`;
     }
     if (harness) {
@@ -241,7 +241,7 @@ async function table(root, key, harness, host) {
   };
   // grouping: by maker or by class (smartest, mid, small, ...); inside a group, best first by mean loss over the columns
   const canGroup = harness || systems.every((s) => s.company && s.tier && s.access);
-  const avg = (s) => { const v = conds.map((c) => famMean(cellRows(sl, s.alias, c), "surf")).filter((x) => x != null);
+  const avg = (s) => { const v = conds.map((c) => famMean(cellRows(sl, s.alias, c), "px")).filter((x) => x != null);
     return v.length ? v.reduce((a, b) => a + b, 0) / v.length : Infinity; };
   const body = (by) => {
     if (!canGroup || by === "none") return systems.map(rowOf).join("");
@@ -259,7 +259,7 @@ async function table(root, key, harness, host) {
     ${toggle || grouper ? `<div class="ui-bar">${grouper}${toggle}</div>` : ""}
     <div class="ui-table"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div>
     <figcaption>Loss over part families, <em>lower is better</em>; the bars under each number are the spread of single answers from 0 to 1, or their grading classes. Click a cell for its answers.</figcaption></figure>`;
-  const mode = () => H.querySelector('.ui-seg[data-name="loss"]')?.dataset.value || "surf";
+  const mode = () => H.querySelector('.ui-seg[data-name="loss"]')?.dataset.value || "px";
   const stat = () => H.querySelector('.ui-seg[data-name="stat"]')?.dataset.value || "mean";
   const shown = () => { const m = mode(), t = stat(); for (const el of root.querySelectorAll("tbody [data-lm]")) el.hidden = el.dataset.lm !== m || el.dataset.lt !== t; };
   // a new grouping redraws the body; ui.js then re-applies any column sort inside the groups.
@@ -297,10 +297,10 @@ async function singleShot(root) {
   await Promise.all([slice("zs_v1"), slice("zs_wb")]);
   const n = root.dataset.n;
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope>
-    <div class="ui-bar"><span class="ui-field"><span class="ui-label">scenario</span><span class="ui-seg" data-name="ds"><button value="v1" aria-pressed="true">single part</button><button value="wb">workbench</button></span></span></div>
+    <div class="ui-bar"><span class="ui-field"><span class="ui-label">scenario</span><span class="ui-seg" data-name="ds"><button value="v1">single part</button><button value="wb" aria-pressed="true">workbench</button></span></span></div>
     <div class="ui-bar"><span class="ui-field"><span class="ui-label">group</span><span class="ui-seg" data-name="group"><button value="company" aria-pressed="true">maker</button><button value="tier">class</button><button value="access">open / closed</button></span></span>
       ${lossSeg()}${statSeg()}${ccSeg()}</div>
-    <div data-for="ds" data-when="v1" data-n="${n}a"></div><div data-for="ds" data-when="wb" data-n="${n}b" hidden></div>
+    <div data-for="ds" data-when="v1" data-n="${n}a" hidden></div><div data-for="ds" data-when="wb" data-n="${n}b"></div>
 </figure>`;
   const fig = root.querySelector("figure");
   fig.addEventListener("ui:change", (e) => { if (e.detail.name === "cc") ccSet(fig, e.detail.value); });
@@ -337,11 +337,11 @@ const mean = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 async function explorer(root) {
   const S = {};
   for (const k of SLICES.explorer) S[k] = await slice(k);
-  const ex = {mode: "zs", ds: "v1", cond: null, qi: 0, qs: [], sel: new Set()};
+  const ex = {mode: "zs", ds: "wb", cond: null, qi: 0, qs: [], sel: new Set()};
   const cur = () => S[(ex.mode === "zs" ? "zs_" : "h_") + (ex.ds === "v1" ? "v1" : "wb")];
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope>
     <div class="ui-bar">${S.h_v1 ? `<span class="ui-seg" data-name="xm"><button value="zs" aria-pressed="true">single-shot</button><button value="h">harness</button></span>` : ""}
-      <span class="ui-field"><span class="ui-label">scenario</span><span class="ui-seg" data-name="xd"><button value="v1" aria-pressed="true">single part</button><button value="wb">workbench</button></span></span></div>
+      <span class="ui-field"><span class="ui-label">scenario</span><span class="ui-seg" data-name="xd"><button value="v1">single part</button><button value="wb" aria-pressed="true">workbench</button></span></span></div>
     <div data-pick></div><div data-body></div></figure>`;
   const pick = root.querySelector("[data-pick]"), body = root.querySelector("[data-body]");
   const sysOf = (sl, a) => sl.systems.find((s) => s.alias === a);
@@ -358,7 +358,7 @@ async function explorer(root) {
       (want.length ? want : sl.systems.slice(0, 3).map((s) => s.alias)).forEach((a) => keep.push(a));
     }
     ex.sel = new Set(keep);
-    if (!sl.conds.includes(ex.cond)) ex.cond = sl.conds[Math.min(2, sl.conds.length - 1)];
+    if (!sl.conds.includes(ex.cond)) ex.cond = sl.conds.find((c) => LARGE.has(c)) || sl.conds[sl.conds.length - 1];
     ex.qs = [...new Set(sl.R.filter((r) => r.condK === ex.cond).map((r) => r.stem))].sort((a, b) => a - b);
     ex.qi = 0;
     const nn = Math.max(1, ex.qs.length);
@@ -446,9 +446,9 @@ const RING_LEGEND = (ans) => `<div class="ui-legend boxed" style="margin-top:0.8
 const truthMark = (tgt, k) => `<circle cx="${tgt[0]}" cy="${tgt[1]}" r="${R6 * 1.6}" fill="none" stroke="#22c55e" stroke-width="${1.6 * k}"/><circle cx="${tgt[0]}" cy="${tgt[1]}" r="${2 * k}" fill="#22c55e"/>`;
 async function taskFig(root) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
-  const st = {ds: "zs_v1", cond: "view60"};
+  const st = {ds: "zs_wb", cond: "view_large"};
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">
-      <span class="ui-field"><span class="ui-label">scenario</span><span class="ui-seg" data-name="td"><button value="zs_v1" aria-pressed="true">single part</button><button value="zs_wb">workbench</button></span></span>
+      <span class="ui-field"><span class="ui-label">scenario</span><span class="ui-seg" data-name="td"><button value="zs_v1">single part</button><button value="zs_wb" aria-pressed="true">workbench</button></span></span>
     </div><div class="ui-bar" data-conds></div><div data-body></div></figure>`;
   const condBar = root.querySelector("[data-conds]"), body = root.querySelector("[data-body]");
   function conds() {
@@ -660,7 +660,9 @@ const PROGRESS_CHAINS = {OpenAI: ["gpt-5.5", "gpt", "gpt-6.2-astra"], Anthropic:
                          Google: ["gemini", "gemini-robotics", "gemini-4-argon", "gemini-4-neon"]};
 const PROGRESS_PICKS = {"OpenAI": {"zs_v1": [["hinge_001555_s20260506", "view60"], ["waffle_plate_017837_s20260505", "view20"], ["mesh_panel_013785_s20260505", "view60"]], "zs_wb": [["workbench_battery_holder_000098_s20260506", "view_large"], ["workbench_t_slot_rail_019540_s20260505", "view_large"], ["workbench_bearing_retainer_cap_002669_s20260505", "view_small"]]}, "Anthropic": {"zs_v1": [["battery_holder_000098_s20260506", "view60"], ["f_bracket_014000_s20260505", "view20"], ["waffle_plate_017837_s20260505", "view20"]], "zs_wb": [["workbench_bearing_retainer_cap_002669_s20260505", "view_large"], ["workbench_f_bracket_014000_s20260505", "view_small"], ["workbench_sprocket_001611_s20260505", "view_large"]]}, "Google": {"zs_v1": [["mesh_panel_013785_s20260505", "view60"], ["battery_holder_000098_s20260506", "view20"], ["cable_routing_panel_004986_s20260505", "view60"]], "zs_wb": [["workbench_sprocket_001611_s20260505", "view_large"], ["workbench_waffle_plate_017837_s20260505", "view_small"], ["workbench_bearing_retainer_cap_002669_s20260505", "view_large"]]}};
 const VIEWS = {zs_v1: ["view20", "view60"], zs_wb: ["view_small", "view_large"]};
-const scenarioSeg = (name) => `<span class="ui-field"><span class="ui-label">scenario</span><span class="ui-seg" data-name="${name}"><button value="zs_v1" aria-pressed="true">single part</button><button value="zs_wb">workbench</button></span></span>`;
+// defaults (Had, 2026-12-04): workbench, large view, pixel loss
+const LARGE = new Set(["view60", "view_large"]);
+const scenarioSeg = (name) => `<span class="ui-field"><span class="ui-label">scenario</span><span class="ui-seg" data-name="${name}"><button value="zs_v1">single part</button><button value="zs_wb" aria-pressed="true">workbench</button></span></span>`;
 // a modal of whole questions: the marked source beside the target with every listed answer, in its model's colour
 function fillQuestionModal(root, sl, qs) {
   const dlg = dialogFor(root);
@@ -675,7 +677,7 @@ function fillQuestionModal(root, sl, qs) {
 }
 async function progressFig(root) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
-  const st = {maker: "OpenAI", k: "zs_v1", t: "mean"};
+  const st = {maker: "OpenAI", k: "zs_wb", t: "mean"};
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">
       <span class="ui-field"><span class="ui-label">maker</span><span class="ui-seg" data-name="pm">${Object.keys(PROGRESS_CHAINS).map((m, i) => `<button value="${m}" aria-pressed="${!i}">${m.toLowerCase()}</button>`).join("")}</span></span>
       ${scenarioSeg("pk")}${statSeg("pt")}</div><div data-body></div></figure>`;
@@ -730,7 +732,7 @@ const missesOf = (sl, a) => sl.R.filter((r) => r.sysA === a && r.err != null && 
 const shortName = (sl, a) => sl.systems.find((x) => x.alias === a).label.replace(/^claude-/, "");
 async function missesFig(root) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
-  let k = "zs_v1", lists = [], page = [];
+  let k = "zs_wb", lists = [], page = [];
   const PER = 5;
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("mk")}</div><div data-body></div></figure>`;
   const body = root.querySelector("[data-body]");
@@ -773,7 +775,7 @@ async function missesFig(root) {
 // grading class on the question. Columns: most models wrong first. A square opens the question.
 async function overlapFig(root) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
-  let k = "zs_v1", qs = [];
+  let k = "zs_wb", qs = [];
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("ovk")}</div><div data-body></div></figure>`;
   const body = root.querySelector("[data-body]");
   const SEV = {precise: 0, near: 1, mid: 2, wrong_region: 3, background: 4, wrong_part: 5, off_canvas: 6, undecodable: 7};
@@ -816,11 +818,11 @@ const DEGRADE = {OpenAI: ["gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-
 // pick: the models checked at the start, when the rows are a picker table (unchecked rows fold away)
 async function degradeFig(root, groups = DEGRADE, ref = [], pick = null) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
-  const st = {k: "zs_v1", cond: "view20", sel: pick && new Set(pick), open: false};
+  const st = {k: "zs_wb", cond: "view_large", sel: pick && new Set(pick), open: false};
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("dk")}</div><div class="ui-bar" data-conds></div><div data-body></div></figure>`;
   const condBar = root.querySelector("[data-conds]"), body = root.querySelector("[data-body]");
   function conds() {
-    const vs = VIEWS[st.k]; if (!vs.includes(st.cond)) st.cond = vs[0];
+    const vs = VIEWS[st.k]; if (!vs.includes(st.cond)) st.cond = vs[vs.length - 1];
     condBar.innerHTML = `<span class="ui-field"><span class="ui-label">view</span><span class="ui-seg" data-name="dc">${vs.map((c) => `<button value="${c}" aria-pressed="${c === st.cond}">${esc(TOG[c])}</button>`).join("")}</span></span>`;
     window.ui.init(condBar); draw();
   }
@@ -865,12 +867,12 @@ async function degradeFig(root, groups = DEGRADE, ref = [], pick = null) {
 // billed cost) and the reference rows are left out.
 async function frontierFig(root) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
-  const st = {k: "zs_v1", cond: "view20", acc: "all", m: "surf"};
+  const st = {k: "zs_wb", cond: "view_large", acc: "all", m: "px"};
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("fk")}<span class="ui-field"><span class="ui-label">models</span><span class="ui-seg" data-name="fa"><button value="all" aria-pressed="true">all</button><button value="closed API">closed</button><button value="open weights">open weights</button></span></span></div><div class="ui-bar" data-conds></div><div data-body></div>
 </figure>`;
   const condBar = root.querySelector("[data-conds]"), body = root.querySelector("[data-body]");
   function conds() {
-    const vs = VIEWS[st.k]; if (!vs.includes(st.cond)) st.cond = vs[0];
+    const vs = VIEWS[st.k]; if (!vs.includes(st.cond)) st.cond = vs[vs.length - 1];
     condBar.innerHTML = `<span class="ui-field"><span class="ui-label">view</span><span class="ui-seg" data-name="fc">${vs.map((c) => `<button value="${c}" aria-pressed="${c === st.cond}">${esc(TOG[c])}</button>`).join("")}</span></span>
       <span class="ui-field"><span class="ui-label">loss</span><span class="ui-seg" data-name="fl">${[["px", "pixel"], ["surf", "surface"]].map(([v, t]) => `<button value="${v}" aria-pressed="${v === st.m}">${t}</button>`).join("")}</span></span>`;
     window.ui.init(condBar); draw();
@@ -941,14 +943,14 @@ const OPEN_DEFAULT = ["muse-spark-open", "qwen3-vl-235b", "gemma4-31b", "qwen3.8
 const OPEN_REF = "gpt-6.2-astra", OPEN_REF_COL = "#8b949e";
 const openKey = (a, c0) => `<i class="ui-swatch" style="--c:${c0}"></i>`;
 // the view each scenario opens on (the first view change); the question stems are from figure-build/discussion_picks.py
-const OPEN_PICK = {"zs_v1": ["grease_nipple_006956_s20260505", "view20"], "zs_wb": ["workbench_t_pipe_fitting_000436_s20260505", "view_small"]};
+const OPEN_PICK = {"zs_v1": ["grease_nipple_006956_s20260505", "view60"], "zs_wb": ["workbench_t_pipe_fitting_000436_s20260505", "view_large"]};
 const OPEN_ROWS = () => [...OPEN_GROUPS.flatMap(([g, as, cs]) => as.map((a, i) => ({a, g, c0: cs[i]}))), {a: OPEN_REF, g: "Reference", c0: OPEN_REF_COL}];
 // one question at a time: source, target, and every open-weights and reference answer on the target, zoomed;
 // a table of each model's error on that question below. ← → (or the flipper) step through the scenario's questions.
 async function openFig(root) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
   // sel: the models whose crosses are drawn, picked in the table (every one to start); the reference has no cross
-  const st = {k: "zs_v1", cond: OPEN_PICK.zs_v1[1], qi: 0, qs: [], sel: new Set(OPEN_DEFAULT), open: false};
+  const st = {k: "zs_wb", cond: OPEN_PICK.zs_wb[1], qi: 0, qs: [], sel: new Set(OPEN_DEFAULT), open: false};
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("ok")}</div><div data-pick></div><div data-body></div></figure>`;
   const pick = root.querySelector("[data-pick]"), body = root.querySelector("[data-body]");
   function controls() {
@@ -996,7 +998,7 @@ async function openFig(root) {
 // the loss of every open-weights and Meta model, and the best closed model for reference, on every condition
 async function openTable(root) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
-  let k = "zs_v1", m = "surf", t = "mean";
+  let k = "zs_wb", m = "px", t = "mean";
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("otk")}</div><div class="ui-bar">${lossSeg("otl")}${statSeg("ott")}${ccSeg("otc")}</div><div data-body></div></figure>`;
   const body = root.querySelector("[data-body]");
   function draw() {
