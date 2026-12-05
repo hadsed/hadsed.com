@@ -4,6 +4,8 @@ date: 2026-12-04
 summary: A benchmark that gives a VLM a CAD part from one camera view with a marked point on its surface and prompts it to mark the same point from a different camera view. Performance and cost results are included for open and closed models.
 hero_image: "[[pointing-hero.gif]]"
 hero_image_alt: A single target point is marked on part on a workbench from one camera angle. The animation zooms out and shifts to a second camera angle with predicted points marked over a target bullseye to visualize accuracy.
+share_image: "[[pointing-share.jpg]]"
+share_image_alt: Every model's answer for one marked point on a workbench part, ringed around the true point; 6 of 43 answers land within 6.7 px
 ---
 ![[pointing-hero.gif]]
 # Intro
