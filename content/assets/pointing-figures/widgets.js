@@ -752,7 +752,7 @@ async function progressFig(root) {
 // "Wrong" is every graded answer outside r (not precise), largest pixel error first. Each model's row pages
 // through them five at a time; a card opens the row's whole list in the modal.
 // Google's best differs by scenario: Neon on the single part, Argon on the workbench
-const MISS_BY = {zs_v1: ["gpt-6.2-astra", "fable-5.2", "gemini-4-neon"], zs_wb: ["gpt-6.2-astra", "fable-5.2", "gemini-4-argon"]};
+const MISS_BY = {zs_v1: ["gpt-6.2-astra", "fable-5.2", "gemini-4-neon"], zs_wb: ["gpt-6.2-astra", "fable-5.2", "gemini-4-neon"]};
 const missesOf = (sl, a) => sl.R.filter((r) => r.sysA === a && r.err != null && r.cls !== "precise").sort((x, y) => y.err - x.err);
 const shortName = (sl, a) => sl.systems.find((x) => x.alias === a).label.replace(/^claude-/, "");
 async function missesFig(root) {
