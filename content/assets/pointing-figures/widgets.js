@@ -5,6 +5,7 @@
 //   open-weights-degradation (the degradation figure on the open-weights models)
 //   surface-examples (a carousel of questions where a click close in pixels is far along the surface)
 //   and the discussion figures: progress · misses · misses-overlap · degradation · open-weights (one question at a time) · open-weights-table
+//   carbon-argon-overlap · carbon-argon-degradation (the two figures above on Gemini 4 Carbon and Argon only)
 // The post is single-shot only (2026-11-30): the explorer shows no harness switch unless its slices are listed in SLICES.
 // The site turns each embed into <div class="widget-mount" data-widget="<name>"> and loads this module once.
 // Everything is drawn with the figure kit (hadsed.com/design-system: ui.css + ui.js), which the page loads:
@@ -17,7 +18,7 @@ const VER = new URL(import.meta.url).search;
 const SLICES = {explorer: ["zs_v1", "zs_wb"], "results-single-part": ["zs_v1"], "results-single-shot": ["zs_v1", "zs_wb"],
                 "results-workbench": ["zs_wb"], "results-harness-workbench": ["h_wb"],
                 task: ["zs_v1", "zs_wb"], answers: ["zs_wb"], grading: ["zs_v1", "zs_wb"], goal: [], drone: [],
-                progress: ["zs_v1", "zs_wb"], misses: ["zs_v1", "zs_wb"], "misses-overlap": ["zs_v1", "zs_wb"], degradation: ["zs_v1", "zs_wb"], "open-weights": ["zs_v1", "zs_wb"], "open-weights-table": ["zs_v1", "zs_wb"], "surface-examples": ["zs_v1", "zs_wb"], "open-weights-degradation": ["zs_v1", "zs_wb"]};
+                progress: ["zs_v1", "zs_wb"], misses: ["zs_v1", "zs_wb"], "misses-overlap": ["zs_v1", "zs_wb"], degradation: ["zs_v1", "zs_wb"], "open-weights": ["zs_v1", "zs_wb"], "open-weights-table": ["zs_v1", "zs_wb"], "surface-examples": ["zs_v1", "zs_wb"], "open-weights-degradation": ["zs_v1", "zs_wb"], "carbon-argon-degradation": ["zs_v1", "zs_wb"], "carbon-argon-overlap": ["zs_v1", "zs_wb"]};
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const R6 = 6.7, RINGS = [R6, 2 * R6, 3 * R6], RING_COL = ["#22c55e", "#eab308", "#ef4444"], ANSWER = "#3b82f6";
 const PIXEL = new Set(["same_image", "exact_2d", "view_roll"]);
@@ -774,19 +775,20 @@ async function missesFig(root) {
 // ---------- discussion: where the best models' misses overlap ----------
 // One column per question that at least one of them got wrong, one row per model; each square is that model's
 // grading class on the question. Columns: most models wrong first. A square opens the question.
-async function overlapFig(root) {
+// by: {slice: [aliases]}, the rows per scenario (MISS_BY by default; the Carbon vs Argon figure passes its pair)
+async function overlapFig(root, by = MISS_BY) {
   const S = {zs_v1: await slice("zs_v1"), zs_wb: await slice("zs_wb")};
   let k = "zs_wb", qs = [];
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope><div class="ui-bar">${scenarioSeg("ovk")}</div><div data-body></div></figure>`;
   const body = root.querySelector("[data-body]");
   const SEV = {precise: 0, near: 1, mid: 2, wrong_region: 3, background: 4, wrong_part: 5, off_canvas: 6, undecodable: 7};
   function draw() {
-    const sl = S[k], sys = MISS_BY[k].map((a) => sl.systems.find((s) => s.alias === a));
-    const by = new Map();
-    for (const r of sl.R) { const m = MISS_BY[k].indexOf(r.sysA); if (m < 0) continue; const key = r.stem + ":" + r.condK;
-      if (!by.has(key)) by.set(key, {stem: r.stemK, cond: r.condK, rs: MISS_BY[k].map(() => null)}); const q = by.get(key); if (!q.rs[m]) q.rs[m] = r; }
+    const sl = S[k], sys = by[k].map((a) => sl.systems.find((s) => s.alias === a));
+    const qm = new Map();
+    for (const r of sl.R) { const m = by[k].indexOf(r.sysA); if (m < 0) continue; const key = r.stem + ":" + r.condK;
+      if (!qm.has(key)) qm.set(key, {stem: r.stemK, cond: r.condK, rs: by[k].map(() => null)}); const q = qm.get(key); if (!q.rs[m]) q.rs[m] = r; }
     const wrong = (r) => r && r.cls !== "precise";
-    qs = [...by.values()].filter((q) => q.rs.some(wrong)).map((q) => ({...q, n: q.rs.filter(wrong).length, sev: q.rs.reduce((a, r) => a + (r ? SEV[r.cls] ?? 7 : 0), 0)}));
+    qs = [...qm.values()].filter((q) => q.rs.some(wrong)).map((q) => ({...q, n: q.rs.filter(wrong).length, sev: q.rs.reduce((a, r) => a + (r ? SEV[r.cls] ?? 7 : 0), 0)}));
     qs.sort((a, b) => b.n - a.n || b.rs.map((r) => wrong(r) ? 1 : 0).join("").localeCompare(a.rs.map((r) => wrong(r) ? 1 : 0).join("")) || b.sev - a.sev);
     const cols = qs.length;
     const cell = (q, m, i) => { const r = q.rs[m];
@@ -800,7 +802,7 @@ async function overlapFig(root) {
   root.addEventListener("click", (e) => {
     const t = e.target.closest(".ui-heat .cell[data-modal]");
     if (!t) return;
-    const sl = S[k], sys = MISS_BY[k].map((a) => sl.systems.find((s) => s.alias === a));
+    const sl = S[k], sys = by[k].map((a) => sl.systems.find((s) => s.alias === a));
     t.dataset.modal = fillQuestionModal(root, sl, qs.map((q) => ({stem: q.stem, cond: q.cond,
       sets: q.rs.flatMap((r, m) => r && r.pred ? [{p: r.pred, c: sys[m].colour}] : []),
       legend: `<div class="ui-table compact airy" style="margin-top:0.85rem;box-shadow:none"><table><thead><tr><th>model</th><th class="num">pixel error</th><th>class</th></tr></thead><tbody>${q.rs.map((r, m) =>
@@ -808,6 +810,10 @@ async function overlapFig(root) {
   });
   draw();
 }
+
+// ---------- discussion: Gemini 4 Carbon against Argon, the model it is built on ----------
+// the same two figures as above (misses overlap, degradation), on just the pair, to look for a regression
+const CA = ["gemini-4-carbon", "gemini-4-argon"], CA_BY = {zs_v1: CA, zs_wb: CA}, CA_GROUPS = {Google: CA};
 
 // ---------- discussion: degradation across the frontier ----------
 // Each maker's current models, from its largest class to its smallest (the class is the maker's own: smartest, mid,
@@ -1063,7 +1069,7 @@ function mountAll() {
       : name === "explorer" ? explorer(el) : name === "results-harness-workbench" ? table(el, "h_wb", true)
       : name === "results-single-shot" ? singleShot(el)
       : name === "task" ? taskFig(el) : name === "answers" ? answersFig(el) : name === "grading" ? gradingFig(el) : name === "goal" ? goalFig(el)
-      : name === "drone" ? droneFig(el) : name === "progress" ? progressFig(el) : name === "misses" ? missesFig(el) : name === "misses-overlap" ? overlapFig(el) : name === "frontier" ? frontierFig(el) : name === "degradation" ? degradeFig(el) : name === "open-weights" ? openFig(el) : name === "open-weights-table" ? openTable(el) : name === "surface-examples" ? surfaceFig(el)
+      : name === "drone" ? droneFig(el) : name === "progress" ? progressFig(el) : name === "misses" ? missesFig(el) : name === "misses-overlap" ? overlapFig(el) : name === "frontier" ? frontierFig(el) : name === "degradation" ? degradeFig(el) : name === "carbon-argon-degradation" ? degradeFig(el, CA_GROUPS) : name === "carbon-argon-overlap" ? overlapFig(el, CA_BY) : name === "open-weights" ? openFig(el) : name === "open-weights-table" ? openTable(el) : name === "surface-examples" ? surfaceFig(el)
       : name === "open-weights-degradation" ? degradeFig(el, {...Object.fromEntries(OPEN_GROUPS.map(([g, as]) => [g, as])), "Reference: best closed model": [OPEN_REF]}, [OPEN_REF], OPEN_DEFAULT)
       : SLICES[name] ? table(el, SLICES[name][0], false) : Promise.reject(new Error(`no widget named "${name}"`));
     run.then(() => window.ui.init(el)).catch((e) => {

@@ -107,6 +107,8 @@ Useful to note that Claude makes no appearance along the frontier. In general it
 Sol-6.2 is probably the cheapest usable model. Terra-6.1 makes a number of "wrong place" mistakes (way off from the target), which is probably not usable in any applications. This highlights a significant gap along the frontier: fine-grained geometric spatial intelligence it is still quite costly.
 
 In general, Open AI models seem to dominate the frontier on these benchmarks. Both Sol-6.2 and Astra-6.2 appear in every configuration.
+## Variance
+> Claude: Placeholder (plan pending Had's call in the "Add variance section" thread). Older models ran 3 to 5 answers per question and the newest ran 1, so scoring on the best answer favours the older ones. Free numbers from the existing repeats: best-of is 20 to 50% lower than a single try on the hard columns (gpt-5.6-sol exact 2D, 15 px best vs 22 px per try). Run-to-run spread of a cell mean is small (about 1 to 3 px) next to the spread from which questions we picked (95% interval about ±3 to ±6 px), except Opus 5 on large view changes (±19 px). Figure idea: each cell mean with a 95% bar over questions plus a call-to-call bar.
 # Discussion
 ## Frontier progress
 When I first started building this benchmark we were at GPT-5.5, and results were pretty bad. GPT-5.6 was the turning point. I've grouped the models together so you can see this across the other vendors too.
@@ -120,23 +122,14 @@ There are still some cases where the smartest models still miss the mark, shown 
 ![[pointing-figures/widgets.js|misses]]
 In general Astra and Gemini models don't make catastrophic mistakes, just slight imprecision. Fable seems less spatially intelligent given the symmetry mistakes and significant inaccuracy.
 
-Gemini Neon and Argon seem to specialize. The [[#Performance table|single-shot experiment results]] show that. Neon has a total loss of 1.8% for single-part with large view change, compared to the best model Astra-6.2 at 1.3%. For the workbench scene, Argon achieves the best loss at 5.4% compared to Astra-6.2 at 3.8%. In both cases they rank #2, which is impressive for two models that are not technically the smartest.
-
-> Claude: Neon/Argon flag, with the facts for reframing. All four are Gemini 4, one generation. Argon came first: limited release Sep 30, GA Oct 13, launched as Google's "most powerful model yet", a new model, not a fine-tune. Carbon is built on Argon (limited Oct 28, GA Nov 10) and is now Google's top model; Argon is deprecated and its API calls go to Carbon from Dec 15. Hydrogen (fast tier) came Nov 12 and Neon (mid tier) Nov 18, so Neon is the newest of the four. Sources: ([Wikipedia](https://en.wikipedia.org/wiki/Gemini_(language_model)), [TechCrunch](https://techcrunch.com/2026/09/30/google-releases-gemini-4-argon-called-its-most-powerful-model-yet/), [Google's model list](https://aistudio.google.com/docs/models)).
->
-> Claude: Neon vs Carbon, from the tables (surface loss, precise answers). Single part: small view 0.8% vs 1.6% (21/21 vs 18/21), large view 1.8% vs 10.5% (12/16 vs 7/16). Workbench: small view 2.7% vs 3.2% (23/31 vs 22/31), large view 7.2% vs 6.4% (18/31 vs 12/31). So Neon beats Carbon on precise answers in every view and on loss in three of four; the workbench large-view loss is the exception. Caveat: at "low" Neon thinks about 1,450 tokens per answer and Carbon about 100.
->
-> Claude: Argon vs Carbon does not show a regression. Single part large view: Carbon 10.5%, Argon 14.2%. Workbench large view: Argon 5.4%, Carbon 6.4%. The small views are within half a point. With 16 to 31 questions per cell that is noise, and it fits Carbon being built on Argon. Argon is not a previous generation; it is Carbon's base model.
+Gemini Neon seems especially good at the single-part case. Neon has a total loss of 1.8% for single-part with large view change, compared to the best model Astra-6.2 at 1.3%. For the workbench scene, Argon achieves the best loss at 5.4% compared to Astra-6.2 at 3.8%. In both cases they rank #2.
 
 In the below figure I collect the samples which were wrong for any of the top models from each vendor so we can compare (note that Neon is present for single part and Argon for the workbench). Click into any cell to view the sample.
-
-> Claude: Neon/Argon flag. Both miss figures (above and below) use Neon as Google's best on the single part and Argon on the workbench (lowest workbench large-view loss: Argon 5.4%, Carbon 6.4%, Neon 7.2%). If the comparison is Neon vs Carbon, Argon here needs a line of context, or the workbench row could be Carbon.
 
 ![[pointing-figures/widgets.js|misses-overlap]]
 ## Degradation along the frontier
 There is a tendency to say that smart models mostly have point tracking figured out and faster models retain some of that capability. This trend holds in general, but the Gemini-4 models subvert this notion as we discussed in the previous section.
 
-> Claude: Neon/Argon flag. The degradation figure orders Google as Carbon, Argon, Neon, Hydrogen, "largest class to smallest". Argon is Carbon's base model, not a class between Carbon and Neon, so the order could read Carbon (and Argon as its older version), Neon, Hydrogen.
 ![[pointing-figures/widgets.js|degradation]]
 We'll focus on the **large view** change task since it gives the most resolution into the degradation effect. The threshold to focus on is "wrong place" in orange, meaning it is essentially outside the target zone.
 
@@ -144,11 +137,16 @@ For single parts, Sol-6.2 does a reasonable job at keeping the loss down at 4.3%
 
 Neon does better than the other Gemini models, and even better than Sol-6.2. It makes one "wrong place" mistake but overall is quite impressive. It's worth noting that all other Gemini models hold up well, and Hydrogen does comparably to Sol-6.2.
 
-> Claude: Neon/Argon flag. Single part, large view: Neon 1.8% (12/16 precise), Carbon 10.5% (7/16), Argon 14.2% (5/16), Hydrogen 9.5% (5/16), Sol-6.2 4.3% (11/16). This is the strongest Neon-beats-Carbon result.
-
 The trend holds up in the workbench scene too: Astra-6.2 is the clear winner, Terra-6.1 and Luna-6 do poorly, Sol-6.2 is comparable to Fable-5.2 and Argon, and Neon wins from the Gemini models. Neon technically does worse on loss due to one "off the part" mistake, but it maintains a larger set of "precise" answers than the others.
 
-> Claude: Neon/Argon flag. Workbench, large view: Argon 5.4% (10/31 precise), Carbon 6.4% (12/31), Neon 7.2% (18/31), Sol-6.2 7.8% (13/31). Neon wins on precise answers, but Carbon and Argon have lower loss here.
+## Does Carbon regress from Argon?
+> Claude: Findings for this section (pixel loss, test half, each question paired across the two models; both gave one answer per question). No regression. Large view: single part Carbon 34 px vs Argon 48 px (Carbon lower on 10 of 16 questions, 7 vs 5 precise); workbench Carbon 11 px vs Argon 9 px (Carbon lower on 13 of 31, 12 vs 10 precise). Neither gap is significant (Wilcoxon signed-rank p = 0.40 and 0.54; McNemar on precise p = 0.69 and 0.77). Over all 8 columns Carbon has the lower loss on 108 questions, Argon on 84, with 31 ties. The only column under p = 0.05 is workbench same image, a 1 px gap in Carbon's favour that does not survive a correction for 8 tests.
+
+> Claude: n is small. With 16 questions, the 95% interval on the single part large-view gap runs from Carbon 34 px better to 1 px worse, so it cannot show a small change either way. With 31 workbench questions it rules out a Carbon regression above about 5 px. In the overlap figure, 71 questions have a miss (not precise) from at least one model: 30 from both, 13 from Carbon only, 28 from Argon only. Pooled over all columns that leans to Carbon (McNemar p = 0.03), about half of that from the easy columns (exact 2D, same image: 7 Argon-only misses, 0 Carbon-only). If anything Carbon is a little cleaner; no column is worse beyond noise.
+
+> Claude: Cost, from the per-answer cost logs: no real gap on these questions. Same price in the run ($2/$10 per M tokens, intro) and today ($4/$20 for both since Dec 1). Both bill about 31 output tokens per test answer; Carbon thought longer on one workbench answer. Per answer: single part $0.0047 vs $0.0047, workbench $0.0049 vs $0.0049 (Carbon +0.7%). At today's price both are about $0.011. The appendix's 100 vs 30 tokens disagrees with this; it looks like it counts the dev-half answers too, where Carbon thinks more on the single part. Argon leaves the API on Dec 15 and its name then routes to Carbon.
+![[pointing-figures/widgets.js|carbon-argon-overlap]]
+![[pointing-figures/widgets.js|carbon-argon-degradation]]
 ## Open weight performance
 Performance for open weight models are notably bad. Some models have several percentage point errors on the trivial **same image** task. Many models were too poor to include in these results (the [[#List of models which completely failed the task|List of models]] section shows which ones).
 
