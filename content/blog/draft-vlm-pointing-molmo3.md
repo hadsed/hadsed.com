@@ -11,7 +11,9 @@ status: drafting
 > Claude: Had writes. Facts: Molmo 3 has a pointing head, not coordinate text. It also accepts points as input (its own point tokens). With the drawn crosshair from the original post it fails across views (median 52 to 85 px on single parts). Given the reference point as its own point input on the unmarked source image, it works. Here it runs the way Ai2 meant it to be used; the method is in the appendix.
 
 # Results
-![[molmo3-figures/widgets.js|results-single-shot]]
+![[molmo3-figures/widgets.js|results-smartest]]
+
+![[molmo3-figures/widgets.js|results-open-weights]]
 
 > Claude: Had writes. Medians in px (test half, same questions as the original post):
 > - Molmo3-8B, single part: same image 1.5, exact 2D 8.5, 20° 12.2, 60° 36.4.

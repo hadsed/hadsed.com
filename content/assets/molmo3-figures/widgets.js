@@ -227,14 +227,16 @@ function fillModal(root, sl, list, who) {
 
 // ---------- results table ----------
 // host: the figure that holds the controls, when the table sits inside a larger figure (results-single-shot)
-async function table(root, key, harness, host) {
+async function table(root, key, harness, host, keep) {
   const H = host || root;
   const sl = await slice(key), conds = sl.conds, n = root.dataset.n;
   const nOf = (c) => new Set(sl.R.filter((r) => r.condK === c).map((r) => r.stemK)).size;
   const hasSurf = conds.some((c) => !PIXEL.has(c));
   // the gold square: the best model in each column, per loss; the reference rows (human, DINOv2) do not compete
+  // keep (optional): which systems the table shows (the Molmo 3 follow-up's smartest and open-weights tables)
+  const shownSys = sl.systems.filter(keep || (() => true));
   const best = {};
-  for (const m of LOSSES) for (const t of STATS) for (const c of conds) best[m + t + c] = Math.min(...sl.systems.filter((s) => s.tier !== "reference").map((s) => famMean(cellRows(sl, s.alias, c), m, t) ?? Infinity));
+  for (const m of LOSSES) for (const t of STATS) for (const c of conds) best[m + t + c] = Math.min(...shownSys.filter((s) => s.tier !== "reference").map((s) => famMean(cellRows(sl, s.alias, c), m, t) ?? Infinity));
   const val = (rs, m, t, c) => { const v = famMean(rs, m, t); return `<span class="v${v != null && Math.abs(v - best[m + t + c]) < 1e-12 ? " best" : ""}">${lossStr(v, unitOf(c, m))}</span>${spark(rs.map((r) => lossOf(r, m)).filter((x) => x != null))}`; };
   // the details card follows the loss and statistic toggles (rewritten on each change below)
   const info = (c, m, t = "mean") => `${LABEL[c]} · ${lossLine(c, m)} · ${STAT_LINE[t]}; lower is better · N = ${nOf(c)} questions`;
@@ -243,7 +245,7 @@ async function table(root, key, harness, host) {
   const ncol = 1 + conds.length + (harness ? 5 : 0);
   // harness rows carry "Harness · model · effort" as one label; the table shows model and harness as their own columns
   if (harness) for (const s of sl.systems) if (!s.hname) { const [h, m, e] = s.label.split(" · "); Object.assign(s, {hname: h, model: m, effort: e}); }
-  let systems = sl.systems.slice();
+  let systems = shownSys.slice();
   if (harness) systems.sort((a, b) => famMean(cellRows(sl, a.alias, conds[0]), "px") - famMean(cellRows(sl, b.alias, conds[0]), "px"));
   const rowOf = (s) => {
     const si = sl.systems.indexOf(s);
@@ -319,7 +321,7 @@ async function table(root, key, harness, host) {
 // ---------- single-shot results: both datasets in one figure ----------
 // First line picks the dataset; the second groups the rows and picks the loss. Each dataset is its own table
 // (its own columns), shown one at a time; both follow the shared controls.
-async function singleShot(root) {
+async function singleShot(root, keep) {
   await Promise.all([slice("zs_v1"), slice("zs_wb")]);
   const n = root.dataset.n;
   root.innerHTML = `<figure class="ui-fig boxed" data-ui-scope>
@@ -330,8 +332,8 @@ async function singleShot(root) {
 </figure>`;
   const fig = root.querySelector("figure");
   fig.addEventListener("ui:change", (e) => { if (e.detail.name === "cc") ccSet(fig, e.detail.value); });
-  await table(root.querySelector('[data-when="v1"]'), "zs_v1", false, fig);
-  await table(root.querySelector('[data-when="wb"]'), "zs_wb", false, fig);
+  await table(root.querySelector('[data-when="v1"]'), "zs_v1", false, fig, keep);
+  await table(root.querySelector('[data-when="wb"]'), "zs_wb", false, fig, keep);
 }
 
 // ---------- explorer ----------
@@ -1182,6 +1184,10 @@ function fillVarModal(root, sl, list, c, sub) {
   return dlg.id;
 }
 
+// Molmo 3 follow-up: Molmo3-8B against each maker's current smartest models (OpenAI, Anthropic, Google), and
+// against every open-weights model. Both are the results-single-shot table with fewer rows.
+const SMARTEST_NOW = new Set(["gpt-6.2-astra", "fable-5.2", "gemini-4-carbon", "gemini-4-argon", "molmo3-8b"]);
+
 // ---------- mount ----------
 let count = 0;
 function mountAll() {
@@ -1195,6 +1201,8 @@ function mountAll() {
     const run = !window.ui ? Promise.reject(new Error("the figure kit (ui.js) is not on this page"))
       : name === "explorer" ? explorer(el) : name === "results-harness-workbench" ? table(el, "h_wb", true)
       : name === "results-single-shot" ? singleShot(el)
+      : name === "results-smartest" ? singleShot(el, (s) => SMARTEST_NOW.has(s.alias))
+      : name === "results-open-weights" ? singleShot(el, (s) => s.access === "open weights")
       : name === "task" ? taskFig(el) : name === "answers" ? answersFig(el) : name === "grading" ? gradingFig(el) : name === "goal" ? goalFig(el)
       : name === "drone" ? droneFig(el) : name === "progress" ? progressFig(el) : name === "misses" ? missesFig(el) : name === "misses-overlap" ? overlapFig(el) : name === "frontier" ? frontierFig(el) : name === "degradation" ? degradeFig(el) : name === "carbon-argon" ? caFig(el) : name === "open-weights" ? openFig(el) : name === "open-weights-table" ? openTable(el) : name === "surface-examples" ? surfaceFig(el) : name === "variance" ? varianceFig(el)
       : name === "open-weights-degradation" ? degradeFig(el, {...Object.fromEntries(OPEN_GROUPS.map(([g, as]) => [g, as])), "Reference: best closed model": [OPEN_REF]}, [OPEN_REF], OPEN_DEFAULT)
