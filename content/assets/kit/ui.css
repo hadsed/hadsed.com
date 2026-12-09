@@ -24,6 +24,44 @@
   --tone-off: #d9534f;
   --tone-object: #c0397a;
   --tone-none: #7d8590;
+  /* Solid surfaces that float over content (menus, cards, modals), image wells, and drop shadows. */
+  --ui-float: #141b27;
+  --ui-float-2: #131a26;
+  --ui-solid: #111823;
+  --ui-media: #0f1520;
+  --ui-halo: #0e131b;
+  --ui-backdrop: rgba(8, 11, 17, 0.86);
+  --ui-shadow: 0 0 0;
+  --ui-shadow-k: 1;
+}
+
+/* ---------- Light theme ----------
+   Dark is the default, like the site. Put data-theme="light" on <html> (or on any wrapper, for one figure)
+   to switch. It resets the site tokens too, so a page in light mode needs nothing else. */
+:root[data-theme="light"], [data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f4f0; --text: #2c323b; --muted: #5f6772; --accent: #1d232c; --rule: #8a919c;
+  --glow: #8c6408; --pink: #c2185b; --bright: #10151c;
+  --ui-panel: rgba(255, 255, 255, 0.92);
+  --ui-sunk: rgba(28, 36, 51, 0.045);
+  --ui-hover: color-mix(in srgb, var(--accent) 6%, transparent);
+  --ui-on: color-mix(in srgb, var(--glow) 11%, transparent);
+  --ui-on-line: color-mix(in srgb, var(--glow) 60%, transparent);
+  --ui-float: #ffffff;
+  --ui-float-2: #ffffff;
+  --ui-solid: #fbfaf7;
+  --ui-media: #e9e7e1;
+  --ui-halo: #ffffff;
+  --ui-backdrop: rgba(28, 36, 51, 0.42);
+  --ui-shadow: 28 36 51;
+  --ui-shadow-k: 0.4;
+  --tone-precise: #1d8377;
+  --tone-near: #5f9433;
+  --tone-mid: #3d74a3;
+  --tone-wrong: #b8731a;
+  --tone-off: #c63c38;
+  --tone-object: #ad2f6c;
+  --tone-none: #6b727c;
 }
 
 .ui-mono, .ui-num { font-family: var(--ui-mono); font-variant-numeric: tabular-nums; }
@@ -112,8 +150,8 @@
 .ui-menu {
   position: absolute; z-index: 60; top: calc(100% + 4px); left: 0; min-width: 100%; max-width: min(22rem, 90vw);
   max-height: 16rem; overflow-y: auto; padding: 4px; margin: 0; list-style: none;
-  border: 1px solid var(--ui-line-strong); border-radius: 6px; background: #141b27;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); font-size: 0.8rem; transform-origin: 1.2rem 0;
+  border: 1px solid var(--ui-line-strong); border-radius: 6px; background: var(--ui-float);
+  box-shadow: 0 10px 28px rgb(var(--ui-shadow) / calc(0.45 * var(--ui-shadow-k))); font-size: 0.8rem; transform-origin: 1.2rem 0;
 }
 .ui-menu.up { top: auto; bottom: calc(100% + 4px); transform-origin: 1.2rem 100%; }
 .ui-menu[hidden] { display: none; }
@@ -175,7 +213,7 @@
 .ui-table {
   overflow-x: auto; margin: 0; padding: 0.3rem 1rem 0.4rem;
   border: 1px solid color-mix(in srgb, var(--rule) 45%, transparent); border-radius: 6px;
-  background: var(--ui-panel); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  background: var(--ui-panel); box-shadow: 0 2px 10px rgb(var(--ui-shadow) / calc(0.25 * var(--ui-shadow-k)));
 }
 .ui-table table { border-collapse: collapse; width: 100%; font-size: 0.82rem; display: table; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
 .ui-table th, .ui-table td { text-align: left; vertical-align: top; padding: 0.5rem 0.75rem 0.5rem 0; border-bottom: 1px solid var(--ui-line); }
@@ -231,11 +269,11 @@ th[aria-sort="descending"] .ui-th-sort::after { transform: rotate(180deg); }
 .ui-pop {
   position: absolute; z-index: 70; max-width: 20rem; padding: 0.6rem 0.75rem; text-align: left; white-space: normal;
   font: 0.76rem/1.5 var(--font); color: var(--text);
-  border: 1px solid var(--ui-line-strong); border-radius: 6px; background: #141b27; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--ui-line-strong); border-radius: 6px; background: var(--ui-float); box-shadow: 0 10px 28px rgb(var(--ui-shadow) / calc(0.45 * var(--ui-shadow-k)));
 }
 .ui-pop[hidden] { display: none; }
 .ui-pop::after {
-  content: ""; position: absolute; left: calc(var(--ax, 50%) - 5px); width: 8px; height: 8px; background: #141b27;
+  content: ""; position: absolute; left: calc(var(--ax, 50%) - 5px); width: 8px; height: 8px; background: var(--ui-float);
   border: 1px solid var(--ui-line-strong); transform: rotate(45deg);
 }
 .ui-pop.above::after { bottom: -5px; border-top: 0; border-left: 0; }
@@ -268,7 +306,7 @@ th[aria-sort="descending"] .ui-th-sort::after { transform: rotate(180deg); }
 }
 .ui-check::after { content: ""; width: 0.28rem; height: 0.5rem; margin-top: -0.12rem; border: solid transparent; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .ui-check[aria-pressed="true"] { background: var(--glow); border-color: var(--glow); }
-.ui-check[aria-pressed="true"]::after { border-color: #141b27; }
+.ui-check[aria-pressed="true"]::after { border-color: var(--ui-float); }
 .ui-check:hover { border-color: var(--bright); }
 .ui-check:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; }
 .ui-table td.check, .ui-table th.check { width: 1.1rem; padding-right: 0.5rem !important; }
@@ -304,12 +342,12 @@ tr.ui-drawer { border: 0; background: none; }
 tr.ui-drawer > td, .ui-drawer-cell { padding: 0 0 0.6rem !important; border-bottom: 1px solid var(--ui-line-strong) !important; background: none !important; }
 .ui-drawer-box {
   position: relative; padding: 0.75rem 0.9rem 0.9rem; border: 1px solid var(--ui-on-line); border-radius: 6px;
-  background: #131a26; transform-origin: var(--ox, 2rem) 0;
+  background: var(--ui-float-2); transform-origin: var(--ox, 2rem) 0;
 }
 /* the notch: a small square turned 45°, sitting on the top edge under the trigger */
 .ui-drawer-box::before {
   content: ""; position: absolute; top: -6px; left: calc(var(--ox, 2rem) - 5px); width: 10px; height: 10px;
-  background: #131a26; border-left: 1px solid var(--ui-on-line); border-top: 1px solid var(--ui-on-line); transform: rotate(45deg);
+  background: var(--ui-float-2); border-left: 1px solid var(--ui-on-line); border-top: 1px solid var(--ui-on-line); transform: rotate(45deg);
 }
 .ui-drawer-head { position: relative; padding-right: 2.2rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.8rem; margin: 0 0 0.65rem; font-size: 0.8rem; }
 .ui-drawer-head .t { color: var(--bright); }
@@ -320,7 +358,7 @@ tr.ui-drawer > td, .ui-drawer-cell { padding: 0 0 0.6rem !important; border-bott
 .ui-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
 .ui-tile {
   position: relative; display: block; padding: 0; border: 0; border-radius: 3px; overflow: hidden; cursor: zoom-in;
-  background: #0f1520; outline: 1px solid transparent; outline-offset: 0; transition: outline-color 0.15s;
+  background: var(--ui-media); outline: 1px solid transparent; outline-offset: 0; transition: outline-color 0.15s;
 }
 .ui-tile:hover { outline-color: var(--glow); }
 /* A long set scrolls inside about two and a half rows, so the drawer stays short: <div class="ui-tiles scroll"> */
@@ -335,13 +373,13 @@ tr.ui-drawer > td, .ui-drawer-cell { padding: 0 0 0.6rem !important; border-bott
 .ui-modal {
   width: min(1000px, calc(100vw - 2rem)); max-width: none; max-height: calc(100dvh - 2rem); padding: 0;
   color: var(--text); font: 14px/1.5 var(--font);
-  border: 1px solid var(--ui-line-strong); border-radius: 8px; background: #141b27;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  border: 1px solid var(--ui-line-strong); border-radius: 8px; background: var(--ui-float);
+  box-shadow: 0 24px 60px rgb(var(--ui-shadow) / calc(0.55 * var(--ui-shadow-k)));
 }
-.ui-modal::backdrop { background: rgba(8, 11, 17, 0.86); }
+.ui-modal::backdrop { background: var(--ui-backdrop); }
 .ui-modal-head {
   position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem;
-  padding: 0.7rem 0.8rem 0.7rem 1.1rem; background: #141b27; border-bottom: 1px solid var(--ui-line);
+  padding: 0.7rem 0.8rem 0.7rem 1.1rem; background: var(--ui-float); border-bottom: 1px solid var(--ui-line);
 }
 .ui-modal-head .t { color: var(--bright); font-family: var(--ui-serif); font-size: 1.15rem; }
 /* a title with a subtitle under it: <span class="tt"><span class="t"></span><span class="ui-muted" data-sub></span></span> */
@@ -355,7 +393,7 @@ tr.ui-drawer > td, .ui-drawer-cell { padding: 0 0 0.6rem !important; border-bott
 .ui-slide[hidden] { display: none; }
 .ui-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
 .ui-pair .h, .ui-eyebrow { color: var(--muted); font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; margin: 0 0 0.35rem; }
-.ui-pair img, .ui-pair svg { display: block; width: 100%; aspect-ratio: 1; border-radius: 3px; max-height: calc(100dvh - 14rem); object-fit: contain; background: #0f1520; }
+.ui-pair img, .ui-pair svg { display: block; width: 100%; aspect-ratio: 1; border-radius: 3px; max-height: calc(100dvh - 14rem); object-fit: contain; background: var(--ui-media); }
 .ui-kv { display: flex; flex-wrap: wrap; gap: 0.3rem 1.4rem; margin: 0.85rem 0 0; font-size: 0.82rem; }
 .ui-kv > div > span:first-child { color: var(--muted); margin-right: 0.35rem; }
 html:has(.ui-modal[open]) { overflow: hidden; }
@@ -418,7 +456,7 @@ html:has(.ui-modal[open]) { overflow: hidden; }
 .ui-panels { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 0.9rem; }
 .ui-panels > * { min-width: 0; margin: 0; }
 .ui-panels > .span { grid-column: 1 / -1; }
-.ui-panels svg, .ui-panels img { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 3px; background: #0f1520; }
+.ui-panels svg, .ui-panels img { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 3px; background: var(--ui-media); }
 .ui-panels .cap { margin: 0.4rem 0 0; color: var(--muted); font-size: 0.78rem; line-height: 1.45; }
 .ui-panels .cap b { display: block; color: var(--tone, var(--text)); font-weight: 600; font-size: 0.86rem; }
 .ui-panels.cards > * { border: 1px solid var(--ui-line); border-radius: var(--ui-radius); overflow: hidden; background: var(--ui-sunk); }
@@ -464,7 +502,7 @@ html:has(.ui-modal[open]) { overflow: hidden; }
    for a figure that is a loose set of parts (the explorer). <figure class="ui-fig boxed"> */
 .ui-fig.boxed {
   padding: 0.9rem 1.1rem 1rem; border: 1px solid color-mix(in srgb, var(--rule) 45%, transparent); border-radius: 6px;
-  background: var(--ui-panel); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  background: var(--ui-panel); box-shadow: 0 2px 10px rgb(var(--ui-shadow) / calc(0.25 * var(--ui-shadow-k)));
 }
 .ui-fig.boxed > figcaption { margin-top: 0.8rem; }
 /* A table inside a boxed figure sits flat on the box: one box per figure, never a box in a box. */
@@ -528,7 +566,7 @@ html:has(.ui-modal[open]) { overflow: hidden; }
 .katex-block, .ui-math {
   margin: 1.25rem 0 1.4rem; padding: 0.15rem 1.1rem; overflow-x: auto; overflow-y: hidden;
   border: 1px solid color-mix(in srgb, var(--rule) 45%, transparent); border-radius: 6px;
-  background: var(--ui-panel); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+  background: var(--ui-panel); box-shadow: 0 2px 10px rgb(var(--ui-shadow) / calc(0.22 * var(--ui-shadow-k)));
 }
 .katex-block .katex-display { margin: 0.85rem 0; overflow: visible; padding: 0; }
 .katex-block .katex { color: var(--bright); }
@@ -564,7 +602,7 @@ html:has(.ui-modal[open]) { overflow: hidden; }
    Rows line up because every row has --cols cells; a cell with no value takes .none. */
 /* a square never gets smaller than about 0.6rem: a narrow screen scrolls the squares sideways, the labels stay put */
 .ui-heat { display: grid; grid-template-columns: max-content minmax(calc(var(--cols, 20) * 0.62rem), 1fr); gap: 0.3rem 0.7rem; align-items: center; overflow-x: auto; padding-bottom: 0.2rem; }
-.ui-heat .lbl { position: sticky; left: 0; z-index: 1; background: #111823; padding-right: 0.4rem; }
+.ui-heat .lbl { position: sticky; left: 0; z-index: 1; background: var(--ui-solid); padding-right: 0.4rem; }
 .ui-heat .lbl { color: var(--muted); font-size: 0.78rem; white-space: nowrap; }
 .ui-heat .cells { display: grid; grid-template-columns: repeat(var(--cols, 20), minmax(0, 1fr)); gap: 2px; }
 .ui-heat .cell { display: block; aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 2px; background: var(--c, var(--ui-line)); cursor: pointer; }
@@ -590,14 +628,14 @@ html:has(.ui-modal[open]) { overflow: hidden; }
 .ui-plot .tick { fill: var(--muted); font-size: 10px; }
 .ui-plot .ax-lbl { fill: var(--muted); font-size: 10.5px; letter-spacing: 0.06em; }
 .ui-plot .front { fill: none; stroke: var(--glow); stroke-width: 1.5; stroke-dasharray: 4 3; }
-.ui-plot .dot { fill: var(--c); stroke: #0e131b; stroke-width: 1.2; opacity: 0.55; cursor: default; }
+.ui-plot .dot { fill: var(--c); stroke: var(--ui-halo); stroke-width: 1.2; opacity: 0.55; cursor: default; }
 .ui-plot .dot.on { opacity: 1; stroke: var(--bright, #fff); stroke-width: 1.4; }
 .ui-plot .dot:hover, .ui-plot .dot.is-tip { opacity: 1; }
 /* [data-tip] on a dot: ui.js shows .ui-tip at once on hover or tap (a native <title> waits about a second) */
 .ui-tip {
   position: fixed; z-index: 80; pointer-events: none; padding: 0.25rem 0.5rem; white-space: nowrap;
   font: 0.72rem/1.4 var(--ui-mono); color: var(--text);
-  border: 1px solid var(--ui-line-strong); border-radius: 4px; background: #141b27; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--ui-line-strong); border-radius: 4px; background: var(--ui-float); box-shadow: 0 6px 18px rgb(var(--ui-shadow) / calc(0.45 * var(--ui-shadow-k)));
   transform: translate(-50%, calc(-100% - 9px));
 }
 .ui-tip.below { transform: translate(-50%, 9px); }

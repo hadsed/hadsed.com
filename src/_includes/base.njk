@@ -7,6 +7,8 @@
   {%- set pageTitle %}{% if title %}{{ title }} · Had Seddiqi{% else %}Had Seddiqi{% endif %}{% endset %}
   {%- set pageDescription = description or summary or "Applying AI to hard science and engineering problems." %}
   <title>{{ pageTitle }}</title>
+  {#- Light or dark: the reader's choice from the footer switch, set before anything paints. Dark is the default. #}
+  <script>try { if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
   <meta name="description" content="{{ pageDescription }}">
   {%- if noindex %}
   <meta name="robots" content="noindex">
@@ -92,7 +94,21 @@
 {{ content | safe }}
   </main>
 </div>
-<footer>© {{ buildYear }} Had Seddiqi</footer>
+<footer>© {{ buildYear }} Had Seddiqi<button class="theme-switch" type="button" hidden></button></footer>
+<script>(function () {
+  // Light / dark switch. The label names the mode a click gives. The sky wrapper around the page
+  // (notes/storyboards/fly-home.html) reads the same setting for its own background.
+  var b = document.querySelector('.theme-switch'), root = document.documentElement; if (!b) return;
+  function label() { b.textContent = root.dataset.theme === 'light' ? 'Dark mode' : 'Light mode'; }
+  b.hidden = false; label();
+  b.addEventListener('click', function () {
+    var light = root.dataset.theme !== 'light';
+    [root].concat((function () { try { return window.frameElement && frameElement.id === 'site' ? [parent.document.documentElement] : []; } catch (e) { return []; } })())
+      .forEach(function (el) { if (light) el.dataset.theme = 'light'; else delete el.dataset.theme; });
+    try { localStorage.setItem('theme', light ? 'light' : 'dark'); } catch (e) {}
+    label();
+  });
+})();</script>
 <script>(function () {
   // Phones: the menu row scrolls sideways. Fade its left edge only while an item is cut there, drop
   // the right fade at the end, and start with the current page's item in view.

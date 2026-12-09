@@ -12,7 +12,7 @@ test("landing page carries the shell", () => {
   assert.match(html, /<style>[^<]*\.menu[^<]*<\/style>/);   // stylesheet inline: no request before text
   assert.doesNotMatch(html, /<link rel="stylesheet"/);
   assert.match(html, /<title>Had Seddiqi<\/title>/);
-  assert.match(html, /<\/main>\s*<\/div>\s*<footer>© \d{4} Had Seddiqi<\/footer>/);
+  assert.match(html, /<\/main>\s*<\/div>\s*<footer>© \d{4} Had Seddiqi<button class="theme-switch" type="button" hidden><\/button><\/footer>/);
 });
 
 test("the repo's notes/ and plans/ folders are not published (/notes/ is the site's notes section)", () => {
