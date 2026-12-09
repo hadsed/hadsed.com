@@ -85,7 +85,7 @@ jobs:
       - name: Playwright and Chromium
         timeout-minutes: 10
         run: |
-          npm i --no-save playwright@1.63.0
+          npm i --no-save playwright@1.63.0 lighthouse@13.7.0
           npx playwright install --with-deps chromium
       - name: Measure
         run: |

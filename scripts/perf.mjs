@@ -35,6 +35,7 @@ const out = args.out || "perf-report";
 const budget = JSON.parse(readFileSync(new URL("../perf-budget.json", import.meta.url), "utf8"));
 const pages = args.pages ? args.pages.split(",") : budget.pages;
 const skipLighthouse = !!args["no-lighthouse"];
+const lhRuns = Number(args["lighthouse-runs"] || 3);
 mkdirSync(out, { recursive: true });
 
 const CHROME_UA = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36";
@@ -137,6 +138,7 @@ async function visit(browser, site, path, net) {
 async function lighthouse(site, path) {
   const exe = chromium.executablePath();
   try {
+    // CI installs lighthouse@13.7.0 up front; npx fetches it otherwise.
     const { stdout } = await run("npx", ["--yes", "lighthouse@13.7.0", site + path, "--quiet", "--output=json",
       "--only-categories=performance", `--chrome-path=${exe}`, "--chrome-flags=--headless=new --no-sandbox",
       "--emulated-user-agent=Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36 Chrome-Lighthouse"],
@@ -152,28 +154,43 @@ async function lighthouse(site, path) {
   } catch (e) { return { error: String(e.message || e).slice(0, 200) }; }
 }
 
-async function measure(site) {
+// Target and reference take turns, visit by visit, so any slowdown of the runner (or the edge)
+// lands on both sides alike and shows up in neither comparison.
+async function measure(sites) {
   const browser = await chromium.launch({
     // Keep cross-origin frames (the backdrop) in this process so the network throttle covers
     // them too: on a real phone they share the same thin pipe with the text.
     args: ["--disable-features=IsolateOrigins,site-per-process"],
   });
-  const result = {};
+  const results = sites.map(() => ({}));
+  const sum = (samples) => {
+    const pick = (k) => median(samples.map((x) => x[k]));
+    return { text: pick("text"), lcp: pick("lcp"), cards: pick("cards"),
+      onScreenCards: samples[0].onScreenCards, wrapped: samples[0].wrapped,
+      siteKB: pick("siteKB"), htmlKB: pick("htmlKB"), otherKB: pick("otherKB"), samples };
+  };
   for (const path of pages) {
-    result[path] = {};
+    results.forEach((r) => (r[path] = {}));
     for (const [name, net] of Object.entries(NETS)) {
-      const samples = [];
-      for (let i = 0; i < runs; i++) samples.push(await visit(browser, site, path, net));
-      const pick = (k) => median(samples.map((s) => s[k]));
-      result[path][name] = { text: pick("text"), lcp: pick("lcp"), cards: pick("cards"),
-        onScreenCards: samples[0].onScreenCards, wrapped: samples[0].wrapped,
-        siteKB: pick("siteKB"), htmlKB: pick("htmlKB"), otherKB: pick("otherKB"), samples };
-      console.error(`${site}${path} ${name}: text ${result[path][name].text} ms, cards ${result[path][name].cards ?? "-"} ms`);
+      const samples = sites.map(() => []);
+      for (let i = 0; i < runs; i++) for (const [j, site] of sites.entries()) samples[j].push(await visit(browser, site, path, net));
+      sites.forEach((site, j) => {
+        const r = (results[j][path][name] = sum(samples[j]));
+        console.error(`${site}${path} ${name}: text ${r.text} ms, cards ${r.cards ?? "-"} ms`);
+      });
     }
-    if (!skipLighthouse) result[path].lighthouse = await lighthouse(site, path);
+    if (!skipLighthouse) {
+      // Lighthouse's blocking time swings run to run on a small runner: median of several.
+      const lh = sites.map(() => []);
+      for (let i = 0; i < lhRuns; i++) for (const [j, site] of sites.entries()) lh[j].push(await lighthouse(site, path));
+      sites.forEach((_, j) => {
+        const ok = lh[j].filter((x) => !x.error);
+        results[j][path].lighthouse = ok.length ? Object.fromEntries(["score", "fcp", "lcp", "tbt", "cls"].map((k) => [k, median(ok.map((x) => x[k]))])) : lh[j][0];
+      });
+    }
   }
   await browser.close();
-  return result;
+  return results;
 }
 
 // Budgets: "max" is a hard limit, "worse" is how much slower than the reference (fraction, plus
@@ -205,8 +222,7 @@ function judge(cand, ref) {
 
 const fmt = (m, v) => v == null ? "none" : /KB$/.test(m) ? `${v} KB` : m === "score" || m === "cls" ? String(v) : `${(v / 1000).toFixed(2)} s`;
 
-const cand = await measure(target);
-const ref = base ? await measure(base) : null;
+const [cand, ref = null] = await measure(base ? [target, base] : [target]);
 const { rows, fails, warns } = judge(cand, ref);
 const icon = { ok: "✅", warn: "⚠️", fail: "❌" };
 let md = `## Speed check\n\n${fails.length ? `❌ ${fails.length} budget(s) broken` : warns.length ? `⚠️ ${warns.length} slower than ${base ? "production" : "budget"}` : "✅ Within budget"}` +
