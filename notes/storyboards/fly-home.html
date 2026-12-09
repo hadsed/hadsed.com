@@ -17,9 +17,11 @@
   back out and the site fades in. Nobody takes a seat (or counts as aloft) until they press Fly.
   Fly item picks: menu concept, pinned sidebar, blink every 5s for 2s (sine swell, strength 0.95, 2px halo).
 -->
+<script>try { var m = document.cookie.match(/(?:^|; )theme=(light|dark)/); if (m ? m[1] === 'light' : matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
 <style>
   :root { --bg: #1c2433; --muted: #8a919c; --glow: #e4c56f; --sky: #0f1520;
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  :root[data-theme="light"] { --bg: #f5f4f0; --muted: #5f6772; --glow: #8c6408; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   /* 100% rather than 100vh: on iPad Safari 100vh is the height with the toolbars hidden, which
      pushes the pinned Fly under the visible edge. */
@@ -77,7 +79,7 @@ const SITE_CSS = `
   .menu .fly-item { margin: 1.4rem 0 0; }
   /* Same font, size and color as the other menu items, framed so it reads as a button. */
   .fly-item a { color: var(--text); white-space: nowrap; display: inline-block; padding: .3em .75em .3em .6em;
-    border: 1px solid rgba(200, 205, 213, .45); border-radius: 4px; transition: border-color .2s, color .2s; }
+    border: 1px solid color-mix(in srgb, var(--text) 45%, transparent); border-radius: 4px; transition: border-color .2s, color .2s; }
   .fly-item a:hover { text-decoration: none; }
   /* hover only where a pointer can hover: a tap leaves :hover stuck on phones, so Fly stayed gold after Back */
   .fly-item a:focus-visible { color: var(--glow); border-color: var(--glow); }
@@ -136,7 +138,11 @@ function decorateSite(doc = siteDoc()) {
 // and darker toward the edges, and the jet is framed a little below center (jy: fraction of the screen,
 // wide screens only). Had's picks from the jig.
 const WASH = { center: 0.44, edge: 0.68, w: 46, h: 40, x: 50, y: 52, jx: 0, jy: 0.1 };
-const washCss = () => `html, body { background: radial-gradient(ellipse ${WASH.w}% ${WASH.h}% at ${WASH.x}% ${WASH.y}%, rgba(28, 36, 51, ${WASH.center}), rgba(28, 36, 51, ${WASH.edge}) 100%) fixed !important; }`;
+// Light theme (the site menu's sun/moon switch): a paper wash instead of navy, a little heavier than the navy one
+// so dark text stays readable, light enough that the sky and the jet still show through.
+const WASH_LIGHT = { center: 0.5, edge: 0.7 };
+const washCss = () => `html, body { background: radial-gradient(ellipse ${WASH.w}% ${WASH.h}% at ${WASH.x}% ${WASH.y}%, rgba(28, 36, 51, ${WASH.center}), rgba(28, 36, 51, ${WASH.edge}) 100%) fixed !important; }
+html[data-theme="light"], html[data-theme="light"] body { background: radial-gradient(ellipse ${WASH.w}% ${WASH.h}% at ${WASH.x}% ${WASH.y}%, rgba(245, 244, 240, ${WASH_LIGHT.center}), rgba(245, 244, 240, ${WASH_LIGHT.edge}) 100%) fixed !important; }`;
 function styleSite(doc = siteDoc()) {
   if (!doc || !doc.head) return;
   let tag = doc.getElementById('backdrop-wash');
@@ -293,15 +299,19 @@ let lastG = performance.now();
 })(performance.now());
 
 // ---------- Fly blink: a slow swell to the gold of the "next role" orb and back ----------
-const MUTED = [200, 205, 213], GOLD = [228, 197, 111];   // --text, --glow
+// --text and --glow of each theme (the site menu's switch sets data-theme="light" on the page).
+const TONES = { dark: { text: [200, 205, 213], gold: [228, 197, 111] }, light: { text: [44, 50, 59], gold: [140, 100, 8] } };
 const EVERY = 5, LEN = 2, STR = 0.95, HALO = 2;
-const mix = (k) => `rgb(${MUTED.map((m, i) => Math.round(m + (GOLD[i] - m) * k)).join(',')})`;
-const FRAMES = [[0, 0], [0.5, 1], [1, 0]].map(([offset, v]) => ({ offset, easing: 'cubic-bezier(.37,0,.63,1)', color: mix(v * STR),
-  borderColor: v ? mix(v * STR) : 'rgba(200, 205, 213, .45)',
-  filter: `drop-shadow(0 0 ${(v * HALO).toFixed(2)}px rgba(228,197,111,${(v * STR * 0.55).toFixed(3)}))` }));
+const blinkFrames = (doc) => {
+  const { text, gold } = TONES[doc.documentElement.dataset.theme === 'light' ? 'light' : 'dark'];
+  const mix = (k) => `rgb(${text.map((m, i) => Math.round(m + (gold[i] - m) * k)).join(',')})`;
+  return [[0, 0], [0.5, 1], [1, 0]].map(([offset, v]) => ({ offset, easing: 'cubic-bezier(.37,0,.63,1)', color: mix(v * STR),
+    borderColor: v ? mix(v * STR) : `rgba(${text.join(', ')}, .45)`,
+    filter: `drop-shadow(0 0 ${(v * HALO).toFixed(2)}px rgba(${gold.join(',')},${(v * STR * 0.55).toFixed(3)}))` }));
+};
 if (!reduceMotion) setTimeout(function blink() {
   const doc = siteDoc(), a = doc && doc.querySelector('.fly-item a');
-  if (a && state === 'site' && !a.matches(':hover')) a.animate(FRAMES, { duration: LEN * 1000, easing: 'linear' });
+  if (a && state === 'site' && !a.matches(':hover')) a.animate(blinkFrames(doc), { duration: LEN * 1000, easing: 'linear' });
   setTimeout(blink, EVERY * 1000);
 }, 3000);   // first blink ~3s after load
 
