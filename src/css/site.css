@@ -314,6 +314,20 @@ h1 { font-size: 1.5rem; font-weight: 400; margin: 0 0 0.15rem; color: var(--acce
 .button:hover { color: var(--accent); border-color: var(--accent); text-decoration: none; }
 .icon { flex-shrink: 0; }
 .projects { margin-top: var(--gap); }
+/* Home: latest posts sit above Selected Projects, full page width like the project cards. */
+.latest { margin-top: var(--gap); }
+.latest .postcards { max-width: none; }
+.latest-all { margin: 0.75rem 0 0; font-size: 0.85rem; }
+.latest-all a { color: var(--link); }
+/* On phones the home page keeps posts short (thumbnail, date, title) so projects stay close. */
+@media (max-width: 40rem) {
+  .latest .postcard { grid-template-columns: 6.5rem 1fr; }
+  .latest .postcard.no-pic { grid-template-columns: 1fr; }
+  .latest .postcard .pic { aspect-ratio: auto; min-height: 4.5rem; }
+  .latest .postcard .t-sum, .latest .postcard-go { display: none; }
+  .latest .postcard .t-title { font-size: 1.02rem; }
+  .latest .postcard .body { padding: 0.65rem 0.8rem; }
+}
 
 @media (max-width: 800px) {
   .landing { grid-template-columns: minmax(0, 1fr); }
