@@ -45,6 +45,14 @@
   --date-col: 6.5rem;
   /* The home frame (notes/storyboards/fly-home.html) pins the menu by this width too. */
   --page-width: 64rem;
+  /* Boxes over the backdrop (cards, tables, callouts): this color at a few opacities, image wells, code, shadows.
+     The light theme (end of file) swaps these. */
+  --surface: 15 21 32;
+  --well: #0f1520;
+  --code-bg: color-mix(in srgb, #000 25%, transparent);
+  --shade: 0 0 0;
+  --shade-k: 1;
+  --callout-ink: white;
 }
 
 * { box-sizing: border-box; }
@@ -97,6 +105,23 @@ footer {
   font-size: 0.8rem;
 }
 
+/* Sun / moon switch: a pill with both icons, the knob under the mode in use. Sized by font-size, so it
+   matches the text it sits with. Desktop: in the footer, after the ©, in the footer's muted color.
+   Phones: at the end of the menu row, beside Fly. */
+.theme-toggle { --i: 1.45em; --p: 0.15em; position: relative; display: inline-flex; align-items: center; gap: 0.1em; padding: var(--p); margin: 0; font: inherit; cursor: pointer; vertical-align: middle;
+  background: none; border: 1px solid color-mix(in srgb, var(--rule) 45%, transparent); border-radius: 999px; transition: border-color 0.2s; }
+.theme-toggle svg { position: relative; z-index: 1; width: var(--i); height: var(--i); padding: 0.25em; box-sizing: border-box;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--muted); transition: color 0.2s; }
+.theme-toggle .knob { position: absolute; top: var(--p); left: var(--p); width: var(--i); height: var(--i); border-radius: 50%;
+  background: color-mix(in srgb, var(--text) 14%, transparent); transform: translateX(calc(var(--i) + 0.1em)); transition: transform 0.25s ease; }
+.theme-toggle[aria-checked="true"] .knob { transform: none; }
+.theme-toggle[aria-checked="true"] .sun, .theme-toggle[aria-checked="false"] .moon { color: var(--text); }
+.theme-toggle:focus-visible { outline: none; border-color: var(--glow); }
+@media (hover: hover) { .theme-toggle:hover { border-color: var(--glow); } }
+@media (prefers-reduced-motion: reduce) { .theme-toggle .knob, .theme-toggle svg { transition: none; } }
+.theme-foot { margin-left: 0.75rem; }
+.menu .theme-item { display: none; }
+
 /* Two groups (About, Experience | Projects, Blog, Notes), split by a gap */
 .menu .nav-scroll { margin: 0; }
 .menu .nav-gap { height: 1.1rem; margin: 0; }
@@ -123,7 +148,9 @@ footer {
   .menu .nav-scroll > ul.at-end { --fade: 0px; }
   .menu .nav-scroll > ul.scrolled { --fade-l: 1.5rem; }
   .menu .nav-scroll li { flex: none; white-space: nowrap; }
-  .menu .fly-item { flex: none; margin-left: 1.5rem !important; }
+  .theme-foot { display: none; }
+  .menu .theme-item { display: block; flex: none; margin: -0.3rem 0 -0.3rem 1rem; font-size: 0.85rem; }
+  .menu .fly-item { flex: none; margin-left: 1rem !important; }
 }
 
 /* Timeline */
@@ -209,9 +236,9 @@ footer {
 .panels { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 1rem; align-items: start; }
 .panels.packed { grid-auto-rows: 4px; row-gap: 0; }
 .panels.packed .panel { margin-bottom: 1rem; }
-.panel { margin: 0; border: 1px solid color-mix(in srgb, var(--rule) 70%, transparent); border-radius: 3px; overflow: hidden; background: rgba(15, 21, 32, 0.35); transition: border-color 0.15s; }
+.panel { margin: 0; border: 1px solid color-mix(in srgb, var(--rule) 70%, transparent); border-radius: 3px; overflow: hidden; background: rgb(var(--surface) / 0.35); transition: border-color 0.15s; }
 .panel:hover { border-color: var(--glow); }
-.panel .pic { display: block; position: relative; overflow: hidden; aspect-ratio: 16 / 9; background: #0f1520; }
+.panel .pic { display: block; position: relative; overflow: hidden; aspect-ratio: 16 / 9; background: var(--well); }
 .panel .pic .card-hero, .panel .pic img, .panel .pic .hero-motion { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .panel .body { padding: 0.95rem 1.1rem 1.1rem; }
 .t-meta { color: color-mix(in srgb, var(--muted) 75%, transparent); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; margin: 0 0 0.4rem; font-variant-numeric: tabular-nums; }
@@ -364,7 +391,7 @@ h1 .status { margin-left: 0.6rem; }
 .prose li { margin: 0 0 0.3rem; }
 .prose img { max-width: 100%; height: auto; border-radius: 3px; }
 .prose code { font-size: 0.9em; }
-.prose pre { background: color-mix(in srgb, #000 25%, transparent); border-radius: 3px; padding: 0.8rem 1rem; overflow-x: auto; font-size: 0.85rem; }
+.prose pre { background: var(--code-bg); border-radius: 3px; padding: 0.8rem 1rem; overflow-x: auto; font-size: 0.85rem; }
 .prose blockquote { margin: 0 0 1rem; padding-left: 1rem; border-left: 1px solid var(--rule); color: var(--muted); }
 
 /* Section headings inside a post (the title is the only h1 without an id) */
@@ -377,7 +404,7 @@ h1 .status { margin-left: 0.6rem; }
 .prose table {
   border-collapse: collapse; width: 100%; margin: 1.5rem 0; font-size: 0.85rem; display: block; overflow-x: auto;
   padding: 0.35rem 1rem; border: 1px solid color-mix(in srgb, var(--rule) 45%, transparent); border-radius: 6px;
-  background: rgba(15, 21, 32, 0.88); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  background: rgb(var(--surface) / 0.88); box-shadow: 0 2px 10px rgb(var(--shade) / calc(0.25 * var(--shade-k)));
 }
 .prose tr:last-child > td { border-bottom: 0; }
 .prose th, .prose td { text-align: left; vertical-align: top; padding: 0.4rem 0.75rem 0.4rem 0; border-bottom: 1px solid color-mix(in srgb, var(--rule) 30%, transparent); }
@@ -396,7 +423,7 @@ h1 .status { margin-left: 0.6rem; }
 
 /* ![[viz.html]]: a self-contained page in its own frame */
 .embed { margin: 1.25rem 0 1.5rem; }
-.embed-frame { display: block; width: 100%; aspect-ratio: 16 / 9; border: 1px solid var(--rule); border-radius: 3px; background: #0f1520; }
+.embed-frame { display: block; width: 100%; aspect-ratio: 16 / 9; border: 1px solid var(--rule); border-radius: 3px; background: var(--well); }
 .embed figcaption { color: var(--muted); font-size: 0.8rem; margin-top: 0.4rem; }
 
 .section { margin-top: 2.75rem; max-width: var(--measure); }
@@ -486,8 +513,8 @@ h1 .status { margin-left: 0.6rem; }
   --c: #6ea8ff; --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.17 6.81a1 1 0 0 0-3.98-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z'/%3E%3Cpath d='m15 5 4 4'/%3E%3C/svg%3E");
   margin: 1.75rem 0; padding: 0;
   border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); border-radius: 6px;
-  background: color-mix(in srgb, var(--c) 5%, rgba(15, 21, 32, 0.9));
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  background: color-mix(in srgb, var(--c) 5%, rgb(var(--surface) / 0.9));
+  box-shadow: 0 2px 10px rgb(var(--shade) / calc(0.25 * var(--shade-k)));
   color: var(--text); overflow: hidden;
 }
 .callout > :not(.callout-title), .prose .callout > :not(.callout-title) { margin-left: 1.1rem; margin-right: 1.1rem; }
@@ -498,7 +525,7 @@ h1 .status { margin-left: 0.6rem; }
   margin: 0 !important; padding: 0.6rem 1.1rem;
   background: color-mix(in srgb, var(--c) 20%, transparent);
   border-bottom: 1px dashed color-mix(in srgb, var(--c) 55%, transparent);
-  color: color-mix(in srgb, var(--c) 70%, white); font-weight: 700;
+  color: color-mix(in srgb, var(--c) 70%, var(--callout-ink)); font-weight: 700;
 }
 .callout-title::before {
   content: ""; flex: none; width: 1.05em; height: 1.05em;
@@ -547,7 +574,7 @@ details.callout:not([open]) > summary { border-bottom: 0; }
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem;
   margin: 0 0 1.75rem; padding: 0.7rem 0.95rem; font-size: 0.85rem;
   border: 1px solid color-mix(in srgb, var(--rule) 45%, transparent); border-radius: 4px;
-  background: rgba(15, 21, 32, 0.45);
+  background: rgb(var(--surface) / 0.45);
 }
 .appears-label { font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .reading .prose .appears a { color: var(--bright); text-decoration: none; }
@@ -562,3 +589,19 @@ details.callout:not([open]) > summary { border-bottom: 0; }
 .lightbox-open, .lightbox-open body { overflow: hidden; }
 .lightbox img { transition: transform 0.2s; }
 .lightbox { transition: background-color 0.2s; }
+
+/* ---------- Light theme ----------
+   The device's setting picks until the reader uses the menu's sun/moon switch, which puts data-theme="light"
+   on <html> and keeps the choice (cookie "theme"); base.njk applies it before first paint. The figure kit (assets/kit/ui.css)
+   carries the same tokens for its parts. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f4f0; --text: #2c323b; --muted: #5f6772; --accent: #1d232c; --rule: #8a919c;
+  --glow: #8c6408; --pink: #c2185b; --bright: #10151c;
+  --surface: 255 255 255;
+  --well: #e9e7e1;
+  --code-bg: rgba(28, 36, 51, 0.06);
+  --shade: 28 36 51;
+  --shade-k: 0.4;
+  --callout-ink: black;
+}
