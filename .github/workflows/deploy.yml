@@ -10,6 +10,8 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    outputs:
+      url: ${{ steps.pages.outputs.deployment-url }}
     permissions:
       contents: read
       deployments: write
@@ -55,8 +57,49 @@ jobs:
       - run: npm run build
       # Every URL in hadsed.com's live sitemap must still exist or redirect (scripts/check-urls.mjs).
       - run: node scripts/check-urls.mjs
-      - uses: cloudflare/wrangler-action@v3
+      - name: Deploy site
+        id: pages
+        uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: f659eb903a5d13a71c5b5dfa74a83cfb
           command: pages deploy _site --project-name=hadsed-com --branch=${{ github.ref_name }}
+
+  # Speed check (scripts/perf.mjs, budgets in perf-budget.json). A branch preview is measured next
+  # to production, same runner, same run: text paint on Slow 3G / Slow 4G phones and desktop,
+  # Selected Projects card stills, page weight, Lighthouse. main is measured on its own after it
+  # ships. Report: this job's summary and the "perf-report" artifact. Warn-only for now: it never
+  # fails the run. Add --enforce to make a broken hard budget fail it.
+  perf:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: perf-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Playwright and Chromium
+        timeout-minutes: 10
+        run: |
+          npm i --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Measure
+        run: |
+          target="${{ needs.deploy.outputs.url }}"
+          if [ -z "$target" ]; then   # fall back to the branch alias (same slug rule as above)
+            slug=$(echo "${{ github.ref_name }}" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g' | cut -c1-28 | sed 's/-*$//')
+            target="https://${slug}.hadsed-com.pages.dev"
+          fi
+          if [ "${{ github.ref_name }}" = main ]; then target=https://hadsed.com; base=""
+          else base="--base https://hadsed.com"; fi
+          sleep 20   # let the new deployment settle on the edge
+          node scripts/perf.mjs --target "$target" $base --runs 3 --out perf-report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perf-report
+          path: perf-report
