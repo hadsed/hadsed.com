@@ -53,6 +53,26 @@ test("landing page shows about, timeline, and projects", () => {
   assert.doesNotMatch(html, /\b\d{3}[-.\s]\d{3}[-.\s]\d{4}\b/);
 });
 
+test("selected homepage projects link directly to published writeups while preserving project links", () => {
+  const html = read("index.html");
+  const cards = html.match(/<article class="panel"[^>]*>[\s\S]*?<\/article>/g) || [];
+  for (const [project, post] of [
+    ["address-to-3d-home", "2026-10-28-home-from-an-address"],
+    ["pointing-benchmark", "2026-12-04-vlm-pointing-benchmark"],
+  ]) {
+    const card = cards.find((item) => item.includes('class="t-title"><a href="/projects/' + project + '/"'));
+    assert.ok(card, project);
+    assert.ok(card.includes('class="panel-writeup" href="/blog/' + post + '/"'), post);
+    assert.ok(existsSync(new URL(`../_site/blog/${post}/index.html`, import.meta.url)), post);
+  }
+  for (const project of ["subassembler", "video-to-assembly-instructions"]) {
+    const card = cards.find((item) => item.includes('class="t-title"><a href="/projects/' + project + '/"'));
+    assert.ok(card, project);
+    assert.doesNotMatch(card, /class="panel-writeup"/);
+  }
+  assert.doesNotMatch(read("projects/index.html"), /class="panel-writeup"/);
+});
+
 test("projects page and project pages; portfolio redirects there", () => {
   assert.equal((read("projects/index.html").match(/class="panel"/g) || []).length, 4);
   assert.match(read("projects/subassembler/index.html"), /<h1>Subassembler<\/h1>/);
