@@ -12,7 +12,7 @@ test("landing page carries the shell", () => {
   assert.match(html, /<style>[^<]*\.menu[^<]*<\/style>/);   // stylesheet inline: no request before text
   assert.doesNotMatch(html, /<link rel="stylesheet"/);
   assert.match(html, /<title>Had Seddiqi<\/title>/);
-  assert.match(html, /<\/main>\s*<\/div>\s*<footer>© \d{4} Had Seddiqi<button class="theme-switch" type="button" hidden><\/button><\/footer>/);
+  assert.match(html, /<\/main>\s*<\/div>\s*<footer>© \d{4} Had Seddiqi<\/footer>/);
 });
 
 test("the repo's notes/ and plans/ folders are not published (/notes/ is the site's notes section)", () => {
@@ -61,10 +61,20 @@ test("projects page and project pages; portfolio redirects there", () => {
 });
 
 test("menu: About and Experience, a gap, then Projects, Blog and Notes", () => {
-  const nav = read("projects/index.html").match(/<ul class="nav">[\s\S]*?<\/ul><\/li><\/ul>/)[0];
+  const nav = read("projects/index.html").match(/<ul class="nav">[\s\S]*?<\/ul><\/li>/)[0];
   const labels = [...nav.matchAll(/>([A-Z][a-z]+)<\/a>/g)].map((m) => m[1]);
   assert.deepEqual(labels, ["About", "Experience", "Projects", "Blog", "Notes"]);
   assert.match(nav, /Experience<\/a><\/li><li class="nav-gap" aria-hidden="true"><\/li><li><a aria-current="page" href="\/projects\/">/);
+});
+
+test("menu ends with the sun/moon switch; the theme follows the device until a pick is kept in a cookie", () => {
+  const html = read("blog/index.html");
+  assert.match(html, /<\/ul><\/li>\s*<li class="theme-item"><button class="theme-toggle" type="button" role="switch"[^>]*>[\s\S]*?class="sun"[\s\S]*?class="moon"[\s\S]*?<\/button><\/li><\/ul>\s*<\/nav>/);
+  const head = html.slice(0, html.indexOf("</head>"));
+  assert.match(head, /theme=\(light\|dark\)/);
+  assert.match(head, /prefers-color-scheme: light/);
+  assert.match(html, /document\.cookie = 'theme='/);
+  assert.doesNotMatch(html, /localStorage\.(get|set)Item\('theme'/);
 });
 
 test("experience page renders bodies as lists", () => {

@@ -7,8 +7,9 @@
   {%- set pageTitle %}{% if title %}{{ title }} · Had Seddiqi{% else %}Had Seddiqi{% endif %}{% endset %}
   {%- set pageDescription = description or summary or "Applying AI to hard science and engineering problems." %}
   <title>{{ pageTitle }}</title>
-  {#- Light or dark: the reader's choice from the footer switch, set before anything paints. Dark is the default. #}
-  <script>try { if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
+  {#- Light or dark, set before anything paints: the reader's pick from the menu's sun/moon switch (cookie "theme"),
+      else the device's own setting. The sky wrapper (notes/storyboards/fly-home.html) runs the same line. #}
+  <script>try { var m = document.cookie.match(/(?:^|; )theme=(light|dark)/); if (m ? m[1] === 'light' : matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
   <meta name="description" content="{{ pageDescription }}">
   {%- if noindex %}
   <meta name="robots" content="noindex">
@@ -88,26 +89,37 @@
         <li><a{% if current %} aria-current="page"{% endif %} href="{{ href }}">{{ item[1] }}</a></li>
         {%- endif -%}
       {%- endfor -%}
-    </ul></li></ul>
+    </ul></li>
+      {#- Light / dark: its own section under the items (beside Fly on phones). The knob sits on the mode in use. -#}
+      <li class="theme-item"><button class="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="Light mode"><span class="knob" aria-hidden="true"></span><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button></li></ul>
   </nav>
   <main>
 {{ content | safe }}
   </main>
 </div>
-<footer>© {{ buildYear }} Had Seddiqi<button class="theme-switch" type="button" hidden></button></footer>
+<footer>© {{ buildYear }} Had Seddiqi</footer>
 <script>(function () {
-  // Light / dark switch. The label names the mode a click gives. The sky wrapper around the page
-  // (notes/storyboards/fly-home.html) reads the same setting for its own background.
-  var b = document.querySelector('.theme-switch'), root = document.documentElement; if (!b) return;
-  function label() { b.textContent = root.dataset.theme === 'light' ? 'Dark mode' : 'Light mode'; }
-  b.hidden = false; label();
+  // Light / dark switch in the menu. Until the reader picks, the page follows the device (and its changes,
+  // e.g. at sunset). A pick is kept for a year in the "theme" cookie. Inside the home's sky wrapper the
+  // switch also flips the wrapper, which reads the same cookie on its next load.
+  var b = document.querySelector('.theme-toggle'), root = document.documentElement; if (!b) return;
+  var roots = [root];
+  try { if (window.frameElement && frameElement.id === 'site') roots.push(parent.document.documentElement); } catch (e) {}
+  function set(light) {
+    roots.forEach(function (el) { if (light) el.dataset.theme = 'light'; else delete el.dataset.theme; });
+    b.setAttribute('aria-checked', light ? 'true' : 'false');
+  }
+  set(root.dataset.theme === 'light');
   b.addEventListener('click', function () {
     var light = root.dataset.theme !== 'light';
-    [root].concat((function () { try { return window.frameElement && frameElement.id === 'site' ? [parent.document.documentElement] : []; } catch (e) { return []; } })())
-      .forEach(function (el) { if (light) el.dataset.theme = 'light'; else delete el.dataset.theme; });
-    try { localStorage.setItem('theme', light ? 'light' : 'dark'); } catch (e) {}
-    label();
+    set(light);
+    document.cookie = 'theme=' + (light ? 'light' : 'dark') + '; path=/; max-age=31536000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
   });
+  try {
+    matchMedia('(prefers-color-scheme: light)').addEventListener('change', function (e) {
+      if (!/(?:^|; )theme=/.test(document.cookie)) set(e.matches);
+    });
+  } catch (e) {}
 })();</script>
 <script>(function () {
   // Phones: the menu row scrolls sideways. Fade its left edge only while an item is cut there, drop

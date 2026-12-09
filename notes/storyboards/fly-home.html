@@ -17,7 +17,7 @@
   back out and the site fades in. Nobody takes a seat (or counts as aloft) until they press Fly.
   Fly item picks: menu concept, pinned sidebar, blink every 5s for 2s (sine swell, strength 0.95, 2px halo).
 -->
-<script>try { if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
+<script>try { var m = document.cookie.match(/(?:^|; )theme=(light|dark)/); if (m ? m[1] === 'light' : matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
 <style>
   :root { --bg: #1c2433; --muted: #8a919c; --glow: #e4c56f; --sky: #0f1520;
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
@@ -138,8 +138,9 @@ function decorateSite(doc = siteDoc()) {
 // and darker toward the edges, and the jet is framed a little below center (jy: fraction of the screen,
 // wide screens only). Had's picks from the jig.
 const WASH = { center: 0.44, edge: 0.68, w: 46, h: 40, x: 50, y: 52, jx: 0, jy: 0.1 };
-// Light theme (the site's footer switch): a paper wash instead of navy, heavier so dark text stays readable over the sky.
-const WASH_LIGHT = { center: 0.74, edge: 0.88 };
+// Light theme (the site menu's sun/moon switch): a paper wash instead of navy, a little heavier than the navy one
+// so dark text stays readable, light enough that the sky and the jet still show through.
+const WASH_LIGHT = { center: 0.5, edge: 0.7 };
 const washCss = () => `html, body { background: radial-gradient(ellipse ${WASH.w}% ${WASH.h}% at ${WASH.x}% ${WASH.y}%, rgba(28, 36, 51, ${WASH.center}), rgba(28, 36, 51, ${WASH.edge}) 100%) fixed !important; }
 html[data-theme="light"], html[data-theme="light"] body { background: radial-gradient(ellipse ${WASH.w}% ${WASH.h}% at ${WASH.x}% ${WASH.y}%, rgba(245, 244, 240, ${WASH_LIGHT.center}), rgba(245, 244, 240, ${WASH_LIGHT.edge}) 100%) fixed !important; }`;
 function styleSite(doc = siteDoc()) {
@@ -298,7 +299,7 @@ let lastG = performance.now();
 })(performance.now());
 
 // ---------- Fly blink: a slow swell to the gold of the "next role" orb and back ----------
-// --text and --glow of each theme (the site's footer switch sets data-theme="light" on the page).
+// --text and --glow of each theme (the site menu's switch sets data-theme="light" on the page).
 const TONES = { dark: { text: [200, 205, 213], gold: [228, 197, 111] }, light: { text: [44, 50, 59], gold: [140, 100, 8] } };
 const EVERY = 5, LEN = 2, STR = 0.95, HALO = 2;
 const blinkFrames = (doc) => {

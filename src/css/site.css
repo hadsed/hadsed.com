@@ -105,6 +105,21 @@ footer {
   font-size: 0.8rem;
 }
 
+/* Sun / moon switch: its own section under the menu items (beside Fly on phones). A pill with both
+   icons; the knob slides under the mode in use. */
+.menu .theme-item { margin: 1.75rem 0 0; }
+.theme-toggle { position: relative; display: inline-flex; align-items: center; gap: 0.15rem; padding: 0.2rem; margin: 0; font: inherit; cursor: pointer;
+  background: none; border: 1px solid color-mix(in srgb, var(--rule) 55%, transparent); border-radius: 999px; transition: border-color 0.2s; }
+.theme-toggle svg { position: relative; z-index: 1; width: 1.5rem; height: 1.5rem; padding: 0.3rem; box-sizing: border-box;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--muted); transition: color 0.2s; }
+.theme-toggle .knob { position: absolute; top: 0.2rem; left: 0.2rem; width: 1.5rem; height: 1.5rem; border-radius: 50%;
+  background: color-mix(in srgb, var(--text) 16%, transparent); transform: translateX(calc(1.5rem + 0.15rem)); transition: transform 0.25s ease; }
+.theme-toggle[aria-checked="true"] .knob { transform: none; }
+.theme-toggle[aria-checked="true"] .sun, .theme-toggle[aria-checked="false"] .moon { color: var(--glow); }
+.theme-toggle:focus-visible { outline: none; border-color: var(--glow); }
+@media (hover: hover) { .theme-toggle:hover { border-color: var(--glow); } }
+@media (prefers-reduced-motion: reduce) { .theme-toggle .knob, .theme-toggle svg { transition: none; } }
+
 /* Two groups (About, Experience | Projects, Blog, Notes), split by a gap */
 .menu .nav-scroll { margin: 0; }
 .menu .nav-gap { height: 1.1rem; margin: 0; }
@@ -131,7 +146,8 @@ footer {
   .menu .nav-scroll > ul.at-end { --fade: 0px; }
   .menu .nav-scroll > ul.scrolled { --fade-l: 1.5rem; }
   .menu .nav-scroll li { flex: none; white-space: nowrap; }
-  .menu .fly-item { flex: none; margin-left: 1.5rem !important; }
+  .menu .theme-item { flex: none; margin: -0.3rem 0 -0.3rem 1rem; }
+  .menu .fly-item { flex: none; margin-left: 1rem !important; }
 }
 
 /* Timeline */
@@ -572,11 +588,9 @@ details.callout:not([open]) > summary { border-bottom: 0; }
 .lightbox { transition: background-color 0.2s; }
 
 /* ---------- Light theme ----------
-   Dark is the default. The footer's switch puts data-theme="light" on <html> and keeps the choice
-   (localStorage "theme"); base.njk sets it again before first paint. The figure kit (assets/kit/ui.css)
+   The device's setting picks until the reader uses the menu's sun/moon switch, which puts data-theme="light"
+   on <html> and keeps the choice (cookie "theme"); base.njk applies it before first paint. The figure kit (assets/kit/ui.css)
    carries the same tokens for its parts. */
-.theme-switch { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin-left: 0.6rem; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--muted) 45%, transparent); text-underline-offset: 3px; }
-.theme-switch:hover { color: var(--accent); }
 :root[data-theme="light"] {
   color-scheme: light;
   --bg: #f5f4f0; --text: #2c323b; --muted: #5f6772; --accent: #1d232c; --rule: #8a919c;
