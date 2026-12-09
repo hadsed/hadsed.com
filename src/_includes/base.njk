@@ -90,31 +90,31 @@
         {%- endif -%}
       {%- endfor -%}
     </ul></li>
-      {#- Light / dark: its own section under the items (beside Fly on phones). The knob sits on the mode in use. -#}
+      {#- Phones: the light / dark switch sits at the end of the menu row, beside Fly. Desktop has it in the footer. -#}
       <li class="theme-item"><button class="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="Light mode"><span class="knob" aria-hidden="true"></span><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button></li></ul>
   </nav>
   <main>
 {{ content | safe }}
   </main>
 </div>
-<footer>© {{ buildYear }} Had Seddiqi</footer>
+<footer>© {{ buildYear }} Had Seddiqi<span class="theme-foot"><button class="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="Light mode"><span class="knob" aria-hidden="true"></span><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button></span></footer>
 <script>(function () {
-  // Light / dark switch in the menu. Until the reader picks, the page follows the device (and its changes,
+  // Light / dark switch (footer on desktop, menu row on phones). Until the reader picks, the page follows the device (and its changes,
   // e.g. at sunset). A pick is kept for a year in the "theme" cookie. Inside the home's sky wrapper the
   // switch also flips the wrapper, which reads the same cookie on its next load.
-  var b = document.querySelector('.theme-toggle'), root = document.documentElement; if (!b) return;
+  var bs = [].slice.call(document.querySelectorAll('.theme-toggle')), root = document.documentElement; if (!bs.length) return;
   var roots = [root];
   try { if (window.frameElement && frameElement.id === 'site') roots.push(parent.document.documentElement); } catch (e) {}
   function set(light) {
     roots.forEach(function (el) { if (light) el.dataset.theme = 'light'; else delete el.dataset.theme; });
-    b.setAttribute('aria-checked', light ? 'true' : 'false');
+    bs.forEach(function (b) { b.setAttribute('aria-checked', light ? 'true' : 'false'); });
   }
   set(root.dataset.theme === 'light');
-  b.addEventListener('click', function () {
+  bs.forEach(function (b) { b.addEventListener('click', function () {
     var light = root.dataset.theme !== 'light';
     set(light);
     document.cookie = 'theme=' + (light ? 'light' : 'dark') + '; path=/; max-age=31536000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
-  });
+  }); });
   try {
     matchMedia('(prefers-color-scheme: light)').addEventListener('change', function (e) {
       if (!/(?:^|; )theme=/.test(document.cookie)) set(e.matches);

@@ -12,7 +12,7 @@ test("landing page carries the shell", () => {
   assert.match(html, /<style>[^<]*\.menu[^<]*<\/style>/);   // stylesheet inline: no request before text
   assert.doesNotMatch(html, /<link rel="stylesheet"/);
   assert.match(html, /<title>Had Seddiqi<\/title>/);
-  assert.match(html, /<\/main>\s*<\/div>\s*<footer>© \d{4} Had Seddiqi<\/footer>/);
+  assert.match(html, /<\/main>\s*<\/div>\s*<footer>© \d{4} Had Seddiqi<span class="theme-foot"><button class="theme-toggle"[\s\S]*?<\/button><\/span><\/footer>/);
 });
 
 test("the repo's notes/ and plans/ folders are not published (/notes/ is the site's notes section)", () => {
@@ -67,9 +67,10 @@ test("menu: About and Experience, a gap, then Projects, Blog and Notes", () => {
   assert.match(nav, /Experience<\/a><\/li><li class="nav-gap" aria-hidden="true"><\/li><li><a aria-current="page" href="\/projects\/">/);
 });
 
-test("menu ends with the sun/moon switch; the theme follows the device until a pick is kept in a cookie", () => {
+test("sun/moon switch in the footer and (for phones) at the end of the menu; the theme follows the device until a pick is kept in a cookie", () => {
   const html = read("blog/index.html");
   assert.match(html, /<\/ul><\/li>\s*<li class="theme-item"><button class="theme-toggle" type="button" role="switch"[^>]*>[\s\S]*?class="sun"[\s\S]*?class="moon"[\s\S]*?<\/button><\/li><\/ul>\s*<\/nav>/);
+  assert.match(html, /<footer>[^<]*<span class="theme-foot"><button class="theme-toggle"/);
   const head = html.slice(0, html.indexOf("</head>"));
   assert.match(head, /theme=\(light\|dark\)/);
   assert.match(head, /prefers-color-scheme: light/);
