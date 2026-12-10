@@ -7,7 +7,7 @@
 // the live-sky wrapper with the page inside it, the way people see it):
 //   text      when the page's own text paints (the framed page's first contentful paint),
 //             measured from the start of navigation. Had's rule: text on solid navy paints first.
-//   cards     on the homepage, when the Selected Projects card stills that are on screen have loaded.
+//   cards     on the homepage, when the card images (Latest posts, Selected Projects) on screen have loaded.
 //   siteKB    bytes from the site itself (HTML, CSS, fonts, images), unthrottled, after it settles.
 //   htmlKB    bytes of the first response (the HTML with inlined CSS): all of it sits before text.
 // Networks: Slow 3G (DevTools preset: 2 s latency, 400 kbps) on a phone, Slow 4G on a phone,
@@ -105,7 +105,7 @@ async function visit(browser, site, path, net) {
     const f = await pageFrame();
     res = await f.evaluate(() => {
       const p = window.__perf; if (!p) return null;
-      const cards = [...document.querySelectorAll(".projects .panels img")]
+      const cards = [...document.querySelectorAll(".latest img, .projects .panels img")]
         .filter((i) => { const r = i.getBoundingClientRect(); return r.width && r.top < innerHeight && r.bottom > 0; });
       const times = cards.map((i) => (p.imgs.find((x) => x.el === i) || {}).t ?? null);
       return { fcp: p.fcp, lcp: p.lcp, onScreenCards: cards.length, cardTimes: times, wrapped: window !== top };
@@ -114,7 +114,7 @@ async function visit(browser, site, path, net) {
     // a visitor would, so lazy or late card stills show up in the number.
     if (res && res.fcp && !res.onScreenCards && !scrolled && path === "/") {
       scrolled = true;
-      await f.evaluate(() => document.querySelector(".projects")?.scrollIntoView()).catch(() => {});
+      await f.evaluate(() => document.querySelector(".latest, .projects")?.scrollIntoView()).catch(() => {});
       continue;
     }
     if (res && res.fcp && res.cardTimes.every((t) => t != null)) break;
@@ -230,7 +230,7 @@ let md = `## Speed check\n\n${fails.length ? `❌ ${fails.length} budget(s) brok
   `| Page | Network | Measure | This build | ${base ? "Production | " : ""}Limit | |\n|---|---|---|---|${base ? "---|" : ""}---|---|\n`;
 for (const r of rows) md += `| ${r.path} | ${r.net} | ${r.metric} | ${fmt(r.metric, r.value)} | ${base ? fmt(r.metric, r.ref) + " | " : ""}${r.limit == null ? "" : fmt(r.metric, r.limit)} | ${icon[r.status]} |\n`;
 md += `\nslow3g: 2 s latency, 400 kbps, phone. slow4g: 562 ms, 1.6 Mbps, phone. desktop: no throttle, 1440 wide. ` +
-  `text: the page's own text paints. cards: on-screen Selected Projects stills loaded. lighthouse: mobile, page itself.\n`;
+  `text: the page's own text paints. cards: on-screen home card images (Latest posts, Selected Projects) loaded. lighthouse: mobile, page itself.\n`;
 writeFileSync(`${out}/report.md`, md);
 writeFileSync(`${out}/report.json`, JSON.stringify({ target, base, cand, ref, rows }, null, 2));
 if (process.env.GITHUB_ACTIONS) for (const r of [...fails, ...warns])
