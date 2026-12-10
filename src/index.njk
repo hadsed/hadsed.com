@@ -26,9 +26,21 @@ permalink: /
   </section>
 </div>
 
+{%- if collections.blog.length %}
+<section class="latest">
+  <h2 class="label">Latest posts</h2>
+  {#- The newest three posts, as the same row cards as /blog/. #}
+  {% set posts = collections.blog.slice(0, 3) %}{% set compact = false %}
+  {% include "postcards.njk" %}
+  {%- if collections.blog.length > 3 %}<p class="latest-all"><a href="/blog/">All posts <span aria-hidden="true">&rarr;</span></a></p>{% endif %}
+</section>
+{%- endif %}
+
+{%- if homeProjects %}
 <section class="projects">
   <h2 class="label">Selected Projects</h2>
   {#- Chosen and ordered by selected_projects in about.md; every project when it's empty. #}
   {% set projects = site.projects | selectedProjects %}{% set phone = "swipe" %}
   {% include "panels.njk" %}
 </section>
+{%- endif %}

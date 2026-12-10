@@ -24,12 +24,14 @@ test("content is not emitted as its own pages", () => {
   assert.equal(existsSync(new URL("../_site/content", import.meta.url)), false);
 });
 
-test("landing page shows about, timeline, and projects", () => {
+test("landing page shows about, timeline and latest posts; Selected Projects is switched off", () => {
   const html = read("index.html");
   assert.equal((html.match(/class="timeline-entry/g) || []).length, 8);
   assert.equal((html.match(/class="timeline-entry is-upcoming"/g) || []).length, 1);
   assert.match(html, /is-upcoming"[\s\S]*?class="dates">2026 – \?</);
-  assert.equal((html.match(/class="panel"/g) || []).length, 4);
+  assert.equal((html.match(/class="panel"/g) || []).length, 0);
+  assert.doesNotMatch(html, /Selected Projects/);
+  assert.match(html, /<h2 class="label">Latest posts<\/h2>[\s\S]*?class="postcard/);
   assert.match(html, /2025 – now/);
   assert.match(html, /2012 – 2015/);
   assert.match(html, /class="dates">2013</);
