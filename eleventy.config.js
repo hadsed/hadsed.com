@@ -95,6 +95,9 @@ export default function (eleventyConfig) {
   // Animated heroes: "auto" plays them while on screen, "hover" only while their card is hovered
   // (assets/hero.js). Either way the still paints first and the motion loads after.
   eleventyConfig.addGlobalData("heroMotion", "auto");
+  // Selected Projects on the home page: hidden for now (Had, 2026-12-10) until the cards are consistent.
+  // Flip to true to bring the section back; HOME_PROJECTS=1 turns it on for a single build (tests use it).
+  eleventyConfig.addGlobalData("homeProjects", process.env.HOME_PROJECTS === "1");
   eleventyConfig.addFilter("heroHtml", (value, alt = "", card = false) => heroHtml(value, { alt, card, className: card ? "card-hero" : "hero" }));
   eleventyConfig.addGlobalData("site", () => model);
   // Folder data (content/<kind>/<kind>.json) sets permalink: "{{ page.inputPath | contentUrl(slug, date) }}".

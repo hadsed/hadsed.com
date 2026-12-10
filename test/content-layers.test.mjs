@@ -113,7 +113,7 @@ Body text.
 const broken = new URL("content/notes/zz-fixture-broken.md", root);
 // Built as a preview deploy would be (.github/workflows/deploy.yml sets SITE_URL to the branch alias).
 const preview = "https://fixture-branch.hadsed-com.pages.dev";
-const build = () => execFileSync("npx", ["@11ty/eleventy", "--quiet", "--output=_site-layers"], { stdio: "pipe", env: { ...process.env, SITE_URL: preview } });
+const build = () => execFileSync("npx", ["@11ty/eleventy", "--quiet", "--output=_site-layers"], { stdio: "pipe", env: { ...process.env, SITE_URL: preview, HOME_PROJECTS: "1" } });
 
 // The About page's Selected Projects come from about.md; the build here picks only the fixture project.
 const aboutFile = new URL("content/about.md", root);
