@@ -1,6 +1,7 @@
 // Project mosaic (_includes/panels.njk): the grid has 4px rows and each card spans as many as its
 // height needs, so the next card lands in the first free spot under the shortest column. Order stays
-// left to right. Without this script the cards still show, as a plain grid.
+// left to right. Without this script the cards still show, as a plain grid. panels.njk inlines it
+// right after the cards, so they are packed before the first paint (no jump when a file arrives).
 (function () {
   var rowPx = 4;
   function pack() {
