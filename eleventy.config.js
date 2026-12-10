@@ -98,7 +98,8 @@ export default function (eleventyConfig) {
   // Selected Projects on the home page: hidden for now (Had, 2026-12-10) until the cards are consistent.
   // Flip to true to bring the section back; HOME_PROJECTS=1 turns it on for a single build (tests use it).
   eleventyConfig.addGlobalData("homeProjects", process.env.HOME_PROJECTS === "1");
-  eleventyConfig.addFilter("heroHtml", (value, alt = "", card = false) => heroHtml(value, { alt, card, className: card ? "card-hero" : "hero" }));
+  // A card's third argument makes its still lazy: the first cards of a list load with the page.
+  eleventyConfig.addFilter("heroHtml", (value, alt = "", card = false, lazy = card) => heroHtml(value, { alt, card, lazy, className: card ? "card-hero" : "hero" }));
   eleventyConfig.addGlobalData("site", () => model);
   // Folder data (content/<kind>/<kind>.json) sets permalink: "{{ page.inputPath | contentUrl(slug, date) }}".
   eleventyConfig.addFilter("contentUrl", (inputPath, slug, date) => {

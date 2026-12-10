@@ -7,7 +7,7 @@
   {%- set hero = post.hero if post.hero !== undefined else site.heroByUrl[post.url] %}
   {%- set summary = post.summary if post.summary !== undefined else post.data.summary %}
   <article class="postcard{% if not hero %} no-pic{% endif %}" data-hero-area>
-    {%- if hero %}<a class="pic" href="{{ post.url }}" tabindex="-1" aria-hidden="true">{{ hero | heroHtml("", true) | safe }}</a>{% endif %}
+    {%- if hero %}<a class="pic" href="{{ post.url }}" tabindex="-1" aria-hidden="true">{{ hero | heroHtml("", true, loop.index > 3) | safe }}</a>{% endif %}
     <div class="body">
       <p class="t-meta">{{ post.date | shortDate }}</p>
       <h3 class="t-title"><a href="{{ post.url }}">{{ post.title or post.data.title }}</a></h3>

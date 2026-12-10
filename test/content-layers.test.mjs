@@ -242,7 +242,7 @@ test("a link to a heading that doesn't exist fails the build", () => {
 
 test("an animated hero is a still frame until hovered", () => {
   const html = read("blog/2026-11-17-zz-fixture-tour/index.html");
-  assert.match(html, /<span class="hero hero-anim" data-motion="\/assets\/_hero\/zz-fixture-tour\.(mp4|anim\.webp)"><img src="\/assets\/_hero\/zz-fixture-tour\.webp" alt="A walk through" width="8" height="8"/);
+  assert.match(html, /<span class="hero hero-anim" data-motion="\/assets\/_hero\/zz-fixture-tour\.(mp4|anim\.webp)" style="background-image:url\(data:image\/webp;base64,[A-Za-z0-9+\/=]+\)"><img src="\/assets\/_hero\/zz-fixture-tour\.webp" alt="A walk through" width="8" height="8"/);
   assert.doesNotMatch(html, /src="[^"]*zz-fixture-tour\.gif"/);
   assert.ok(existsSync(new URL("assets/_hero/zz-fixture-tour.webp", out)));
   const motion = html.match(/data-motion="\/([^"]+)"/)[1];
