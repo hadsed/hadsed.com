@@ -17,7 +17,7 @@
 // Timing comes from PerformanceObservers inside each frame, read after the fact. Never time the
 // framed page by polling it from outside: the backdrop's main-thread work delays the probe.
 //
-// Budgets live in perf-budget.json. Exit code: 1 if a hard budget fails and --enforce is given,
+// Budgets live in perf-budget.json (--budget <file> for another). Exit code: 1 if a hard budget fails and --enforce is given,
 // otherwise 0. The report is written to <out>/report.md and <out>/report.json.
 
 import { chromium, devices } from "playwright";
@@ -32,7 +32,7 @@ const target = (args.target || "https://hadsed.com").replace(/\/$/, "");
 const base = args.base && args.base !== true ? args.base.replace(/\/$/, "") : null;
 const runs = Number(args.runs || 3);
 const out = args.out || "perf-report";
-const budget = JSON.parse(readFileSync(new URL("../perf-budget.json", import.meta.url), "utf8"));
+const budget = JSON.parse(readFileSync(args.budget && args.budget !== true ? args.budget : new URL("../perf-budget.json", import.meta.url), "utf8"));
 const pages = args.pages ? args.pages.split(",") : budget.pages;
 const skipLighthouse = !!args["no-lighthouse"];
 const lhRuns = Number(args["lighthouse-runs"] || 3);
@@ -156,7 +156,7 @@ async function lighthouse(site, path) {
 
 // Target and reference take turns, visit by visit, so any slowdown of the runner (or the edge)
 // lands on both sides alike and shows up in neither comparison.
-async function measure(sites) {
+async function measure(sites, only = pages) {
   const browser = await chromium.launch({
     // Keep cross-origin frames (the backdrop) in this process so the network throttle covers
     // them too: on a real phone they share the same thin pipe with the text.
@@ -169,7 +169,7 @@ async function measure(sites) {
       onScreenCards: samples[0].onScreenCards, wrapped: samples[0].wrapped,
       siteKB: pick("siteKB"), htmlKB: pick("htmlKB"), otherKB: pick("otherKB"), samples };
   };
-  for (const path of pages) {
+  for (const path of only) {
     results.forEach((r) => (r[path] = {}));
     for (const [name, net] of Object.entries(NETS)) {
       const samples = sites.map(() => []);
@@ -193,8 +193,9 @@ async function measure(sites) {
   return results;
 }
 
-// Budgets: "max" is a hard limit, "worse" is how much slower than the reference (fraction, plus
-// a floor in ms so small numbers don't flap) before it is flagged.
+// Budgets: "max"/"min" is the limit (a failure when "hard", else a warning). "worse" is how much
+// slower than the reference (fraction, plus a floor so small numbers don't flap) before it is
+// flagged: a failure when the check is "hard" and "regress", else a warning.
 function judge(cand, ref) {
   const rows = [], fails = [], warns = [];
   for (const path of pages) {
@@ -210,7 +211,7 @@ function judge(cand, ref) {
       else if (check.min != null && v < check.min) status = check.hard ? "fail" : "warn";
       if (status === "ok" && b != null && v != null && check.worse != null) {
         const slack = Math.max(Math.abs(b) * check.worse, check.floor || 0);
-        if (higherIsBetter ? v < b - slack : v > b + slack) status = "warn";
+        if (higherIsBetter ? v < b - slack : v > b + slack) status = check.hard && check.regress ? "fail" : "warn";
       }
       const row = { path, net: check.net, metric: check.metric, value: v, ref: b, limit: check.max ?? check.min, status };
       rows.push(row);
@@ -223,7 +224,23 @@ function judge(cand, ref) {
 const fmt = (m, v) => v == null ? "none" : /KB$/.test(m) ? `${v} KB` : m === "score" || m === "cls" ? String(v) : `${(v / 1000).toFixed(2)} s`;
 
 const [cand, ref = null] = await measure(base ? [target, base] : [target]);
-const { rows, fails, warns } = judge(cand, ref);
+let { rows, fails, warns } = judge(cand, ref);
+// Before failing, measure the failing pages once more and keep the better of the two medians, so
+// one noisy stretch on the runner can't block a merge. A real slowdown fails both times.
+if (fails.length) {
+  const again = [...new Set(fails.map((r) => r.path))];
+  console.error(`Re-measuring ${again.join(", ")} before failing`);
+  const [cand2, ref2 = null] = await measure(base ? [target, base] : [target], again);
+  for (const path of again) for (const k of Object.keys(cand[path])) {
+    const a = cand[path][k], b2 = cand2[path][k];
+    for (const m of Object.keys(b2 || {})) if (typeof b2[m] === "number" && typeof a[m] === "number")
+      a[m] = m === "score" ? Math.max(a[m], b2[m]) : Math.min(a[m], b2[m]);
+    if (ref && ref2) { const r = ref[path][k], r2 = ref2[path][k];
+      for (const m of Object.keys(r2 || {})) if (typeof r2[m] === "number" && typeof r[m] === "number")
+        r[m] = m === "score" ? Math.max(r[m], r2[m]) : Math.min(r[m], r2[m]); }
+  }
+  ({ rows, fails, warns } = judge(cand, ref));
+}
 const icon = { ok: "✅", warn: "⚠️", fail: "❌" };
 let md = `## Speed check\n\n${fails.length ? `❌ ${fails.length} budget(s) broken` : warns.length ? `⚠️ ${warns.length} slower than ${base ? "production" : "budget"}` : "✅ Within budget"}` +
   ` · target ${target}${base ? ` · compared with ${base}` : ""} · median of ${runs}\n\n` +

@@ -1,11 +1,12 @@
 name: Build and deploy to Cloudflare Pages
 
-# main deploys to hadsed.com. The obsidian branch (written by the bridge on the
-# Hetzner box) deploys a preview at https://obsidian.hadsed-com.pages.dev so a
-# content PR can be checked before it is merged.
+# main deploys to hadsed.com. Every other branch deploys a preview at
+# https://<branch-slug>.hadsed-com.pages.dev (the obsidian branch, written by the bridge on the
+# Hetzner box, at https://obsidian.hadsed-com.pages.dev) so a PR can be checked before it is
+# merged. Every branch needs one: the perf job below measures it and is a required check on main.
 on:
   push:
-    branches: [main, obsidian, 'claude/**']
+    branches: ['**']
 
 jobs:
   deploy:
@@ -68,8 +69,9 @@ jobs:
   # Speed check (scripts/perf.mjs, budgets in perf-budget.json). A branch preview is measured next
   # to production, same runner, same run: text paint on Slow 3G / Slow 4G phones and desktop,
   # Selected Projects card stills, page weight, Lighthouse. main is measured on its own after it
-  # ships. Report: this job's summary and the "perf-report" artifact. Warn-only for now: it never
-  # fails the run. Add --enforce to make a broken hard budget fail it.
+  # ships. Report: this job's summary and the "perf-report" artifact. A broken hard budget (or a
+  # hard check slower than production by more than its margin, measured twice) fails the job, and
+  # "perf" is a required check on main, so a slower branch can't merge. Had, 2026-12-11.
   perf:
     needs: deploy
     runs-on: ubuntu-latest
@@ -97,7 +99,7 @@ jobs:
           if [ "${{ github.ref_name }}" = main ]; then target=https://hadsed.com; base=""
           else base="--base https://hadsed.com"; fi
           sleep 20   # let the new deployment settle on the edge
-          node scripts/perf.mjs --target "$target" $base --runs 3 --out perf-report
+          node scripts/perf.mjs --target "$target" $base --runs 3 --out perf-report --enforce
       - uses: actions/upload-artifact@v4
         if: always()
         with:
