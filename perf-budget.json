@@ -1,0 +1,17 @@
+{
+  "pages": ["/", "/blog/", "/projects/", "/blog/2026-12-04-vlm-pointing-benchmark/"],
+  "checks": [
+    { "net": "slow3g", "metric": "text", "max": 3200, "hard": true, "worse": 0.15, "floor": 300, "regress": true },
+    { "net": "slow4g", "metric": "text", "max": 1200, "hard": true, "worse": 0.25, "floor": 200, "regress": true },
+    { "net": "desktop", "metric": "text", "max": 1000, "hard": false, "worse": 0.5, "floor": 300 },
+    { "net": "slow3g", "metric": "cards", "pages": ["/"], "max": 8000, "hard": false, "worse": 0.2, "floor": 500 },
+    { "net": "desktop", "metric": "cards", "pages": ["/"], "max": 1500, "hard": false, "worse": 0.3, "floor": 200 },
+    { "net": "desktop", "metric": "htmlKB", "max": 60, "hard": true, "worse": 0.15, "floor": 3, "regress": true },
+    { "net": "desktop", "metric": "siteKB", "pages": ["/", "/blog/", "/projects/"], "max": 2000, "hard": true, "worse": 0.15, "floor": 50 },
+    { "net": "desktop", "metric": "siteKB", "pages": ["/blog/2026-12-04-vlm-pointing-benchmark/"], "max": 3000, "hard": false, "worse": 0.15, "floor": 50 },
+    { "net": "lighthouse", "metric": "score", "pages": ["/", "/blog/", "/projects/"], "min": 95, "hard": true, "worse": 0.03, "floor": 3, "regress": true },
+    { "net": "lighthouse", "metric": "score", "pages": ["/blog/2026-12-04-vlm-pointing-benchmark/"], "min": 75, "hard": false, "worse": 0.05, "floor": 5 },
+    { "net": "lighthouse", "metric": "tbt", "max": 300, "hard": false, "worse": 0.3, "floor": 100 },
+    { "net": "lighthouse", "metric": "cls", "max": 0.05, "hard": true }
+  ]
+}

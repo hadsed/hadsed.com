@@ -99,7 +99,7 @@ export default function (eleventyConfig) {
   // Flip to true to bring the section back; HOME_PROJECTS=1 turns it on for a single build (tests use it).
   eleventyConfig.addGlobalData("homeProjects", process.env.HOME_PROJECTS === "1");
   // A card's third argument makes its still lazy: the first cards of a list load with the page.
-  eleventyConfig.addFilter("heroHtml", (value, alt = "", card = false, lazy = card) => heroHtml(value, { alt, card, lazy, className: card ? "card-hero" : "hero" }));
+  eleventyConfig.addFilter("heroHtml", (value, alt = "", card = false, lazy = card, sizes = null) => heroHtml(value, { alt, card, lazy, sizes, className: card ? "card-hero" : "hero" }));
   eleventyConfig.addGlobalData("site", () => model);
   // Folder data (content/<kind>/<kind>.json) sets permalink: "{{ page.inputPath | contentUrl(slug, date) }}".
   eleventyConfig.addFilter("contentUrl", (inputPath, slug, date) => {

@@ -1,13 +1,15 @@
 {#- Blog post cards: one post per row, the hero on the left (on top on phones), then date, serif
     title, summary and a "Read post" cue. The whole card is the link; heroes play like project
     cards (assets/hero.js). compact = smaller cards under "Blog posts" on project pages.
-    Consumes: posts (collection items, or {url, title, date, summary, hero}), compact. -#}
+    Consumes: posts (collection items, or {url, title, date, summary, hero}), compact, thumbs (phones
+    show a small thumbnail, as on the home page; compact does too). -#}
+{%- set picSizes = "(max-width: 40rem) " + ("6.5rem" if (compact or thumbs) else "100vw") + ", " + ("10rem" if compact else "15rem") %}
 <div class="postcards{% if compact %} compact{% endif %}">
 {%- for post in posts %}
   {%- set hero = post.hero if post.hero !== undefined else site.heroByUrl[post.url] %}
   {%- set summary = post.summary if post.summary !== undefined else post.data.summary %}
   <article class="postcard{% if not hero %} no-pic{% endif %}" data-hero-area>
-    {%- if hero %}<a class="pic" href="{{ post.url }}" tabindex="-1" aria-hidden="true">{{ hero | heroHtml("", true, loop.index > 3) | safe }}</a>{% endif %}
+    {%- if hero %}<a class="pic" href="{{ post.url }}" tabindex="-1" aria-hidden="true">{{ hero | heroHtml("", true, loop.index > 3, picSizes) | safe }}</a>{% endif %}
     <div class="body">
       <p class="t-meta">{{ post.date | shortDate }}</p>
       <h3 class="t-title"><a href="{{ post.url }}">{{ post.title or post.data.title }}</a></h3>
