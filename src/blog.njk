@@ -5,6 +5,7 @@ title: Blog
 permalink: /blog/
 ---
 <h2 class="label">Blog</h2>
+{% set section = "blog" %}{% include "section-callout.njk" %}
 {%- if collections.blog.length %}
 {% set posts = collections.blog %}{% set compact = false %}
 {% include "postcards.njk" %}

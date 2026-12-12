@@ -1,0 +1,396 @@
+---
+layout: base.njk
+title: Clippings
+permalink: /lab/clippings/
+labMenu: true
+eleventyExcludeFromCollections: true
+noindex: true
+# Previews only. Real posts come from the blog; clips are hand-copied from the vault's Swipe File
+# for the mockup. In the real build these would come from swipe notes marked `public: true`.
+items:
+  - { month: "December 2026" }
+  - kind: quote
+    date: Dec 11th
+    quote: "Until you have the intuition, the grunt work is the work."
+    who: Nathan Lambert
+    site: natolambert.com
+    url: https://natolambert.com/guides/new-in-ml
+  - kind: clip
+    date: Dec 11th
+    site: github.com
+    title: Living ASCII
+    url: https://github.com/yusen-dev/living-ascii
+    img: /lab/img/living-ascii.png
+    note: "Let the type move with the underlying material instead of laying ASCII over it. Try it on grass, fur, or brushstrokes, where the image already gives the motion a direction."
+  - kind: shot
+    date: Dec 11th
+    site: thoughtfullab.com
+    title: Thoughtful Lab
+    url: https://www.thoughtfullab.com/
+    img: /lab/img/thoughtful-lab.jpg
+    note: "A short list of real projects carries the whole homepage. Each entry says what the experiment did, when, and links straight to the demo."
+  - kind: quote
+    date: Dec 11th
+    quote: "Building tolerance for error into a system builds trust."
+    who: Dan Garon
+    site: x.com
+    url: https://x.com/
+  - kind: clip
+    date: Dec 6th
+    site: drawsolve.com
+    title: "DrawSolve: constrain the model to the decision"
+    url: https://drawsolve.com/
+    img: /lab/img/drawsolve.png
+    note: "Build the interface around the decision, not the most detailed representation you could generate. A rough sketch invites you to think in simple shapes, and so does the model."
+  - kind: video
+    date: Dec 2nd
+    site: youtube.com
+    title: "Every pixel by hand: story-shaped worlds"
+    url: https://youtu.be/Fwd86UbuZTE?t=1172
+    img: /lab/img/botw.jpg
+    note: "Procedural worlds can look impressive and still feel meh. World models may have the same plastic feel. What gives a world meaning might be the story of what happens in it."
+  - { month: "November 2026" }
+  - kind: quote
+    date: Nov 27th
+    quote: "While the supply of human workers is fixed, AI agents and their associated capabilities can be scaled on demand."
+    who: Google DeepMind
+    site: institute.deepmind.com
+    url: https://institute.deepmind.com/
+  - kind: link
+    date: Nov 19th
+    site: plotter.pasqualevitiello.com
+    title: "Plotter: a language for drawing"
+    url: https://plotter.pasqualevitiello.com/
+  - kind: link
+    date: Nov 4th
+    site: youtube.com
+    title: "Paula Scher, inside Pentagram's work: identity, typography and where AI fits"
+    url: https://www.youtube.com/
+  - kind: link
+    date: Nov 4th
+    site: t.co
+    title: Declarative Dragging
+    url: https://t.co/mijNoJslNA
+  - { month: "October 2026" }
+  - kind: link
+    date: Oct 27th
+    site: github.com
+    title: "learnharness: an agent harness for learning difficult things"
+    url: https://github.com/amosblomqvist/learnharness
+  - { month: "September 2026" }
+  - kind: quote
+    date: Sep 28th
+    quote: "Printing introduced an extraordinarily successful replicator design."
+    who: Venkatesh Rao
+    site: contraptions.venkateshrao.com
+    url: https://contraptions.venkateshrao.com/
+---
+{#- Previews only (src/lab/ is never built for production). One page, three looks: looks (wall with prints, wall,
+    scrapbook, journal) switched from the Tweakpane panel. Same items in each. -#}
+<style>
+  .nb-intro { color: var(--muted); max-width: 34rem; margin: -0.5rem 0 1.25rem; }
+  .nb-filter { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 2rem; }
+  .nb-filter button { font: inherit; font-size: 0.75rem; letter-spacing: 0.06em; color: var(--muted); background: none; border: 1px solid color-mix(in srgb, var(--rule) 45%, transparent); border-radius: 999px; padding: 0.25rem 0.8rem; cursor: pointer; }
+  .nb-filter button[aria-pressed="true"] { color: var(--glow); border-color: var(--glow); }
+
+  .nb { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 4px; grid-auto-flow: dense; column-gap: 1rem; align-items: start; }
+  .nb > * { margin: 0 0 1rem; min-width: 0; }
+  .month { display: flex; align-items: center; gap: 0.9rem; margin: 1.25rem 0 1.1rem; font-size: 0.7rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--glow); }
+  .month::after { content: ""; flex: 1; height: 1px; background: color-mix(in srgb, var(--rule) 35%, transparent); }
+  .mo:first-child .month { margin-top: 0; }
+  .month small { font-size: inherit; letter-spacing: inherit; color: var(--muted); }
+  .nb .post { grid-column: span 2; }
+
+  .it { position: relative; }
+  .it .title a, .it .who a { color: inherit; text-decoration: none; }
+  .it a.cover::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+  .it .kind { font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: color-mix(in srgb, var(--muted) 80%, transparent); margin: 0 0 0.45rem; display: flex; gap: 0.5rem; }
+  .it .kind b { font-weight: 400; color: var(--text); }
+  .it .img { display: block; width: 100%; background: var(--well); overflow: hidden; }
+  .it .img { position: relative; }
+  .it .img > *, .it .img img, .it .img video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; background-size: cover; }
+  .it.shot .img img { object-position: top; }
+  .it .img .hero-motion { opacity: 0; transition: opacity 0.15s; }
+  .it .playing .hero-motion { opacity: 1; }
+  .it .site { font-size: 0.72rem; color: var(--muted); margin: 0 0 0.25rem; overflow-wrap: anywhere; }
+  .it .title { font-family: Petrona, Georgia, serif; font-size: 1.15rem; line-height: 1.25; color: var(--bright, #f4f6f8); margin: 0; }
+  .it .note { margin: 0.6rem 0 0; font-size: 0.85rem; line-height: 1.55; color: var(--text); }
+  .it .note::before { content: "Had · "; color: var(--glow); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; }
+  .it .q { font-family: Petrona, Georgia, serif; font-style: italic; font-size: 1.35rem; line-height: 1.3; color: var(--bright, #f4f6f8); margin: 0; }
+  .it .who { margin: 0.6rem 0 0; font-size: 0.75rem; color: var(--muted); }
+  .it.post .title { font-size: 1.7rem; font-weight: 400; }
+  .it.post .sum { color: var(--muted); font-size: 0.9rem; margin: 0.4rem 0 0; max-width: 36rem; }
+  .it.post .img { aspect-ratio: 16 / 8; }
+  .it .play { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 3rem; height: 3rem; border-radius: 50%; background: rgb(0 0 0 / 0.55); display: grid; place-items: center; color: white; font-size: 1rem; }
+  .it .imgwrap { position: relative; }
+
+  /* A · Wall: everything is a card in the site's own style. */
+  .nb-wrap { --card-a: 0.25; }
+  .v-a .it:not(.quote) { border: 1px solid color-mix(in srgb, var(--rule) 30%, transparent); background: rgb(var(--surface) / var(--card-a)); border-radius: 3px; overflow: hidden; transition: border-color 0.15s; }
+  .v-a .it:hover { border-color: var(--glow); }
+  .v-a .it .body { padding: 0.9rem 1rem 1rem; }
+  .v-a .it.quote { padding: 0.4rem 0.2rem 0.6rem 1.1rem; border-left: 2px solid var(--glow); }
+  .v-a .it.link .body { padding: 0.8rem 1rem; }
+  .v-a .it.shot .img, .v-a .it.clip .img, .v-a .it.video .img { aspect-ratio: 1.91; }
+
+  /* B · Scrapbook: prints, paper and tape. Each piece sits a touch off square and straightens on hover. */
+  .v-b .nb { column-gap: 1.6rem; }
+  .v-b .nb > * { margin-bottom: 1.6rem; }
+  .v-b .it { transition: rotate 0.2s, translate 0.2s; }
+  .v-p .it.clip, .v-p .it.shot, .v-p .it.video { border: 0 !important; border-radius: 0 !important; overflow: visible !important; rotate: -0.6deg; }
+  .v-p .it.shot { rotate: 0.6deg; } .v-p .it:hover { rotate: 0deg; }
+  .v-b .it:nth-child(4n+1) { rotate: -0.9deg; } .v-b .it:nth-child(4n+2) { rotate: 0.7deg; }
+  .v-b .it:nth-child(4n+3) { rotate: -0.4deg; } .v-b .it:nth-child(4n) { rotate: 1deg; }
+  .v-b .it.post { rotate: 0deg; }
+  .v-b .it:hover { rotate: 0deg; translate: 0 -2px; z-index: 2; }
+  .v-b .it.clip, .v-b .it.shot, .v-b .it.video { background: #f1ece2; color: #2a2a2a; padding: 0.6rem 0.6rem 0.9rem; box-shadow: 0 10px 28px rgb(var(--shade) / 0.45); }
+  .v-p .it.clip, .v-p .it.shot, .v-p .it.video { background: #f1ece2; color: #2a2a2a; padding: 0.6rem 0.6rem 0.9rem; box-shadow: 0 10px 28px rgb(var(--shade) / 0.45); }
+  .v-b .it.clip .img, .v-b .it.shot .img, .v-b .it.video .img { aspect-ratio: 1.91; }
+  .v-p .it.clip .img, .v-p .it.shot .img, .v-p .it.video .img { aspect-ratio: 1.91; }
+  .v-b .it.clip .body, .v-b .it.shot .body, .v-b .it.video .body { padding: 0.7rem 0.3rem 0; }
+  .v-p .it.clip .body, .v-p .it.shot .body, .v-p .it.video .body { padding: 0.7rem 0.3rem 0; }
+  .v-b .it.clip .title, .v-b .it.shot .title, .v-b .it.video .title { color: #1d1d1d; }
+  .v-p .it.clip .title, .v-p .it.shot .title, .v-p .it.video .title { color: #1d1d1d; }
+  .v-b .it.clip .site, .v-b .it.shot .site, .v-b .it.video .site, .v-b .it.clip .kind, .v-b .it.shot .kind, .v-b .it.video .kind { color: #6c675e; }
+  .v-p .it.clip .site, .v-p .it.shot .site, .v-p .it.video .site, .v-p .it.clip .kind, .v-p .it.shot .kind, .v-p .it.video .kind { color: #6c675e; }
+  .v-b .it.clip .kind b, .v-b .it.shot .kind b, .v-b .it.video .kind b { color: #3a3a3a; }
+  .v-p .it.clip .kind b, .v-p .it.shot .kind b, .v-p .it.video .kind b { color: #3a3a3a; }
+  .v-b .it.clip .note, .v-b .it.shot .note, .v-b .it.video .note { color: #333; font-family: Petrona, Georgia, serif; font-style: italic; font-size: 0.98rem; }
+  .v-p .it.clip .note, .v-p .it.shot .note, .v-p .it.video .note { color: #333; font-family: Petrona, Georgia, serif; font-style: italic; font-size: 0.98rem; }
+  .v-b .it .note::before { color: #a3792b; font-family: var(--font); font-style: normal; }
+  .v-p .it .note::before { color: #a3792b; font-family: var(--font); font-style: normal; }
+  .v-b .it.clip::before, .v-b .it.shot::before, .v-b .it.video::before { content: ""; position: absolute; top: -0.6rem; left: 50%; translate: -50% 0; rotate: -2deg; width: 5.5rem; height: 1.2rem; background: rgb(228 197 111 / 0.55); box-shadow: 0 1px 2px rgb(0 0 0 / 0.15); z-index: 2; }
+  .v-p .it.clip::before, .v-p .it.shot::before, .v-p .it.video::before { content: ""; position: absolute; top: -0.6rem; left: 50%; translate: -50% 0; rotate: -2deg; width: 5.5rem; height: 1.2rem; background: rgb(228 197 111 / 0.55); box-shadow: 0 1px 2px rgb(0 0 0 / 0.15); z-index: 2; }
+  .v-b .it.quote { background: color-mix(in srgb, rgb(var(--surface)) 55%, var(--bg)); border: 1px solid color-mix(in srgb, var(--rule) 25%, transparent); padding: 1.3rem 1.3rem 1.1rem; box-shadow: 0 10px 28px rgb(var(--shade) / 0.35); }
+  .v-b .it.quote .q { font-size: 1.45rem; }
+  .v-b .it.quote .q::before { content: "\201C"; display: block; font-size: 3rem; line-height: 0.6; color: var(--glow); font-style: normal; margin-bottom: 0.3rem; }
+  .v-b .it.link { padding: 0.9rem 1rem; border: 1px dashed color-mix(in srgb, var(--rule) 50%, transparent); }
+  .v-b .it.post { border: 1px solid color-mix(in srgb, var(--rule) 30%, transparent); background: rgb(var(--surface) / 0.55); }
+  .v-b .it.post .body { padding: 1rem 1.2rem 1.2rem; }
+
+  /* C · Journal: each month is a page; its name sits in a margin column and stays put while you scroll past it. */
+  .v-c .mo { display: grid; grid-template-columns: 7rem minmax(0, 1fr); column-gap: 1.5rem; margin-bottom: 1.5rem; }
+  .v-c .nb { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; }
+  .v-c .month { display: block; position: sticky; top: 1rem; align-self: start; margin: 0; font-family: Petrona, Georgia, serif; font-size: 1.6rem; letter-spacing: 0; text-transform: none; color: var(--bright, #f4f6f8); line-height: 1.05; }
+  .v-c .month::after { display: none; }
+  .v-c .month small { display: block; font-family: var(--font); font-size: 0.7rem; letter-spacing: 0.14em; color: var(--glow); margin-top: 0.35rem; }
+  .v-c .it:not(.quote) { border-top: 1px solid color-mix(in srgb, var(--rule) 40%, transparent); padding-top: 0.8rem; }
+  .v-c .it .img { margin-bottom: 0.7rem; border-radius: 2px; }
+  .v-c .it.shot .img, .v-c .it.clip .img, .v-c .it.video .img { aspect-ratio: 1.91; }
+  .v-c .it.quote { padding: 0.5rem 0; }
+  .v-c .it.quote .q { font-size: 1.55rem; }
+  .v-c .it.quote .q::before { content: "\201C"; color: var(--glow); margin-left: -0.55em; }
+
+  /* J · Journal of cards (default): the journal's month margin, with every piece a wall card, quotes included. */
+  .v-j .nb { column-gap: 1rem; }
+  .v-j .it:not(.quote) { padding-top: 0; }
+  .v-j .it .img { margin-bottom: 0; border-radius: 0; }
+  .v-j .it.quote { border: 1px solid color-mix(in srgb, var(--rule) 30%, transparent); border-left: 2px solid var(--glow); background: rgb(var(--surface) / var(--card-a)); border-radius: 3px; padding: 0.9rem 1rem 1rem 1.1rem; transition: border-color 0.15s; }
+  .v-j .it.quote:hover { border-color: var(--glow); }
+  .v-j .it.quote .q { font-size: 1.3rem; }
+  .v-j .it.quote .q::before { margin-left: 0; margin-right: 0.1em; }
+
+  /* Card styles for look J (lab: "Card style" in the panel puts cs-1..cs-4 on #nbwrap; no class = the current card). */
+  /* 1 · Glass: no border; the sky blurs behind a frosted pane. Image runs edge to edge; Had's note is a tinted footer strip. */
+  .v-j.cs-1 .nb { column-gap: 1.25rem; }
+  .v-j.cs-1 .nb > * { margin-bottom: 1.25rem; }
+  .v-j.cs-1 .it, .v-j.cs-1 .it.quote { border: 0; border-radius: 10px; overflow: hidden; background: rgb(var(--surface) / var(--card-a)); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), inset 0 0 0 1px color-mix(in srgb, var(--rule) 16%, transparent), 0 10px 28px rgb(var(--shade) / calc(0.4 * var(--shade-k))); transition: translate 0.2s, box-shadow 0.2s; }
+  .v-j.cs-1 .it:hover { translate: 0 -3px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 0 0 1px color-mix(in srgb, var(--glow) 45%, transparent), 0 16px 36px rgb(var(--shade) / calc(0.55 * var(--shade-k))); }
+  .v-j.cs-1 .it .body, .v-j.cs-1 .it.link .body { padding: 1rem 1.15rem 1.1rem; }
+  .v-j.cs-1 .it .kind { margin-bottom: 0.6rem; }
+  .v-j.cs-1 .it .kind b { color: var(--glow); }
+  .v-j.cs-1 .it .title { font-size: 1.25rem; }
+  .v-j.cs-1 .it .note { margin: 1rem -1.15rem -1.1rem; padding: 0.8rem 1.15rem 0.95rem; background: color-mix(in srgb, var(--glow) 8%, transparent); border-top: 1px solid color-mix(in srgb, var(--glow) 22%, transparent); font-size: 0.82rem; }
+  .v-j.cs-1 .it.quote { padding: 1.2rem 1.3rem 1.2rem; }
+  .v-j.cs-1 .it.quote .q { font-size: 1.4rem; }
+  .v-j.cs-1 .it.quote .q::before { content: "\201C"; display: block; font-style: normal; font-size: 2.8rem; line-height: 0.75; height: 1.4rem; color: var(--glow); margin: 0.2rem 0 0; }
+
+  /* 2 · Plate: drafting-sheet card. Faint hairline, gold registration ticks at the corners, monospace meta,
+     image inset and grey until hover, Had's note as a ruled margin note. */
+  .v-j.cs-2 .nb { column-gap: 1.25rem; }
+  .v-j.cs-2 .nb > * { margin-bottom: 1.25rem; }
+  .v-j.cs-2 .it, .v-j.cs-2 .it.quote { border: 1px solid color-mix(in srgb, var(--rule) 22%, transparent); border-radius: 0; overflow: visible; background: rgb(var(--surface) / calc(var(--card-a) * 0.6)); transition: border-color 0.2s; }
+  .v-j.cs-2 .it::before { content: ""; position: absolute; inset: -1px; pointer-events: none; z-index: 2; --t: 9px; --g: linear-gradient(var(--glow), var(--glow)); transition: background-size 0.2s;
+    background: var(--g) left top / var(--t) 1px no-repeat, var(--g) left top / 1px var(--t) no-repeat, var(--g) right top / var(--t) 1px no-repeat, var(--g) right top / 1px var(--t) no-repeat,
+      var(--g) left bottom / var(--t) 1px no-repeat, var(--g) left bottom / 1px var(--t) no-repeat, var(--g) right bottom / var(--t) 1px no-repeat, var(--g) right bottom / 1px var(--t) no-repeat; }
+  .v-j.cs-2 .it:hover { border-color: color-mix(in srgb, var(--rule) 22%, transparent); }
+  .v-j.cs-2 .it:hover::before { --t: 22px; }
+  .v-j.cs-2 .it .imgwrap { padding: 0.65rem 0.65rem 0; }
+  .v-j.cs-2 .it .play { translate: -50% calc(-50% + 0.3rem); }
+  .v-j.cs-2 .it .img img { filter: grayscale(1) contrast(1.05); opacity: 0.8; transition: filter 0.25s, opacity 0.25s; }
+  .v-j.cs-2 .it:hover .img img { filter: none; opacity: 1; }
+  .v-j.cs-2 .it .body, .v-j.cs-2 .it.link .body { padding: 0.75rem 0.9rem 0.95rem; }
+  .v-j.cs-2 .it .kind, .v-j.cs-2 .it .site, .v-j.cs-2 .it .who { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; }
+  .v-j.cs-2 .it .kind { justify-content: space-between; font-size: 0.64rem; padding-bottom: 0.5rem; margin-bottom: 0.6rem; border-bottom: 1px solid color-mix(in srgb, var(--rule) 18%, transparent); }
+  .v-j.cs-2 .it.quote .kind::before { content: "Quote"; color: var(--text); }
+  .v-j.cs-2 .it .site { font-size: 0.68rem; }
+  .v-j.cs-2 .it .title { font-size: 1.2rem; }
+  .v-j.cs-2 .it .note { margin-top: 0.8rem; padding-left: 0.75rem; border-left: 1px solid var(--glow); font-size: 0.8rem; color: var(--muted); }
+  .v-j.cs-2 .it .note::before { content: "Had"; display: block; font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.62rem; margin-bottom: 0.1rem; }
+  .v-j.cs-2 .it.quote { padding: 0.75rem 0.9rem 0.95rem; }
+  .v-j.cs-2 .it.quote .q { font-size: 1.25rem; }
+  .v-j.cs-2 .it.quote .q::before { content: none; }
+  .v-j.cs-2 .it.quote .who { font-size: 0.68rem; margin-top: 0.75rem; }
+
+  /* 3 · Ledger: near-solid index cards under a gold top rule. Kind and date move up into a header bar above the image;
+     Had's note sits under a dashed rule. No side borders; a soft shadow lifts the card. */
+  .v-j.cs-3 .nb { column-gap: 1.25rem; }
+  .v-j.cs-3 .nb > * { margin-bottom: 1.25rem; }
+  .v-j.cs-3 .it, .v-j.cs-3 .it.quote { display: flex; flex-direction: column; border: 0; border-top: 2px solid var(--glow); border-radius: 0 0 3px 3px; overflow: hidden; padding: 0; background: rgb(var(--surface) / min(1, calc(var(--card-a) + 0.5))); box-shadow: 0 8px 22px rgb(var(--shade) / calc(0.4 * var(--shade-k))); transition: translate 0.2s, box-shadow 0.2s; }
+  .v-j.cs-3 .it:hover { translate: 0 -2px; box-shadow: 0 14px 30px rgb(var(--shade) / calc(0.55 * var(--shade-k))); }
+  .v-j.cs-3 .it .body { display: contents; }
+  .v-j.cs-3 .it .kind { order: -1; justify-content: space-between; margin: 0; padding: 0.6rem 1rem; font-size: 0.64rem; letter-spacing: 0.14em; }
+  .v-j.cs-3 .it .kind b { color: var(--glow); }
+  .v-j.cs-3 .it.quote .kind::before { content: "Quote"; color: var(--glow); }
+  .v-j.cs-3 .it.link .kind, .v-j.cs-3 .it.quote .kind { border-bottom: 1px solid color-mix(in srgb, var(--rule) 18%, transparent); }
+  .v-j.cs-3 .it .site { margin: 0; padding: 0.85rem 1rem 0.25rem; }
+  .v-j.cs-3 .it .title { padding: 0 1rem 1rem; font-size: 1.3rem; }
+  .v-j.cs-3 .it:hover .title { color: var(--glow); }
+  .v-j.cs-3 .it .note { margin: 0 1rem; padding: 0.75rem 0 1rem; border-top: 1px dashed color-mix(in srgb, var(--rule) 40%, transparent); font-size: 0.82rem; }
+  .v-j.cs-3 .it .note::before { content: "Had"; display: block; margin-bottom: 0.15rem; font-size: 0.64rem; letter-spacing: 0.14em; }
+  .v-j.cs-3 .it.quote .q { padding: 1rem 1rem 0; font-size: 1.35rem; }
+  .v-j.cs-3 .it.quote .q::before { content: none; }
+  .v-j.cs-3 .it.quote .who { margin: 0; padding: 0.7rem 1rem 1rem; }
+
+  /* 4 · Mount: each clipping is a print in a mat. Rounded hairline card, the image inset with its own edge and muted
+     until hover, a larger title, and Had's note in serif italic, signed. Quotes are centred. */
+  .v-j.cs-4 .nb { column-gap: 1.25rem; }
+  .v-j.cs-4 .nb > * { margin-bottom: 1.25rem; }
+  .v-j.cs-4 .it, .v-j.cs-4 .it.quote { border: 1px solid color-mix(in srgb, var(--rule) 20%, transparent); border-radius: 8px; overflow: hidden; padding: 0.7rem; background: rgb(var(--surface) / var(--card-a)); transition: border-color 0.2s, background-color 0.2s; }
+  .v-j.cs-4 .it:hover { border-color: color-mix(in srgb, var(--glow) 60%, transparent); }
+  .v-j.cs-4 .it .img { border-radius: 4px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--rule) 22%, transparent), 0 6px 16px rgb(var(--shade) / calc(0.35 * var(--shade-k))); }
+  .v-j.cs-4 .it .img img { filter: saturate(0.25) brightness(0.92); transition: filter 0.3s; }
+  .v-j.cs-4 .it:hover .img img { filter: none; }
+  .v-j.cs-4 .it .body, .v-j.cs-4 .it.link .body { padding: 0.9rem 0.4rem 0.3rem; }
+  .v-j.cs-4 .it.link .body { padding-top: 0.3rem; }
+  .v-j.cs-4 .it .kind { margin-bottom: 0.5rem; }
+  .v-j.cs-4 .it .title { font-size: 1.4rem; line-height: 1.2; }
+  .v-j.cs-4 .it .site { order: 2; }
+  .v-j.cs-4 .it .note { margin-top: 0.7rem; font-family: Petrona, Georgia, serif; font-style: italic; font-size: 1.02rem; line-height: 1.45; color: var(--text); }
+  .v-j.cs-4 .it .note::before { content: none; }
+  .v-j.cs-4 .it .note::after { content: "\2014\00a0Had"; display: block; margin-top: 0.35rem; font-family: var(--font); font-style: normal; font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--glow); }
+  .v-j.cs-4 .it.quote { padding: 1.4rem 1.3rem 1.3rem; text-align: center; }
+  .v-j.cs-4 .it.quote .kind { justify-content: center; }
+  .v-j.cs-4 .it.quote .q { font-size: 1.4rem; }
+  .v-j.cs-4 .it.quote .q::before { content: "\201C"; display: block; font-style: normal; font-size: 2.6rem; line-height: 0.8; height: 1.3rem; color: var(--glow); margin: 0.3rem 0 0; }
+  .v-j.cs-4 .it.quote .who { margin-top: 0.9rem; }
+
+  @media (max-width: 900px) {
+    .nb { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .v-c .mo { grid-template-columns: minmax(0, 1fr); }
+    .v-c .month { position: static; display: flex; align-items: baseline; gap: 0.6rem; margin: 0.5rem 0 1rem; }
+    .v-c .month small { margin: 0; }
+  }
+  @media (max-width: 40rem) {
+    .nb, .v-c .nb { grid-template-columns: minmax(0, 1fr); }
+    .nb .post { grid-column: auto; }
+    .it.post .title { font-size: 1.4rem; }
+    .v-b .nb { padding: 0 0.3rem; }
+  }
+  .nb [hidden] { display: none; }
+</style>
+
+{%- set v = "a" %}
+<h2 class="label">Clippings</h2>
+{% set section = "clippings" %}{% include "section-callout.njk" %}
+<div class="nb-filter" role="group" aria-label="Show">
+  <button aria-pressed="true" data-f="all">All</button><button aria-pressed="false" data-f="clip">Links and images</button><button aria-pressed="false" data-f="quote">Quotes</button>
+</div>
+
+<div class="nb-wrap v-a" id="nbwrap">
+{%- for item in items %}
+  {%- if item.month %}
+  {%- set parts = item.month.split(" ") %}
+  {%- if not loop.first %}</div></section>{% endif %}
+<section class="mo">
+  <h3 class="month">{{ parts[0] }} <small>{{ parts[1] }}</small></h3>
+  <div class="nb">
+  {%- elif item.kind == "post" %}
+    {%- for p in collections.blog %}{% if p.url == item.url %}
+  <article class="it post" data-f="post" data-hero-area>
+    {%- if site.heroByUrl[p.url] %}<div class="img">{{ site.heroByUrl[p.url] | heroHtml("", true, false) | safe }}</div>{% endif %}
+    <div class="body">
+      <p class="kind"><b>Essay</b>{{ p.date | shortDate }}</p>
+      <h4 class="title"><a class="cover" href="{{ p.url }}">{{ p.data.title }}</a></h4>
+      <p class="sum">{{ p.data.summary }}</p>
+    </div>
+  </article>
+    {%- endif %}{% endfor %}
+  {%- elif item.kind == "quote" %}
+  <figure class="it quote" data-f="quote">
+    <p class="kind">{{ item.date }}</p>
+    <blockquote class="q">{{ item.quote }}</blockquote>
+    <figcaption class="who">{{ item.who }} · <a class="cover" href="{{ item.url }}">{{ item.site }}</a></figcaption>
+  </figure>
+  {%- else %}
+  <article class="it {{ item.kind }}" data-f="clip">
+    {%- if item.img %}<div class="imgwrap"><span class="img"><img src="{{ item.img }}" alt="" loading="lazy"></span>{% if item.kind == "video" %}<span class="play" aria-hidden="true">&#9654;</span>{% endif %}</div>{% endif %}
+    <div class="body">
+      <p class="kind"><b>{% if item.kind == "shot" %}Screenshot{% elif item.kind == "video" %}Video{% else %}Link{% endif %}</b>{{ item.date }}</p>
+      <p class="site">{{ item.site }}</p>
+      <h4 class="title"><a class="cover" href="{{ item.url }}">{{ item.title }}</a></h4>
+      {%- if item.note %}<p class="note">{{ item.note }}</p>{% endif %}
+    </div>
+  </article>
+  {%- endif %}
+{%- endfor %}
+</div></section>
+</div>
+
+<script>
+(function () {
+  var wrap = document.getElementById("nbwrap");
+  var v = localStorage.getItem("lab-clip-look2") || "j";
+  var cs = localStorage.getItem("lab-clip-card") || "3";
+  var cls = function (x) { return (x === "p" ? "nb-wrap v-a v-p" : x === "j" ? "nb-wrap v-c v-a v-j" : "nb-wrap v-" + x) + (/^[1-4]$/.test(cs) ? " cs-" + cs : ""); };
+  window.labClipLook = function (x) { v = x; localStorage.setItem("lab-clip-look2", x); wrap.className = cls(v); pack(); };
+  // Card style (look J only): "0" is the current card, "1".."4" the alternatives.
+  window.labClipCard = function (x) { cs = String(x); localStorage.setItem("lab-clip-card", cs); wrap.className = cls(v); pack(); };
+  wrap.className = cls(v);
+  var rowPx = 4;
+  function pack() {
+    wrap.querySelectorAll(".nb").forEach(function (grid) {
+      grid.querySelectorAll(":scope > *").forEach(function (c) {
+        c.style.gridRowEnd = "";
+        var cs = getComputedStyle(c);
+        c.style.gridRowEnd = "span " + Math.ceil((c.getBoundingClientRect().height + parseFloat(cs.marginBottom)) / rowPx);
+      });
+    });
+  }
+  pack();
+  addEventListener("resize", pack); addEventListener("load", pack);
+  if (document.fonts) document.fonts.ready.then(pack);
+  wrap.querySelectorAll("img").forEach(function (i) { if (!i.complete) i.addEventListener("load", pack); });
+  document.querySelectorAll(".nb-filter button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll(".nb-filter button").forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
+      var f = b.dataset.f;
+      wrap.querySelectorAll(".it").forEach(function (it) { it.hidden = f !== "all" && it.dataset.f !== f; });
+      wrap.querySelectorAll(".mo").forEach(function (m) { m.hidden = !m.querySelector(".it:not([hidden])"); });
+      pack();
+    });
+  });
+})();
+</script>
+<script type="module">
+  // Lab only: a Tweakpane panel to switch the look.
+  import { Pane } from "/lab/js/tweakpane.min.js";
+  const s = { look: localStorage.getItem("lab-clip-look2") || "j" };
+  const box = Object.assign(document.createElement("div"), { style: "position:fixed;right:12px;bottom:12px;width:260px;z-index:50" });
+  document.body.append(box);
+  const pane = new Pane({ container: box, expanded: innerWidth > 640, title: "Clippings mockup" });
+  // Card fill: how much of the sky shows through. Presets set the slider; the slider fine-tunes.
+  const presets = { Glass: 0.1, Light: 0.25, Medium: 0.45, Solid: 0.85 };
+  s.alpha = parseFloat(localStorage.getItem("lab-clip-alpha") || "0.25");
+  s.preset = Object.keys(presets).find((k) => presets[k] === s.alpha) || "Custom";
+  const wrapEl = document.getElementById("nbwrap");
+  const setAlpha = () => { wrapEl.style.setProperty("--card-a", s.alpha); localStorage.setItem("lab-clip-alpha", s.alpha); };
+  pane.addBinding(s, "look", { label: "Look", options: { "Journal of cards": "j", "Wall + prints": "p", "Wall": "a", "Scrapbook": "b", "Journal": "c" } }).on("change", (e) => window.labClipLook(e.value));
+  s.card = localStorage.getItem("lab-clip-card") || "3";
+  pane.addBinding(s, "card", { label: "Card style", options: { "Current": "0", "1 · Glass": "1", "2 · Plate": "2", "3 · Ledger": "3", "4 · Mount": "4" } }).on("change", (e) => window.labClipCard(e.value));
+  const presetB = pane.addBinding(s, "preset", { label: "Card fill", options: { Glass: "Glass", Light: "Light", Medium: "Medium", Solid: "Solid", Custom: "Custom" } });
+  const alphaB = pane.addBinding(s, "alpha", { label: "Opacity", min: 0, max: 1, step: 0.05 });
+  presetB.on("change", (e) => { if (presets[e.value] !== undefined) { s.alpha = presets[e.value]; alphaB.refresh(); setAlpha(); } });
+  alphaB.on("change", () => { const k = Object.keys(presets).find((k) => Math.abs(presets[k] - s.alpha) < 1e-6) || "Custom"; if (k !== s.preset) { s.preset = k; presetB.refresh(); } setAlpha(); });
+  setAlpha();
+</script>

@@ -661,3 +661,7 @@ details.callout:not([open]) > summary { border-bottom: 0; }
   --shade-k: 0.4;
   --callout-ink: black;
 }
+
+/* Section pages (Projects, Blog, Notes, Clippings): a callout at the top that says what the section is. */
+.section-callout { margin: 0 0 2rem; max-width: var(--measure); }
+.section-callout > p:not(.callout-title) { font-size: 0.9rem; line-height: 1.55; }
