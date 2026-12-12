@@ -180,6 +180,15 @@ items:
   .v-c .it.quote .q { font-size: 1.55rem; }
   .v-c .it.quote .q::before { content: "\201C"; color: var(--glow); margin-left: -0.55em; }
 
+  /* J · Journal of cards (default): the journal's month margin, with every piece a wall card, quotes included. */
+  .v-j .nb { column-gap: 1rem; }
+  .v-j .it:not(.quote) { padding-top: 0; }
+  .v-j .it .img { margin-bottom: 0; border-radius: 0; }
+  .v-j .it.quote { border: 1px solid color-mix(in srgb, var(--rule) 30%, transparent); border-left: 2px solid var(--glow); background: rgb(var(--surface) / 0.45); border-radius: 3px; padding: 0.9rem 1rem 1rem 1.1rem; transition: border-color 0.15s; }
+  .v-j .it.quote:hover { border-color: var(--glow); }
+  .v-j .it.quote .q { font-size: 1.3rem; }
+  .v-j .it.quote .q::before { margin-left: 0; margin-right: 0.1em; }
+
   @media (max-width: 900px) {
     .nb { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .v-c .mo { grid-template-columns: minmax(0, 1fr); }
@@ -245,9 +254,10 @@ items:
 <script>
 (function () {
   var wrap = document.getElementById("nbwrap");
-  var v = localStorage.getItem("lab-clip-look") || "p";
-  window.labClipLook = function (x) { v = x; localStorage.setItem("lab-clip-look", x); wrap.className = v === "p" ? "nb-wrap v-a v-p" : "nb-wrap v-" + v; pack(); };
-  wrap.className = v === "p" ? "nb-wrap v-a v-p" : "nb-wrap v-" + v;
+  var v = localStorage.getItem("lab-clip-look2") || "j";
+  var cls = function (x) { return x === "p" ? "nb-wrap v-a v-p" : x === "j" ? "nb-wrap v-c v-a v-j" : "nb-wrap v-" + x; };
+  window.labClipLook = function (x) { v = x; localStorage.setItem("lab-clip-look2", x); wrap.className = cls(v); pack(); };
+  wrap.className = cls(v);
   var rowPx = 4;
   function pack() {
     wrap.querySelectorAll(".nb").forEach(function (grid) {
@@ -276,9 +286,9 @@ items:
 <script type="module">
   // Lab only: a Tweakpane panel to switch the look.
   import { Pane } from "/lab/js/tweakpane.min.js";
-  const s = { look: localStorage.getItem("lab-clip-look") || "p" };
+  const s = { look: localStorage.getItem("lab-clip-look2") || "j" };
   const box = Object.assign(document.createElement("div"), { style: "position:fixed;right:12px;bottom:12px;width:260px;z-index:50" });
   document.body.append(box);
   const pane = new Pane({ container: box, expanded: innerWidth > 640, title: "Clippings mockup" });
-  pane.addBinding(s, "look", { label: "Look", options: { "Wall + prints": "p", "Wall": "a", "Scrapbook": "b", "Journal": "c" } }).on("change", (e) => window.labClipLook(e.value));
+  pane.addBinding(s, "look", { label: "Look", options: { "Journal of cards": "j", "Wall + prints": "p", "Wall": "a", "Scrapbook": "b", "Journal": "c" } }).on("change", (e) => window.labClipLook(e.value));
 </script>
