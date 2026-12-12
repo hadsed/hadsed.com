@@ -190,6 +190,91 @@ items:
   .v-j .it.quote .q { font-size: 1.3rem; }
   .v-j .it.quote .q::before { margin-left: 0; margin-right: 0.1em; }
 
+  /* Card styles for look J (lab: "Card style" in the panel puts cs-1..cs-4 on #nbwrap; no class = the current card). */
+  /* 1 · Glass: no border; the sky blurs behind a frosted pane. Image runs edge to edge; Had's note is a tinted footer strip. */
+  .v-j.cs-1 .nb { column-gap: 1.25rem; }
+  .v-j.cs-1 .nb > * { margin-bottom: 1.25rem; }
+  .v-j.cs-1 .it, .v-j.cs-1 .it.quote { border: 0; border-radius: 10px; overflow: hidden; background: rgb(var(--surface) / var(--card-a)); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), inset 0 0 0 1px color-mix(in srgb, var(--rule) 16%, transparent), 0 10px 28px rgb(var(--shade) / calc(0.4 * var(--shade-k))); transition: translate 0.2s, box-shadow 0.2s; }
+  .v-j.cs-1 .it:hover { translate: 0 -3px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 0 0 1px color-mix(in srgb, var(--glow) 45%, transparent), 0 16px 36px rgb(var(--shade) / calc(0.55 * var(--shade-k))); }
+  .v-j.cs-1 .it .body, .v-j.cs-1 .it.link .body { padding: 1rem 1.15rem 1.1rem; }
+  .v-j.cs-1 .it .kind { margin-bottom: 0.6rem; }
+  .v-j.cs-1 .it .kind b { color: var(--glow); }
+  .v-j.cs-1 .it .title { font-size: 1.25rem; }
+  .v-j.cs-1 .it .note { margin: 1rem -1.15rem -1.1rem; padding: 0.8rem 1.15rem 0.95rem; background: color-mix(in srgb, var(--glow) 8%, transparent); border-top: 1px solid color-mix(in srgb, var(--glow) 22%, transparent); font-size: 0.82rem; }
+  .v-j.cs-1 .it.quote { padding: 1.2rem 1.3rem 1.2rem; }
+  .v-j.cs-1 .it.quote .q { font-size: 1.4rem; }
+  .v-j.cs-1 .it.quote .q::before { content: "\201C"; display: block; font-style: normal; font-size: 2.8rem; line-height: 0.75; height: 1.4rem; color: var(--glow); margin: 0.2rem 0 0; }
+
+  /* 2 · Plate: drafting-sheet card. Faint hairline, gold registration ticks at the corners, monospace meta,
+     image inset and grey until hover, Had's note as a ruled margin note. */
+  .v-j.cs-2 .nb { column-gap: 1.25rem; }
+  .v-j.cs-2 .nb > * { margin-bottom: 1.25rem; }
+  .v-j.cs-2 .it, .v-j.cs-2 .it.quote { border: 1px solid color-mix(in srgb, var(--rule) 22%, transparent); border-radius: 0; overflow: visible; background: rgb(var(--surface) / calc(var(--card-a) * 0.6)); transition: border-color 0.2s; }
+  .v-j.cs-2 .it::before { content: ""; position: absolute; inset: -1px; pointer-events: none; z-index: 2; --t: 9px; --g: linear-gradient(var(--glow), var(--glow)); transition: background-size 0.2s;
+    background: var(--g) left top / var(--t) 1px no-repeat, var(--g) left top / 1px var(--t) no-repeat, var(--g) right top / var(--t) 1px no-repeat, var(--g) right top / 1px var(--t) no-repeat,
+      var(--g) left bottom / var(--t) 1px no-repeat, var(--g) left bottom / 1px var(--t) no-repeat, var(--g) right bottom / var(--t) 1px no-repeat, var(--g) right bottom / 1px var(--t) no-repeat; }
+  .v-j.cs-2 .it:hover { border-color: color-mix(in srgb, var(--rule) 22%, transparent); }
+  .v-j.cs-2 .it:hover::before { --t: 22px; }
+  .v-j.cs-2 .it .imgwrap { padding: 0.65rem 0.65rem 0; }
+  .v-j.cs-2 .it .play { translate: -50% calc(-50% + 0.3rem); }
+  .v-j.cs-2 .it .img img { filter: grayscale(1) contrast(1.05); opacity: 0.8; transition: filter 0.25s, opacity 0.25s; }
+  .v-j.cs-2 .it:hover .img img { filter: none; opacity: 1; }
+  .v-j.cs-2 .it .body, .v-j.cs-2 .it.link .body { padding: 0.75rem 0.9rem 0.95rem; }
+  .v-j.cs-2 .it .kind, .v-j.cs-2 .it .site, .v-j.cs-2 .it .who { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; }
+  .v-j.cs-2 .it .kind { justify-content: space-between; font-size: 0.64rem; padding-bottom: 0.5rem; margin-bottom: 0.6rem; border-bottom: 1px solid color-mix(in srgb, var(--rule) 18%, transparent); }
+  .v-j.cs-2 .it.quote .kind::before { content: "Quote"; color: var(--text); }
+  .v-j.cs-2 .it .site { font-size: 0.68rem; }
+  .v-j.cs-2 .it .title { font-size: 1.2rem; }
+  .v-j.cs-2 .it .note { margin-top: 0.8rem; padding-left: 0.75rem; border-left: 1px solid var(--glow); font-size: 0.8rem; color: var(--muted); }
+  .v-j.cs-2 .it .note::before { content: "Had"; display: block; font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.62rem; margin-bottom: 0.1rem; }
+  .v-j.cs-2 .it.quote { padding: 0.75rem 0.9rem 0.95rem; }
+  .v-j.cs-2 .it.quote .q { font-size: 1.25rem; }
+  .v-j.cs-2 .it.quote .q::before { content: none; }
+  .v-j.cs-2 .it.quote .who { font-size: 0.68rem; margin-top: 0.75rem; }
+
+  /* 3 · Ledger: near-solid index cards under a gold top rule. Kind and date move up into a header bar above the image;
+     Had's note sits under a dashed rule. No side borders; a soft shadow lifts the card. */
+  .v-j.cs-3 .nb { column-gap: 1.25rem; }
+  .v-j.cs-3 .nb > * { margin-bottom: 1.25rem; }
+  .v-j.cs-3 .it, .v-j.cs-3 .it.quote { display: flex; flex-direction: column; border: 0; border-top: 2px solid var(--glow); border-radius: 0 0 3px 3px; overflow: hidden; padding: 0; background: rgb(var(--surface) / min(1, calc(var(--card-a) + 0.5))); box-shadow: 0 8px 22px rgb(var(--shade) / calc(0.4 * var(--shade-k))); transition: translate 0.2s, box-shadow 0.2s; }
+  .v-j.cs-3 .it:hover { translate: 0 -2px; box-shadow: 0 14px 30px rgb(var(--shade) / calc(0.55 * var(--shade-k))); }
+  .v-j.cs-3 .it .body { display: contents; }
+  .v-j.cs-3 .it .kind { order: -1; justify-content: space-between; margin: 0; padding: 0.6rem 1rem; font-size: 0.64rem; letter-spacing: 0.14em; }
+  .v-j.cs-3 .it .kind b { color: var(--glow); }
+  .v-j.cs-3 .it.quote .kind::before { content: "Quote"; color: var(--glow); }
+  .v-j.cs-3 .it.link .kind, .v-j.cs-3 .it.quote .kind { border-bottom: 1px solid color-mix(in srgb, var(--rule) 18%, transparent); }
+  .v-j.cs-3 .it .site { margin: 0; padding: 0.85rem 1rem 0.25rem; }
+  .v-j.cs-3 .it .title { padding: 0 1rem 1rem; font-size: 1.3rem; }
+  .v-j.cs-3 .it:hover .title { color: var(--glow); }
+  .v-j.cs-3 .it .note { margin: 0 1rem; padding: 0.75rem 0 1rem; border-top: 1px dashed color-mix(in srgb, var(--rule) 40%, transparent); font-size: 0.82rem; }
+  .v-j.cs-3 .it .note::before { content: "Had"; display: block; margin-bottom: 0.15rem; font-size: 0.64rem; letter-spacing: 0.14em; }
+  .v-j.cs-3 .it.quote .q { padding: 1rem 1rem 0; font-size: 1.35rem; }
+  .v-j.cs-3 .it.quote .q::before { content: none; }
+  .v-j.cs-3 .it.quote .who { margin: 0; padding: 0.7rem 1rem 1rem; }
+
+  /* 4 · Mount: each clipping is a print in a mat. Rounded hairline card, the image inset with its own edge and muted
+     until hover, a larger title, and Had's note in serif italic, signed. Quotes are centred. */
+  .v-j.cs-4 .nb { column-gap: 1.25rem; }
+  .v-j.cs-4 .nb > * { margin-bottom: 1.25rem; }
+  .v-j.cs-4 .it, .v-j.cs-4 .it.quote { border: 1px solid color-mix(in srgb, var(--rule) 20%, transparent); border-radius: 8px; overflow: hidden; padding: 0.7rem; background: rgb(var(--surface) / var(--card-a)); transition: border-color 0.2s, background-color 0.2s; }
+  .v-j.cs-4 .it:hover { border-color: color-mix(in srgb, var(--glow) 60%, transparent); }
+  .v-j.cs-4 .it .img { border-radius: 4px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--rule) 22%, transparent), 0 6px 16px rgb(var(--shade) / calc(0.35 * var(--shade-k))); }
+  .v-j.cs-4 .it .img img { filter: saturate(0.25) brightness(0.92); transition: filter 0.3s; }
+  .v-j.cs-4 .it:hover .img img { filter: none; }
+  .v-j.cs-4 .it .body, .v-j.cs-4 .it.link .body { padding: 0.9rem 0.4rem 0.3rem; }
+  .v-j.cs-4 .it.link .body { padding-top: 0.3rem; }
+  .v-j.cs-4 .it .kind { margin-bottom: 0.5rem; }
+  .v-j.cs-4 .it .title { font-size: 1.4rem; line-height: 1.2; }
+  .v-j.cs-4 .it .site { order: 2; }
+  .v-j.cs-4 .it .note { margin-top: 0.7rem; font-family: Petrona, Georgia, serif; font-style: italic; font-size: 1.02rem; line-height: 1.45; color: var(--text); }
+  .v-j.cs-4 .it .note::before { content: none; }
+  .v-j.cs-4 .it .note::after { content: "\2014\00a0Had"; display: block; margin-top: 0.35rem; font-family: var(--font); font-style: normal; font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--glow); }
+  .v-j.cs-4 .it.quote { padding: 1.4rem 1.3rem 1.3rem; text-align: center; }
+  .v-j.cs-4 .it.quote .kind { justify-content: center; }
+  .v-j.cs-4 .it.quote .q { font-size: 1.4rem; }
+  .v-j.cs-4 .it.quote .q::before { content: "\201C"; display: block; font-style: normal; font-size: 2.6rem; line-height: 0.8; height: 1.3rem; color: var(--glow); margin: 0.3rem 0 0; }
+  .v-j.cs-4 .it.quote .who { margin-top: 0.9rem; }
+
   @media (max-width: 900px) {
     .nb { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .v-c .mo { grid-template-columns: minmax(0, 1fr); }
@@ -256,8 +341,11 @@ items:
 (function () {
   var wrap = document.getElementById("nbwrap");
   var v = localStorage.getItem("lab-clip-look2") || "j";
-  var cls = function (x) { return x === "p" ? "nb-wrap v-a v-p" : x === "j" ? "nb-wrap v-c v-a v-j" : "nb-wrap v-" + x; };
+  var cs = localStorage.getItem("lab-clip-card") || "3";
+  var cls = function (x) { return (x === "p" ? "nb-wrap v-a v-p" : x === "j" ? "nb-wrap v-c v-a v-j" : "nb-wrap v-" + x) + (/^[1-4]$/.test(cs) ? " cs-" + cs : ""); };
   window.labClipLook = function (x) { v = x; localStorage.setItem("lab-clip-look2", x); wrap.className = cls(v); pack(); };
+  // Card style (look J only): "0" is the current card, "1".."4" the alternatives.
+  window.labClipCard = function (x) { cs = String(x); localStorage.setItem("lab-clip-card", cs); wrap.className = cls(v); pack(); };
   wrap.className = cls(v);
   var rowPx = 4;
   function pack() {
@@ -298,6 +386,8 @@ items:
   const wrapEl = document.getElementById("nbwrap");
   const setAlpha = () => { wrapEl.style.setProperty("--card-a", s.alpha); localStorage.setItem("lab-clip-alpha", s.alpha); };
   pane.addBinding(s, "look", { label: "Look", options: { "Journal of cards": "j", "Wall + prints": "p", "Wall": "a", "Scrapbook": "b", "Journal": "c" } }).on("change", (e) => window.labClipLook(e.value));
+  s.card = localStorage.getItem("lab-clip-card") || "3";
+  pane.addBinding(s, "card", { label: "Card style", options: { "Current": "0", "1 · Glass": "1", "2 · Plate": "2", "3 · Ledger": "3", "4 · Mount": "4" } }).on("change", (e) => window.labClipCard(e.value));
   const presetB = pane.addBinding(s, "preset", { label: "Card fill", options: { Glass: "Glass", Light: "Light", Medium: "Medium", Solid: "Solid", Custom: "Custom" } });
   const alphaB = pane.addBinding(s, "alpha", { label: "Opacity", min: 0, max: 1, step: 0.05 });
   presetB.on("change", (e) => { if (presets[e.value] !== undefined) { s.alpha = presets[e.value]; alphaB.refresh(); setAlpha(); } });
