@@ -125,7 +125,8 @@ items:
   .it .imgwrap { position: relative; }
 
   /* A · Wall: everything is a card in the site's own style. */
-  .v-a .it:not(.quote) { border: 1px solid color-mix(in srgb, var(--rule) 30%, transparent); background: rgb(var(--surface) / 0.45); border-radius: 3px; overflow: hidden; transition: border-color 0.15s; }
+  .nb-wrap { --card-a: 0.25; }
+  .v-a .it:not(.quote) { border: 1px solid color-mix(in srgb, var(--rule) 30%, transparent); background: rgb(var(--surface) / var(--card-a)); border-radius: 3px; overflow: hidden; transition: border-color 0.15s; }
   .v-a .it:hover { border-color: var(--glow); }
   .v-a .it .body { padding: 0.9rem 1rem 1rem; }
   .v-a .it.quote { padding: 0.4rem 0.2rem 0.6rem 1.1rem; border-left: 2px solid var(--glow); }
@@ -184,7 +185,7 @@ items:
   .v-j .nb { column-gap: 1rem; }
   .v-j .it:not(.quote) { padding-top: 0; }
   .v-j .it .img { margin-bottom: 0; border-radius: 0; }
-  .v-j .it.quote { border: 1px solid color-mix(in srgb, var(--rule) 30%, transparent); border-left: 2px solid var(--glow); background: rgb(var(--surface) / 0.45); border-radius: 3px; padding: 0.9rem 1rem 1rem 1.1rem; transition: border-color 0.15s; }
+  .v-j .it.quote { border: 1px solid color-mix(in srgb, var(--rule) 30%, transparent); border-left: 2px solid var(--glow); background: rgb(var(--surface) / var(--card-a)); border-radius: 3px; padding: 0.9rem 1rem 1rem 1.1rem; transition: border-color 0.15s; }
   .v-j .it.quote:hover { border-color: var(--glow); }
   .v-j .it.quote .q { font-size: 1.3rem; }
   .v-j .it.quote .q::before { margin-left: 0; margin-right: 0.1em; }
@@ -290,5 +291,16 @@ items:
   const box = Object.assign(document.createElement("div"), { style: "position:fixed;right:12px;bottom:12px;width:260px;z-index:50" });
   document.body.append(box);
   const pane = new Pane({ container: box, expanded: innerWidth > 640, title: "Clippings mockup" });
+  // Card fill: how much of the sky shows through. Presets set the slider; the slider fine-tunes.
+  const presets = { Glass: 0.1, Light: 0.25, Medium: 0.45, Solid: 0.85 };
+  s.alpha = parseFloat(localStorage.getItem("lab-clip-alpha") || "0.25");
+  s.preset = Object.keys(presets).find((k) => presets[k] === s.alpha) || "Custom";
+  const wrapEl = document.getElementById("nbwrap");
+  const setAlpha = () => { wrapEl.style.setProperty("--card-a", s.alpha); localStorage.setItem("lab-clip-alpha", s.alpha); };
   pane.addBinding(s, "look", { label: "Look", options: { "Journal of cards": "j", "Wall + prints": "p", "Wall": "a", "Scrapbook": "b", "Journal": "c" } }).on("change", (e) => window.labClipLook(e.value));
+  const presetB = pane.addBinding(s, "preset", { label: "Card fill", options: { Glass: "Glass", Light: "Light", Medium: "Medium", Solid: "Solid", Custom: "Custom" } });
+  const alphaB = pane.addBinding(s, "alpha", { label: "Opacity", min: 0, max: 1, step: 0.05 });
+  presetB.on("change", (e) => { if (presets[e.value] !== undefined) { s.alpha = presets[e.value]; alphaB.refresh(); setAlpha(); } });
+  alphaB.on("change", () => { const k = Object.keys(presets).find((k) => Math.abs(presets[k] - s.alpha) < 1e-6) || "Custom"; if (k !== s.preset) { s.preset = k; presetB.refresh(); } setAlpha(); });
+  setAlpha();
 </script>
