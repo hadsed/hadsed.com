@@ -64,7 +64,8 @@ days:
   .nt-day:first-of-type .nt:first-child::before { background: var(--glow); box-shadow: 0 0 0 4px color-mix(in srgb, var(--glow) 18%, transparent); }
   .nt time { display: block; font-size: 0.68rem; letter-spacing: 0.1em; color: color-mix(in srgb, var(--muted) 80%, transparent); margin: 0 0 0.3rem; font-variant-numeric: tabular-nums; }
   .nt p.tx { font-family: var(--font); font-size: 0.92rem; line-height: 1.6; color: var(--text); margin: 0; }
-  .nt .ref { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.55rem 0 0; }
+  .nt .ref-h { margin: 0.75rem 0 0.3rem; font-size: 0.62rem; letter-spacing: 0.14em; text-transform: uppercase; color: color-mix(in srgb, var(--muted) 80%, transparent); }
+  .nt .ref { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; }
   .nt .ref a { font-size: 0.7rem; color: var(--muted); text-decoration: none; border: 1px solid color-mix(in srgb, var(--rule) 35%, transparent); border-radius: 999px; padding: 0.12rem 0.6rem; }
   .nt .ref a:hover { color: var(--glow); border-color: var(--glow); }
   .nt .ref a b { font-weight: 400; color: color-mix(in srgb, var(--muted) 70%, transparent); letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.6rem; margin-right: 0.3rem; }
@@ -103,6 +104,7 @@ days:
         <h4 class="nt-title">{{ n.title }}</h4>
         <p class="tx">{{ n.text }}</p>
         {%- if n.from or n.project %}
+        <p class="ref-h">Inspired by</p>
         <p class="ref">
           {%- if n.from %}<a href="{{ n.from.url }}"><b>{% if n.from.kind == "post" %}Blog{% else %}Clipping{% endif %}</b>{{ n.from.title }}</a>{% endif %}
           {%- if n.project %}<a href="{{ n.project.url }}"><b>Project</b>{{ n.project.title }}</a>{% endif %}
