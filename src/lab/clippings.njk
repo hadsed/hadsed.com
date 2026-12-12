@@ -85,8 +85,8 @@ items:
     site: contraptions.venkateshrao.com
     url: https://contraptions.venkateshrao.com/
 ---
-{#- Previews only (src/lab/ is never built for production). One page, three looks: ?v=p (wall with prints, default),
-    ?v=a (wall), ?v=b (scrapbook), ?v=c (journal). Same items in each. -#}
+{#- Previews only (src/lab/ is never built for production). One page, three looks: looks (wall with prints, wall,
+    scrapbook, journal) switched from the Tweakpane panel. Same items in each. -#}
 <style>
   .nb-intro { color: var(--muted); max-width: 34rem; margin: -0.5rem 0 1.25rem; }
   .nb-filter { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 2rem; }
@@ -197,7 +197,7 @@ items:
 
 {%- set v = "a" %}
 <h2 class="label">Clippings</h2>
-{% set here = "clippings" %}{% include "lab-map.njk" %}
+{% set section = "clippings" %}{% include "section-callout.njk" %}
 <div class="nb-filter" role="group" aria-label="Show">
   <button aria-pressed="true" data-f="all">All</button><button aria-pressed="false" data-f="clip">Links and images</button><button aria-pressed="false" data-f="quote">Quotes</button>
 </div>
@@ -245,7 +245,8 @@ items:
 <script>
 (function () {
   var wrap = document.getElementById("nbwrap");
-  var v = (new URLSearchParams(location.search).get("v") || "p").replace(/[^abcp]/g, "") || "p";
+  var v = localStorage.getItem("lab-clip-look") || "p";
+  window.labClipLook = function (x) { v = x; localStorage.setItem("lab-clip-look", x); wrap.className = v === "p" ? "nb-wrap v-a v-p" : "nb-wrap v-" + v; pack(); };
   wrap.className = v === "p" ? "nb-wrap v-a v-p" : "nb-wrap v-" + v;
   var rowPx = 4;
   function pack() {
@@ -271,4 +272,13 @@ items:
     });
   });
 })();
+</script>
+<script type="module">
+  // Lab only: a Tweakpane panel to switch the look.
+  import { Pane } from "/lab/js/tweakpane.min.js";
+  const s = { look: localStorage.getItem("lab-clip-look") || "p" };
+  const box = Object.assign(document.createElement("div"), { style: "position:fixed;right:12px;bottom:12px;width:260px;z-index:50" });
+  document.body.append(box);
+  const pane = new Pane({ container: box, expanded: innerWidth > 640, title: "Clippings mockup" });
+  pane.addBinding(s, "look", { label: "Look", options: { "Wall + prints": "p", "Wall": "a", "Scrapbook": "b", "Journal": "c" } }).on("change", (e) => window.labClipLook(e.value));
 </script>

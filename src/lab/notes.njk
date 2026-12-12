@@ -40,7 +40,7 @@ days:
       - time: "11:02 AM"
         text: "Experiment: rebuild the first five minutes of Breath of the Wild in a world model. Same geography, same sightlines, no quest marker. Does the layout still do the directing?"
 ---
-{#- Previews only (src/lab/ is never built for production). Notes, two looks: ?v=feed (default) and ?v=grid. -#}
+{#- Previews only (src/lab/ is never built for production). Notes, two looks (feed, cards), switched from the Tweakpane panel. -#}
 <style>
   .nt-wrap { max-width: 38rem; }
   .nt-day { margin: 0 0 2.2rem; }
@@ -69,7 +69,7 @@ days:
 </style>
 
 <h2 class="label">Notes</h2>
-{% set here = "notes" %}{% include "lab-map.njk" %}
+{% set section = "notes" %}{% include "section-callout.njk" %}
 
 <div id="ntv">
 <div class="nt-wrap">
@@ -95,4 +95,14 @@ days:
 {%- endfor %}
 </div>
 </div>
-<script>(function () { if (new URLSearchParams(location.search).get("v") === "grid") document.getElementById("ntv").className = "v-grid"; })();</script>
+<script type="module">
+  // Lab only: a Tweakpane panel to switch the look.
+  import { Pane } from "/lab/js/tweakpane.min.js";
+  const s = { look: localStorage.getItem("lab-notes-look") || "feed" };
+  const apply = () => { document.getElementById("ntv").className = s.look === "grid" ? "v-grid" : ""; localStorage.setItem("lab-notes-look", s.look); };
+  const box = Object.assign(document.createElement("div"), { style: "position:fixed;right:12px;bottom:12px;width:260px;z-index:50" });
+  document.body.append(box);
+  const pane = new Pane({ container: box, expanded: innerWidth > 640, title: "Notes mockup" });
+  pane.addBinding(s, "look", { label: "Layout", options: { Feed: "feed", Cards: "grid" } }).on("change", apply);
+  apply();
+</script>

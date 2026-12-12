@@ -5,6 +5,7 @@ title: Projects
 permalink: /projects/
 ---
 <h2 class="label">Projects</h2>
+{% set section = "projects" %}{% include "section-callout.njk" %}
 {#- Most recently active first: the newest listed blog post, or the project page's last edit. -#}
 {%- set projects = site.projects %}{% set phone = "two" %}
 {% include "panels.njk" %}
