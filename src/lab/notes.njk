@@ -1,0 +1,266 @@
+---
+layout: base.njk
+title: Notes
+permalink: /lab/notes/
+eleventyExcludeFromCollections: true
+noindex: true
+# Previews only. Real posts come from the blog; clips are hand-copied from the vault's Swipe File
+# for the mockup. In the real build these would come from swipe notes marked `public: true`.
+items:
+  - { month: "December 2026" }
+  - kind: post
+    url: /blog/2026-12-04-vlm-pointing-benchmark/
+  - kind: quote
+    date: Dec 11th
+    quote: "Until you have the intuition, the grunt work is the work."
+    who: Nathan Lambert
+    site: natolambert.com
+    url: https://natolambert.com/guides/new-in-ml
+  - kind: clip
+    date: Dec 11th
+    site: github.com
+    title: Living ASCII
+    url: https://github.com/yusen-dev/living-ascii
+    img: /lab/img/living-ascii.png
+    note: "Let the type move with the underlying material instead of laying ASCII over it. Try it on grass, fur, or brushstrokes, where the image already gives the motion a direction."
+  - kind: shot
+    date: Dec 11th
+    site: thoughtfullab.com
+    title: Thoughtful Lab
+    url: https://www.thoughtfullab.com/
+    img: /lab/img/thoughtful-lab.jpg
+    note: "A short list of real projects carries the whole homepage. Each entry says what the experiment did, when, and links straight to the demo."
+  - kind: quote
+    date: Dec 11th
+    quote: "Building tolerance for error into a system builds trust."
+    who: Dan Garon
+    site: x.com
+    url: https://x.com/
+  - kind: clip
+    date: Dec 6th
+    site: drawsolve.com
+    title: "DrawSolve: constrain the model to the decision"
+    url: https://drawsolve.com/
+    img: /lab/img/drawsolve.png
+    note: "Build the interface around the decision, not the most detailed representation you could generate. A rough sketch invites you to think in simple shapes, and so does the model."
+  - kind: video
+    date: Dec 2nd
+    site: youtube.com
+    title: "Every pixel by hand: story-shaped worlds"
+    url: https://youtu.be/Fwd86UbuZTE?t=1172
+    img: /lab/img/botw.jpg
+    note: "Procedural worlds can look impressive and still feel meh. World models may have the same plastic feel. What gives a world meaning might be the story of what happens in it."
+  - { month: "November 2026" }
+  - kind: quote
+    date: Nov 27th
+    quote: "While the supply of human workers is fixed, AI agents and their associated capabilities can be scaled on demand."
+    who: Google DeepMind
+    site: institute.deepmind.com
+    url: https://institute.deepmind.com/
+  - kind: link
+    date: Nov 19th
+    site: plotter.pasqualevitiello.com
+    title: "Plotter: a language for drawing"
+    url: https://plotter.pasqualevitiello.com/
+  - kind: link
+    date: Nov 4th
+    site: youtube.com
+    title: "Paula Scher, inside Pentagram's work: identity, typography and where AI fits"
+    url: https://www.youtube.com/
+  - kind: link
+    date: Nov 4th
+    site: t.co
+    title: Declarative Dragging
+    url: https://t.co/mijNoJslNA
+  - { month: "October 2026" }
+  - kind: post
+    url: /blog/2026-10-28-home-from-an-address/
+  - kind: link
+    date: Oct 27th
+    site: github.com
+    title: "learnharness: an agent harness for learning difficult things"
+    url: https://github.com/amosblomqvist/learnharness
+  - { month: "September 2026" }
+  - kind: quote
+    date: Sep 28th
+    quote: "Printing introduced an extraordinarily successful replicator design."
+    who: Venkatesh Rao
+    site: contraptions.venkateshrao.com
+    url: https://contraptions.venkateshrao.com/
+---
+{#- Previews only (src/lab/ is never built for production). One page, three looks: ?v=a (wall),
+    ?v=b (scrapbook), ?v=c (journal). Same items in each. -#}
+<style>
+  .nb-intro { color: var(--muted); max-width: 34rem; margin: -0.5rem 0 1.25rem; }
+  .nb-filter { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 2rem; }
+  .nb-filter button { font: inherit; font-size: 0.75rem; letter-spacing: 0.06em; color: var(--muted); background: none; border: 1px solid color-mix(in srgb, var(--rule) 45%, transparent); border-radius: 999px; padding: 0.25rem 0.8rem; cursor: pointer; }
+  .nb-filter button[aria-pressed="true"] { color: var(--glow); border-color: var(--glow); }
+
+  .nb { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 4px; grid-auto-flow: dense; column-gap: 1rem; align-items: start; }
+  .nb > * { margin: 0 0 1rem; min-width: 0; }
+  .month { display: flex; align-items: center; gap: 0.9rem; margin: 1.25rem 0 1.1rem; font-size: 0.7rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--glow); }
+  .month::after { content: ""; flex: 1; height: 1px; background: color-mix(in srgb, var(--rule) 35%, transparent); }
+  .mo:first-child .month { margin-top: 0; }
+  .month small { font-size: inherit; letter-spacing: inherit; color: var(--muted); }
+  .nb .post { grid-column: span 2; }
+
+  .it { position: relative; }
+  .it .title a, .it .who a { color: inherit; text-decoration: none; }
+  .it a.cover::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+  .it .kind { font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: color-mix(in srgb, var(--muted) 80%, transparent); margin: 0 0 0.45rem; display: flex; gap: 0.5rem; }
+  .it .kind b { font-weight: 400; color: var(--text); }
+  .it .img { display: block; width: 100%; background: var(--well); overflow: hidden; }
+  .it .img { position: relative; }
+  .it .img > *, .it .img img, .it .img video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; background-size: cover; }
+  .it.shot .img img { object-position: top; }
+  .it .img .hero-motion { opacity: 0; transition: opacity 0.15s; }
+  .it .playing .hero-motion { opacity: 1; }
+  .it .site { font-size: 0.72rem; color: var(--muted); margin: 0 0 0.25rem; overflow-wrap: anywhere; }
+  .it .title { font-family: Petrona, Georgia, serif; font-size: 1.15rem; line-height: 1.25; color: var(--bright, #f4f6f8); margin: 0; }
+  .it .note { margin: 0.6rem 0 0; font-size: 0.85rem; line-height: 1.55; color: var(--text); }
+  .it .note::before { content: "Had · "; color: var(--glow); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; }
+  .it .q { font-family: Petrona, Georgia, serif; font-style: italic; font-size: 1.35rem; line-height: 1.3; color: var(--bright, #f4f6f8); margin: 0; }
+  .it .who { margin: 0.6rem 0 0; font-size: 0.75rem; color: var(--muted); }
+  .it.post .title { font-size: 1.7rem; font-weight: 400; }
+  .it.post .sum { color: var(--muted); font-size: 0.9rem; margin: 0.4rem 0 0; max-width: 36rem; }
+  .it.post .img { aspect-ratio: 16 / 8; }
+  .it .play { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 3rem; height: 3rem; border-radius: 50%; background: rgb(0 0 0 / 0.55); display: grid; place-items: center; color: white; font-size: 1rem; }
+  .it .imgwrap { position: relative; }
+
+  /* A · Wall: everything is a card in the site's own style. */
+  .v-a .it:not(.quote) { border: 1px solid color-mix(in srgb, var(--rule) 30%, transparent); background: rgb(var(--surface) / 0.45); border-radius: 3px; overflow: hidden; transition: border-color 0.15s; }
+  .v-a .it:hover { border-color: var(--glow); }
+  .v-a .it .body { padding: 0.9rem 1rem 1rem; }
+  .v-a .it.quote { padding: 0.4rem 0.2rem 0.6rem 1.1rem; border-left: 2px solid var(--glow); }
+  .v-a .it.link .body { padding: 0.8rem 1rem; }
+  .v-a .it.shot .img, .v-a .it.clip .img, .v-a .it.video .img { aspect-ratio: 1.91; }
+
+  /* B · Scrapbook: prints, paper and tape. Each piece sits a touch off square and straightens on hover. */
+  .v-b .nb { column-gap: 1.6rem; }
+  .v-b .nb > * { margin-bottom: 1.6rem; }
+  .v-b .it { transition: rotate 0.2s, translate 0.2s; }
+  .v-b .it:nth-child(4n+1) { rotate: -0.9deg; } .v-b .it:nth-child(4n+2) { rotate: 0.7deg; }
+  .v-b .it:nth-child(4n+3) { rotate: -0.4deg; } .v-b .it:nth-child(4n) { rotate: 1deg; }
+  .v-b .it.post { rotate: 0deg; }
+  .v-b .it:hover { rotate: 0deg; translate: 0 -2px; z-index: 2; }
+  .v-b .it.clip, .v-b .it.shot, .v-b .it.video { background: #f1ece2; color: #2a2a2a; padding: 0.6rem 0.6rem 0.9rem; box-shadow: 0 10px 28px rgb(var(--shade) / 0.45); }
+  .v-b .it.clip .img, .v-b .it.shot .img, .v-b .it.video .img { aspect-ratio: 1.91; }
+  .v-b .it.clip .body, .v-b .it.shot .body, .v-b .it.video .body { padding: 0.7rem 0.3rem 0; }
+  .v-b .it.clip .title, .v-b .it.shot .title, .v-b .it.video .title { color: #1d1d1d; }
+  .v-b .it.clip .site, .v-b .it.shot .site, .v-b .it.video .site, .v-b .it.clip .kind, .v-b .it.shot .kind, .v-b .it.video .kind { color: #6c675e; }
+  .v-b .it.clip .kind b, .v-b .it.shot .kind b, .v-b .it.video .kind b { color: #3a3a3a; }
+  .v-b .it.clip .note, .v-b .it.shot .note, .v-b .it.video .note { color: #333; font-family: Petrona, Georgia, serif; font-style: italic; font-size: 0.98rem; }
+  .v-b .it .note::before { color: #a3792b; font-family: var(--font); font-style: normal; }
+  .v-b .it.clip::before, .v-b .it.shot::before, .v-b .it.video::before { content: ""; position: absolute; top: -0.6rem; left: 50%; translate: -50% 0; rotate: -2deg; width: 5.5rem; height: 1.2rem; background: rgb(228 197 111 / 0.55); box-shadow: 0 1px 2px rgb(0 0 0 / 0.15); z-index: 2; }
+  .v-b .it.quote { background: color-mix(in srgb, rgb(var(--surface)) 55%, var(--bg)); border: 1px solid color-mix(in srgb, var(--rule) 25%, transparent); padding: 1.3rem 1.3rem 1.1rem; box-shadow: 0 10px 28px rgb(var(--shade) / 0.35); }
+  .v-b .it.quote .q { font-size: 1.45rem; }
+  .v-b .it.quote .q::before { content: "\201C"; display: block; font-size: 3rem; line-height: 0.6; color: var(--glow); font-style: normal; margin-bottom: 0.3rem; }
+  .v-b .it.link { padding: 0.9rem 1rem; border: 1px dashed color-mix(in srgb, var(--rule) 50%, transparent); }
+  .v-b .it.post { border: 1px solid color-mix(in srgb, var(--rule) 30%, transparent); background: rgb(var(--surface) / 0.55); }
+  .v-b .it.post .body { padding: 1rem 1.2rem 1.2rem; }
+
+  /* C · Journal: each month is a page; its name sits in a margin column and stays put while you scroll past it. */
+  .v-c .mo { display: grid; grid-template-columns: 7rem minmax(0, 1fr); column-gap: 1.5rem; margin-bottom: 1.5rem; }
+  .v-c .nb { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; }
+  .v-c .month { display: block; position: sticky; top: 1rem; align-self: start; margin: 0; font-family: Petrona, Georgia, serif; font-size: 1.6rem; letter-spacing: 0; text-transform: none; color: var(--bright, #f4f6f8); line-height: 1.05; }
+  .v-c .month::after { display: none; }
+  .v-c .month small { display: block; font-family: var(--font); font-size: 0.7rem; letter-spacing: 0.14em; color: var(--glow); margin-top: 0.35rem; }
+  .v-c .it:not(.quote) { border-top: 1px solid color-mix(in srgb, var(--rule) 40%, transparent); padding-top: 0.8rem; }
+  .v-c .it .img { margin-bottom: 0.7rem; border-radius: 2px; }
+  .v-c .it.shot .img, .v-c .it.clip .img, .v-c .it.video .img { aspect-ratio: 1.91; }
+  .v-c .it.quote { padding: 0.5rem 0; }
+  .v-c .it.quote .q { font-size: 1.55rem; }
+  .v-c .it.quote .q::before { content: "\201C"; color: var(--glow); margin-left: -0.55em; }
+
+  @media (max-width: 900px) {
+    .nb { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .v-c .mo { grid-template-columns: minmax(0, 1fr); }
+    .v-c .month { position: static; display: flex; align-items: baseline; gap: 0.6rem; margin: 0.5rem 0 1rem; }
+    .v-c .month small { margin: 0; }
+  }
+  @media (max-width: 40rem) {
+    .nb, .v-c .nb { grid-template-columns: minmax(0, 1fr); }
+    .nb .post { grid-column: auto; }
+    .it.post .title { font-size: 1.4rem; }
+    .v-b .nb { padding: 0 0.3rem; }
+  }
+  .nb [hidden] { display: none; }
+</style>
+
+{%- set v = "a" %}
+<h2 class="label">Notes</h2>
+<p class="nb-intro">What I'm reading, clipping and writing, newest first. My notes on why each one stuck.</p>
+<div class="nb-filter" role="group" aria-label="Show">
+  <button aria-pressed="true" data-f="all">All</button><button aria-pressed="false" data-f="post">Writing</button><button aria-pressed="false" data-f="clip">Clippings</button><button aria-pressed="false" data-f="quote">Quotes</button>
+</div>
+
+<div class="nb-wrap v-a" id="nbwrap">
+{%- for item in items %}
+  {%- if item.month %}
+  {%- set parts = item.month.split(" ") %}
+  {%- if not loop.first %}</div></section>{% endif %}
+<section class="mo">
+  <h3 class="month">{{ parts[0] }} <small>{{ parts[1] }}</small></h3>
+  <div class="nb">
+  {%- elif item.kind == "post" %}
+    {%- for p in collections.blog %}{% if p.url == item.url %}
+  <article class="it post" data-f="post" data-hero-area>
+    {%- if site.heroByUrl[p.url] %}<div class="img">{{ site.heroByUrl[p.url] | heroHtml("", true, false) | safe }}</div>{% endif %}
+    <div class="body">
+      <p class="kind"><b>Essay</b>{{ p.date | shortDate }}</p>
+      <h4 class="title"><a class="cover" href="{{ p.url }}">{{ p.data.title }}</a></h4>
+      <p class="sum">{{ p.data.summary }}</p>
+    </div>
+  </article>
+    {%- endif %}{% endfor %}
+  {%- elif item.kind == "quote" %}
+  <figure class="it quote" data-f="quote">
+    <p class="kind">{{ item.date }}</p>
+    <blockquote class="q">{{ item.quote }}</blockquote>
+    <figcaption class="who">{{ item.who }} · <a class="cover" href="{{ item.url }}">{{ item.site }}</a></figcaption>
+  </figure>
+  {%- else %}
+  <article class="it {{ item.kind }}" data-f="clip">
+    {%- if item.img %}<div class="imgwrap"><span class="img"><img src="{{ item.img }}" alt="" loading="lazy"></span>{% if item.kind == "video" %}<span class="play" aria-hidden="true">&#9654;</span>{% endif %}</div>{% endif %}
+    <div class="body">
+      <p class="kind"><b>{% if item.kind == "shot" %}Screenshot{% elif item.kind == "video" %}Video{% else %}Link{% endif %}</b>{{ item.date }}</p>
+      <p class="site">{{ item.site }}</p>
+      <h4 class="title"><a class="cover" href="{{ item.url }}">{{ item.title }}</a></h4>
+      {%- if item.note %}<p class="note">{{ item.note }}</p>{% endif %}
+    </div>
+  </article>
+  {%- endif %}
+{%- endfor %}
+</div></section>
+</div>
+
+<script>
+(function () {
+  var wrap = document.getElementById("nbwrap");
+  var v = (new URLSearchParams(location.search).get("v") || "a").replace(/[^abc]/g, "") || "a";
+  wrap.className = "nb-wrap v-" + v;
+  var rowPx = 4;
+  function pack() {
+    wrap.querySelectorAll(".nb").forEach(function (grid) {
+      grid.querySelectorAll(":scope > *").forEach(function (c) {
+        c.style.gridRowEnd = "";
+        var cs = getComputedStyle(c);
+        c.style.gridRowEnd = "span " + Math.ceil((c.getBoundingClientRect().height + parseFloat(cs.marginBottom)) / rowPx);
+      });
+    });
+  }
+  pack();
+  addEventListener("resize", pack); addEventListener("load", pack);
+  if (document.fonts) document.fonts.ready.then(pack);
+  wrap.querySelectorAll("img").forEach(function (i) { if (!i.complete) i.addEventListener("load", pack); });
+  document.querySelectorAll(".nb-filter button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll(".nb-filter button").forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
+      var f = b.dataset.f;
+      wrap.querySelectorAll(".it").forEach(function (it) { it.hidden = f !== "all" && it.dataset.f !== f; });
+      wrap.querySelectorAll(".mo").forEach(function (m) { m.hidden = !m.querySelector(".it:not([hidden])"); });
+      pack();
+    });
+  });
+})();
+</script>

@@ -17,6 +17,7 @@ export default function (eleventyConfig) {
 
   // src/lab/: option pages for branch previews (SITE_URL set). Production builds never include them.
   if (!(process.env.SITE_URL || process.env.LAB)) eleventyConfig.ignores.add("src/lab/**");
+  else eleventyConfig.addPassthroughCopy({ "src/lab/img": "lab/img" });
 
   eleventyConfig.addPassthroughCopy({ "src/css": "css", "src/fonts": "fonts", "src/assets": "assets", "content/assets": "assets", "src/root": "/" });
 
