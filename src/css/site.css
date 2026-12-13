@@ -634,7 +634,9 @@ details.callout:not([open]) > summary { border-bottom: 0; }
 .lightbox { transition: background-color 0.2s; }
 
 /* ---------- Blog post cards (_includes/postcards.njk): /blog/, home and project pages. A .card in a row; blue accent. ---------- */
-.postcards { display: grid; gap: 1rem; max-width: var(--measure); }
+.postcards { display: grid; gap: 1rem; }
+/* On project pages (compact) the list keeps the reading width; on /blog/ it spans the content column, like the section callout above it. */
+.postcards.compact { max-width: var(--measure); }
 .postcard { display: grid; grid-template-columns: 15rem 1fr; }
 .postcard.no-pic { grid-template-columns: 1fr; }
 .postcard .pic { min-height: 9rem; }
