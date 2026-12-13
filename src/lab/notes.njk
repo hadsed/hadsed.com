@@ -70,10 +70,10 @@ months:
     {%- for d in m.days %}
     {%- for n in d.notes %}
       {%- set id = n.title | slugify %}
-      <article class="card" id="{{ id }}">
+      <article class="card compact" id="{{ id }}">
         <div class="body">
           <h4 class="t-title"><a href="#{{ id }}">{{ n.title }}</a></h4>
-          <p class="t-meta"><b>{{ d.short }}</b> · {{ n.time }}</p>
+          <p class="t-meta">{{ d.short }}&ensp;{{ n.time }}</p>
           <p class="t-sum tx">{{ n.text }}</p>
           {%- if n.from or n.project %}
           <div class="foot">

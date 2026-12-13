@@ -59,7 +59,7 @@
   --card-a: 0.45;
   --card-gap: 1.1rem;
   --card-pad: 0.95rem var(--card-gap) var(--card-gap);
-  --card-accent: var(--glow);
+  --card-accent: var(--link);
 }
 
 * { box-sizing: border-box; }
@@ -242,8 +242,7 @@ footer {
    One card for everything that sits in a grid and opens something: .card, on project cards (.panel), post cards
    (.postcard), and the note and clipping cards. Hairline border, small corners, the surface color at --card-a, the
    site's title / meta / summary type inside (.t-title, .t-meta, .t-sum), an optional picture (.pic). On hover or
-   keyboard focus the border and the title take --card-accent: gold, like the rest of the site's chrome, or the link
-   blue on cards that open something to read (as links in prose are blue).
+   keyboard focus the border and the title take --card-accent, the link blue: every card opens something.
    The whole card is the link: the title link stretches over it, so a click anywhere opens it, and screen readers
    and keyboards still meet one link per card. Any other link inside sits above (z-index 2). */
 .card { position: relative; margin: 0; border: 1px solid var(--card-border); border-radius: var(--card-radius); overflow: hidden; background: rgb(var(--surface) / var(--card-a)); transition: border-color 0.15s; }
@@ -256,6 +255,12 @@ footer {
 .card:hover .t-title { color: var(--card-accent); }
 .card .t-title a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
 .card .t-title a:focus-visible { outline: none; }
+/* Two densities. Default ("big content"): project and post cards. .compact ("compact content"): many small cards,
+   such as notes: tighter padding, a smaller title, smaller text and meta. */
+.card.compact { --card-gap: 0.95rem; --card-pad: 0.8rem var(--card-gap) var(--card-gap); }
+.card.compact .t-title { font-size: 1.12rem; }
+.card.compact .t-sum { font-size: 0.8rem; line-height: 1.55; }
+.card.compact .t-meta { font-size: 0.6rem; }
 .card .t-sum a { position: relative; z-index: 2; }
 /* Glass: the same card, frosted, so the sky behind it blurs. Previews only for now: base.njk puts .glass-cards on <html>. */
 .glass-cards .card { -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); }
@@ -630,7 +635,7 @@ details.callout:not([open]) > summary { border-bottom: 0; }
 
 /* ---------- Blog post cards (_includes/postcards.njk): /blog/, home and project pages. A .card in a row; blue accent. ---------- */
 .postcards { display: grid; gap: 1rem; max-width: var(--measure); }
-.postcard { display: grid; grid-template-columns: 15rem 1fr; --card-accent: var(--link); }
+.postcard { display: grid; grid-template-columns: 15rem 1fr; }
 .postcard.no-pic { grid-template-columns: 1fr; }
 .postcard .pic { min-height: 9rem; }
 .postcard .t-sum { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -672,5 +677,5 @@ details.callout:not([open]) > summary { border-bottom: 0; }
 }
 
 /* Section pages (Projects, Blog, Notes, Clippings): a callout at the top that says what the section is. */
-.section-callout { margin: 0 0 2rem; max-width: var(--measure); }
+.section-callout { margin: 0 0 2rem; }
 .section-callout > p:not(.callout-title) { font-size: 0.9rem; line-height: 1.55; }
