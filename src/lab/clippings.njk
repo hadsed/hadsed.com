@@ -125,7 +125,7 @@ items:
   .it .imgwrap { position: relative; }
 
   /* A · Wall: everything is a card in the site's own style. */
-  .nb-wrap { --card-a: 0.25; }
+  .nb-wrap { --card-a: 0.45; }
   .v-a .it:not(.quote) { border: 1px solid color-mix(in srgb, var(--rule) 30%, transparent); background: rgb(var(--surface) / var(--card-a)); border-radius: 3px; overflow: hidden; transition: border-color 0.15s; }
   .v-a .it:hover { border-color: var(--glow); }
   .v-a .it .body { padding: 0.9rem 1rem 1rem; }
@@ -340,12 +340,12 @@ items:
 <script>
 (function () {
   var wrap = document.getElementById("nbwrap");
-  var v = localStorage.getItem("lab-clip-look2") || "j";
-  var cs = localStorage.getItem("lab-clip-card") || "3";
+  var v = localStorage.getItem("lab-clip-look3") || "j";
+  var cs = localStorage.getItem("lab-clip-card3") || "1";
   var cls = function (x) { return (x === "p" ? "nb-wrap v-a v-p" : x === "j" ? "nb-wrap v-c v-a v-j" : "nb-wrap v-" + x) + (/^[1-4]$/.test(cs) ? " cs-" + cs : ""); };
-  window.labClipLook = function (x) { v = x; localStorage.setItem("lab-clip-look2", x); wrap.className = cls(v); pack(); };
+  window.labClipLook = function (x) { v = x; localStorage.setItem("lab-clip-look3", x); wrap.className = cls(v); pack(); };
   // Card style (look J only): "0" is the current card, "1".."4" the alternatives.
-  window.labClipCard = function (x) { cs = String(x); localStorage.setItem("lab-clip-card", cs); wrap.className = cls(v); pack(); };
+  window.labClipCard = function (x) { cs = String(x); localStorage.setItem("lab-clip-card3", cs); wrap.className = cls(v); pack(); };
   wrap.className = cls(v);
   var rowPx = 4;
   function pack() {
@@ -375,18 +375,18 @@ items:
 <script type="module">
   // Lab only: a Tweakpane panel to switch the look.
   import { Pane } from "/lab/js/tweakpane.min.js";
-  const s = { look: localStorage.getItem("lab-clip-look2") || "j" };
+  const s = { look: localStorage.getItem("lab-clip-look3") || "j" };
   const box = Object.assign(document.createElement("div"), { style: "position:fixed;right:12px;bottom:12px;width:260px;z-index:50" });
   document.body.append(box);
   const pane = new Pane({ container: box, expanded: innerWidth > 640, title: "Clippings mockup" });
   // Card fill: how much of the sky shows through. Presets set the slider; the slider fine-tunes.
   const presets = { Glass: 0.1, Light: 0.25, Medium: 0.45, Solid: 0.85 };
-  s.alpha = parseFloat(localStorage.getItem("lab-clip-alpha") || "0.25");
+  s.alpha = parseFloat(localStorage.getItem("lab-clip-alpha3") || "0.45");
   s.preset = Object.keys(presets).find((k) => presets[k] === s.alpha) || "Custom";
   const wrapEl = document.getElementById("nbwrap");
-  const setAlpha = () => { wrapEl.style.setProperty("--card-a", s.alpha); localStorage.setItem("lab-clip-alpha", s.alpha); };
+  const setAlpha = () => { wrapEl.style.setProperty("--card-a", s.alpha); localStorage.setItem("lab-clip-alpha3", s.alpha); };
   pane.addBinding(s, "look", { label: "Look", options: { "Journal of cards": "j", "Wall + prints": "p", "Wall": "a", "Scrapbook": "b", "Journal": "c" } }).on("change", (e) => window.labClipLook(e.value));
-  s.card = localStorage.getItem("lab-clip-card") || "3";
+  s.card = localStorage.getItem("lab-clip-card3") || "1";
   pane.addBinding(s, "card", { label: "Card style", options: { "Current": "0", "1 · Glass": "1", "2 · Plate": "2", "3 · Ledger": "3", "4 · Mount": "4" } }).on("change", (e) => window.labClipCard(e.value));
   const presetB = pane.addBinding(s, "preset", { label: "Card fill", options: { Glass: "Glass", Light: "Light", Medium: "Medium", Solid: "Solid", Custom: "Custom" } });
   const alphaB = pane.addBinding(s, "alpha", { label: "Opacity", min: 0, max: 1, step: 0.05 });
