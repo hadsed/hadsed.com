@@ -4,7 +4,7 @@
     Consumes: projects (site.projects items), phone. -#}
 <section class="panels mosaic phone-{{ phone or 'two' }}">
 {%- for item in projects %}
-  <article class="panel" data-hero-area>
+  <article class="panel card" data-hero-area>
     {%- if item.hero %}<a class="pic" href="{{ item.url }}" tabindex="-1" aria-hidden="true">{{ item.hero | heroHtml("", true, loop.index > 6) | safe }}</a>{% endif %}
     <div class="body">
       {%- if item.started %}<p class="t-meta">{{ item.started | monthYear }}</p>{% endif %}

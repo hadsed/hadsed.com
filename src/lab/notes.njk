@@ -1,0 +1,95 @@
+---
+layout: base.njk
+title: Notes
+permalink: /lab/notes/
+labMenu: true
+eleventyExcludeFromCollections: true
+noindex: true
+# Previews only. Sample notes: Had's own thoughts lifted from his swipe file, trimmed to note size.
+# In the real build each note is a file in vault hadsed.com/notes/ with a `date:` (and time); months are derived from it.
+months:
+  - month: "December 2026"
+    days:
+      - day: Thursday, December 11th
+        short: Thu, Dec 11
+        notes:
+          - time: "11:58 AM"
+            title: "Get to the wow sooner"
+            text: "Dan Garon's line about games: the amount of “wow” is the real gauge of quality. Most engineering demos I see get to the wow far too late. Put it in the first ten seconds."
+            from: { kind: clipping, title: "dan garon on X", url: "/lab/clippings/" }
+          - time: "10:20 AM"
+            title: "ASCII that follows the material"
+            text: "Let the type move with the material instead of laying ASCII over it. Grass, fur, brushstrokes: the image already gives the motion a direction."
+            from: { kind: clipping, title: "Living ASCII", url: "/lab/clippings/" }
+          - time: "9:05 AM"
+            title: "Let the projects carry the homepage"
+            text: "A short list of real projects can carry a whole homepage. A headline that says what the experiment did, a date, and a link straight to the demo. Nothing else."
+            from: { kind: clipping, title: "Thoughtful Lab", url: "/lab/clippings/" }
+      - day: Saturday, December 6th
+        short: Sat, Dec 6
+        notes:
+          - time: "4:40 PM"
+            title: "Interfaces built around the decision"
+            text: "Build the interface around the decision, not around the most detailed representation you could generate. A rough sketch makes the person think in simple shapes, and it makes the model do the same. If a box and two springs capture the behavior, use a lumped model and answer in a second."
+            from: { kind: clipping, title: "DrawSolve", url: "/lab/clippings/" }
+          - time: "11:15 AM"
+            title: "The via problem, sketched small"
+            text: "The via problem, framed that way: two choices (via position, line-end geometry), a tiny sketch, and where the estimated open risk flips the choice. Go to a richer model only where the simple one can't decide."
+      - day: Thursday, December 4th
+        short: Thu, Dec 4
+        notes:
+          - time: "8:30 PM"
+            title: "Pointing benchmark is out"
+            text: "Published the pointing benchmark. More thinking didn't help, and often hurt. Fine-grained geometric spatial intelligence is still expensive. (Whole thing cost about $806 to run.)"
+            from: { kind: post, title: "Point tracking as a proxy for spatial intelligence", url: "/blog/2026-12-04-vlm-pointing-benchmark/" }
+            project: { title: "Pointing benchmark", url: "/projects/pointing-benchmark/" }
+      - day: Tuesday, December 2nd
+        short: Tue, Dec 2
+        notes:
+          - time: "10:48 AM"
+            title: "Why generated worlds feel plastic"
+            text: "Procedural worlds can look impressive and still feel meh. World models may have the same plastic feel that fluent AI prose has. Walking around inside a generated world is remarkable. What gives it meaning is the story of what happens there."
+            from: { kind: clipping, title: "Every pixel by hand", url: "/lab/clippings/" }
+          - time: "11:02 AM"
+            title: "A Breath of the Wild test for world models"
+            text: "Experiment: rebuild the first five minutes of Breath of the Wild in a world model. Same geography, same sightlines, no quest marker. Does the layout still do the directing?"
+---
+{#- Previews only (src/lab/ is never built for production). Notes as a journal of cards: the site's card (.card, site.css)
+    in the layout Clippings uses (_includes/lab-journal.njk). Only what is particular to a note lives here. -#}
+{% include "lab-journal.njk" %}
+
+<h2 class="label">Notes</h2>
+{% set section = "notes" %}{% include "section-callout.njk" %}
+
+<div class="journal">
+{%- for m in months %}
+  {%- set parts = m.month.split(" ") %}
+  <section class="jr-month">
+    <h3 class="jr-label">{{ parts[0] }} <small>{{ parts[1] }}</small></h3>
+    <div class="jr-grid">
+    {%- for d in m.days %}
+    {%- for n in d.notes %}
+      {%- set id = n.title | slugify %}
+      <article class="card compact" id="{{ id }}">
+        <div class="body">
+          <h4 class="t-title"><a href="#{{ id }}">{{ n.title }}</a></h4>
+          <p class="t-meta">{{ d.short }}&ensp;{{ n.time }}</p>
+          <p class="t-sum tx">{{ n.text }}</p>
+          {%- if n.from or n.project %}
+          <div class="foot">
+            <p class="foot-h">Inspired by</p>
+            <p class="chips">
+              {%- if n.from %}<a class="chip" href="{{ n.from.url }}"><b>{% if n.from.kind == "post" %}Blog{% else %}Clipping{% endif %}</b>{{ n.from.title }}</a>{% endif %}
+              {%- if n.project %}<a class="chip" href="{{ n.project.url }}"><b>Project</b>{{ n.project.title }}</a>{% endif %}
+            </p>
+          </div>
+          {%- endif %}
+        </div>
+      </article>
+    {%- endfor %}
+    {%- endfor %}
+    </div>
+  </section>
+{%- endfor %}
+</div>
+<script>jrPack();</script>

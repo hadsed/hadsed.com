@@ -254,8 +254,8 @@ test("the About page shows only the projects about.md selects, under Selected Pr
   const home = read("index.html");
   const section = home.slice(home.indexOf('class="projects"'));
   assert.match(section, /<h2 class="label">Selected Projects<\/h2>/);
-  assert.equal((section.match(/<article class="panel"/g) || []).length, 1);
+  assert.equal((section.match(/<article class="panel card"/g) || []).length, 1);
   assert.match(section, /href="\/projects\/fixture-house\/">Fixture House</);
   // the Projects page still lists every project
-  assert.ok((read("projects/index.html").match(/<article class="panel"/g) || []).length > 1);
+  assert.ok((read("projects/index.html").match(/<article class="panel card"/g) || []).length > 1);
 });

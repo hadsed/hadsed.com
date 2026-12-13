@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-hero-motion="{{ heroMotion }}">
+<html lang="en" data-hero-motion="{{ heroMotion }}"{% if labMenu %} class="glass-cards"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -80,6 +80,8 @@
         the row scrolls sideways and fades out half-cut into Fly. -#}
     <ul class="nav"><li class="nav-scroll"><ul>
       {%- set items = [["/", "About"], ["/experience/", "Experience"], ["", ""], ["/projects/", "Projects"], ["/blog/", "Blog"], ["/notes/", "Notes"]] -%}
+      {#- Previews only (labMenu): Notes and Clippings point at their mockups in src/lab/. -#}
+      {%- if labMenu %}{% set items = [["/", "About"], ["/experience/", "Experience"], ["", ""], ["/projects/", "Projects"], ["/blog/", "Blog"], ["/lab/notes/", "Notes"], ["/lab/clippings/", "Clippings"]] %}{% endif -%}
       {%- for item in items -%}
         {%- set href = item[0] -%}
         {%- if not href -%}

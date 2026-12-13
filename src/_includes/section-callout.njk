@@ -1,0 +1,13 @@
+{#- Top of each section page: what this section is. A box like the article callouts, in the glow color.
+    Consumes: section ("projects" | "blog" | "notes" | "clippings").
+    Draft copy; it moves to the vault (content/) before this ships. -#}
+{%- set what = {
+  projects: ["What's a project?", "A long-running research effort. Each one gathers the blog posts written along the way, and keeps growing for years."],
+  blog: ["What's on the blog?", "Finished pieces of work, each pinned to a date. Some belong to a project. Some stand alone."],
+  notes: ["What's a note?", "One short thought, written most days, sometimes several. Many start from a clipping. The ones that keep growing become blog posts."],
+  clippings: ["What are clippings?", "Things I read, watched or saw and wanted to keep, each with a line on why it stuck. The raw material for notes."]
+} %}
+<aside class="callout callout-question section-callout">
+  <p class="callout-title">{{ what[section][0] }}</p>
+  <p>{{ what[section][1] }}</p>
+</aside>

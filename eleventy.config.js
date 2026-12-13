@@ -17,6 +17,9 @@ export default function (eleventyConfig) {
 
   // src/lab/: option pages for branch previews (SITE_URL set). Production builds never include them.
   if (!(process.env.SITE_URL || process.env.LAB)) eleventyConfig.ignores.add("src/lab/**");
+  else eleventyConfig.addPassthroughCopy({ "src/lab/img": "lab/img", "src/lab/js": "lab/js" });
+  // Previews (lab pages built): the menu adds Clippings and points Notes at the lab mockups (base.njk).
+  eleventyConfig.addGlobalData("labMenu", !!(process.env.SITE_URL || process.env.LAB));
 
   eleventyConfig.addPassthroughCopy({ "src/css": "css", "src/fonts": "fonts", "src/assets": "assets", "content/assets": "assets", "src/root": "/" });
 

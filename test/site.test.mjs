@@ -29,7 +29,7 @@ test("landing page shows about, timeline and latest posts; Selected Projects is 
   assert.equal((html.match(/class="timeline-entry/g) || []).length, 8);
   assert.equal((html.match(/class="timeline-entry is-upcoming"/g) || []).length, 1);
   assert.match(html, /is-upcoming"[\s\S]*?class="dates">2026 – \?</);
-  assert.equal((html.match(/class="panel"/g) || []).length, 0);
+  assert.equal((html.match(/class="panel card"/g) || []).length, 0);
   assert.doesNotMatch(html, /Selected Projects/);
   assert.match(html, /<h2 class="label">Latest posts<\/h2>[\s\S]*?class="postcard/);
   assert.match(html, /2025 – now/);
@@ -56,7 +56,7 @@ test("landing page shows about, timeline and latest posts; Selected Projects is 
 });
 
 test("projects page and project pages; portfolio redirects there", () => {
-  assert.equal((read("projects/index.html").match(/class="panel"/g) || []).length, 4);
+  assert.equal((read("projects/index.html").match(/class="panel card"/g) || []).length, 4);
   assert.match(read("projects/subassembler/index.html"), /<h1>Subassembler<\/h1>/);
   assert.equal(existsSync(new URL("../_site/portfolio", import.meta.url)), false);
   assert.match(read("_redirects"), /^\/portfolio\/\* \/projects\/:splat 301$/m);
