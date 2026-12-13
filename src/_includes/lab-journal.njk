@@ -1,0 +1,70 @@
+{#- Lab only (included by src/lab/notes.njk and src/lab/clippings.njk; never part of a production page).
+    What Notes and Clippings share on top of the site's card (.card in src/css/site.css, the same card as project
+    and post cards; frosted on previews by .glass-cards):
+      .journal > .jr-month > (.jr-label + .jr-grid > .card)   month in a sticky margin, two-column mosaic beside it
+      .card .foot, .foot-h                                    a gold-tinted strip at the foot of a card
+      .chips > .chip                                          pills: filters, and "Inspired by" links
+    Every box property of a card (border, corners, fill, padding, hover) and its title / meta / summary type come
+    from site.css; nothing here restates them.
+    When this ships, the <style> moves to site.css as one section and the script joins _includes/mosaic.js.
+    Knobs: --card-a (card fill, site.css; 0.45 = "Medium"), --jr-cols, --jr-gap. -#}
+<style>
+  /* Journal: one section per month. */
+  .journal .jr-month { display: grid; grid-template-columns: 7rem minmax(0, 1fr); column-gap: 1.5rem; margin: 0 0 1.5rem; }
+  .journal .jr-label { position: sticky; top: 2rem; align-self: start; margin: 0; font-family: Petrona, Georgia, serif; font-weight: 400; font-size: 1.6rem; line-height: 1.05; letter-spacing: 0; text-transform: none; color: var(--bright, #f4f6f8); }
+  .journal .jr-label small { display: block; margin-top: 0.35rem; font-family: var(--font); font-size: 0.7rem; letter-spacing: 0.12em; color: var(--glow); font-variant-numeric: tabular-nums; }
+
+  /* Mosaic (same packing as the project cards, _includes/mosaic.js): 4px rows; the script below spans each card
+     over as many as its height needs. Without the script the cards still show, as a plain grid. */
+  .jr-grid { display: grid; grid-template-columns: repeat(var(--jr-cols, 2), minmax(0, 1fr)); grid-auto-rows: 4px; column-gap: var(--jr-gap, 1.25rem); align-items: start; }
+  .jr-grid > * { position: relative; margin: 0 0 var(--jr-gap, 1.25rem); min-width: 0; }
+  .jr-grid:not(.packed) { grid-auto-rows: auto; }
+  .jr-grid [hidden] { display: none; }
+  /* These cards open something to read (a note, a source, a post), so they take the link blue, as post cards do. */
+  .jr-grid .card { --card-accent: var(--link); }
+  /* The date sits under the title here (above it on project and post cards). */
+  .card .t-title + .t-meta { margin: 0.4rem 0 0; }
+  .card .t-meta b { font-weight: 400; color: var(--text); }
+  /* A note's text is the content, not a summary of it: summary type, in the text color. */
+  .card .t-sum.tx { color: var(--text); margin-top: 0.6rem; }
+  /* Footer strip, tinted gold: where a card points at Had's other writing (his line on a clipping; a note's sources).
+     It sits inside .body and runs out to the card's edges. */
+  .card .foot { margin: 1rem calc(-1 * var(--card-gap)) calc(-1 * var(--card-gap)); padding: 0.8rem var(--card-gap) 0.95rem; background: color-mix(in srgb, var(--glow) 8%, transparent); border-top: 1px solid color-mix(in srgb, var(--glow) 22%, transparent); font-size: 0.88rem; line-height: 1.5; color: var(--text); }
+  .card .foot-h { margin: 0 0 0.45rem; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--glow); }
+
+  /* Pills. Border as on the light / dark switch; gold when on or hovered. */
+  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; }
+  .chip { position: relative; z-index: 2; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: inherit; font-size: 0.72rem; line-height: 1.5; color: var(--muted); background: none; border: 1px solid color-mix(in srgb, var(--rule) 45%, transparent); border-radius: 999px; padding: 0.15rem 0.7rem; cursor: pointer; text-decoration: none; transition: color 0.15s, border-color 0.15s; }
+  .chip:hover, .chip:focus-visible, .chip[aria-pressed="true"] { color: var(--glow); border-color: var(--glow); text-decoration: none; outline: none; }
+  .chip b { font-weight: 400; font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: color-mix(in srgb, var(--muted) 75%, transparent); margin-right: 0.4rem; }
+
+  /* Narrow: the month becomes an inline heading above the cards; phones get one column. */
+  @media (max-width: 900px) {
+    .journal .jr-month { grid-template-columns: minmax(0, 1fr); }
+    .journal .jr-label { position: static; display: flex; align-items: baseline; gap: 0.6rem; margin: 0.5rem 0 1rem; }
+    .journal .jr-label small { margin: 0; }
+  }
+  @media (max-width: 40rem) {
+    .jr-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+<script>
+  // Packs every .jr-grid. A page calls jrPack() right after its cards, so they are packed before the first paint.
+  (function () {
+    var rowPx = 4;
+    function pack() {
+      document.querySelectorAll(".jr-grid").forEach(function (g) {
+        g.classList.add("packed");
+        [].forEach.call(g.children, function (c) {
+          c.style.gridRowEnd = "";
+          if (c.hidden) return;
+          c.style.gridRowEnd = "span " + Math.ceil((c.getBoundingClientRect().height + parseFloat(getComputedStyle(c).marginBottom)) / rowPx);
+        });
+      });
+    }
+    window.jrPack = pack;
+    addEventListener("resize", pack); addEventListener("load", pack);
+    document.addEventListener("load", function (e) { if (e.target.tagName === "IMG" && e.target.closest(".jr-grid")) pack(); }, true);
+    if (document.fonts) document.fonts.ready.then(pack);
+  })();
+</script>

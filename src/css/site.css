@@ -53,6 +53,13 @@
   --shade: 0 0 0;
   --shade-k: 1;
   --callout-ink: white;
+  /* Cards (see "Cards" below). */
+  --card-radius: 3px;
+  --card-border: color-mix(in srgb, var(--rule) 70%, transparent);
+  --card-a: 0.45;
+  --card-gap: 1.1rem;
+  --card-pad: 0.95rem var(--card-gap) var(--card-gap);
+  --card-accent: var(--glow);
 }
 
 * { box-sizing: border-box; }
@@ -231,29 +238,43 @@ footer {
   }
 }
 
-/* Project cards: a mosaic (_includes/panels.njk, _includes/mosaic.js). Serif title, muted summary,
-   a picture band where the project has a hero. */
-.panels { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 1rem; align-items: start; }
-.panels.packed { grid-auto-rows: 4px; row-gap: 0; }
-.panels.packed .panel { margin-bottom: 1rem; }
-.panel { margin: 0; border: 1px solid color-mix(in srgb, var(--rule) 70%, transparent); border-radius: 3px; overflow: hidden; background: rgb(var(--surface) / 0.35); transition: border-color 0.15s; }
-.panel:hover { border-color: var(--glow); }
-.panel .pic { display: block; position: relative; overflow: hidden; aspect-ratio: 16 / 9; background: var(--well); }
-.panel .pic .card-hero, .panel .pic img, .panel .pic .hero-motion { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.panel .body { padding: 0.95rem 1.1rem 1.1rem; }
+/* ---------- Cards ----------
+   One card for everything that sits in a grid and opens something: .card, on project cards (.panel), post cards
+   (.postcard), and the note and clipping cards. Hairline border, small corners, the surface color at --card-a, the
+   site's title / meta / summary type inside (.t-title, .t-meta, .t-sum), an optional picture (.pic). On hover or
+   keyboard focus the border and the title take --card-accent: gold, like the rest of the site's chrome, or the link
+   blue on cards that open something to read (as links in prose are blue).
+   The whole card is the link: the title link stretches over it, so a click anywhere opens it, and screen readers
+   and keyboards still meet one link per card. Any other link inside sits above (z-index 2). */
+.card { position: relative; margin: 0; border: 1px solid var(--card-border); border-radius: var(--card-radius); overflow: hidden; background: rgb(var(--surface) / var(--card-a)); transition: border-color 0.15s; }
+.card:hover, .card:has(.t-title a:focus-visible) { border-color: var(--card-accent); }
+.card:has(.t-title a:focus-visible) { outline: 1px solid var(--card-accent); }
+.card > .body { padding: var(--card-pad); min-width: 0; }
+.card .pic { display: block; position: relative; overflow: hidden; background: var(--well); }
+.card .pic :is(.card-hero, img, .hero-motion) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.card .t-title { transition: color 0.15s; }
+.card:hover .t-title { color: var(--card-accent); }
+.card .t-title a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.card .t-title a:focus-visible { outline: none; }
+.card .t-sum a { position: relative; z-index: 2; }
+/* Glass: the same card, frosted, so the sky behind it blurs. Previews only for now: base.njk puts .glass-cards on <html>. */
+.glass-cards .card { -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); }
 .t-meta { color: color-mix(in srgb, var(--muted) 75%, transparent); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; margin: 0 0 0.4rem; font-variant-numeric: tabular-nums; }
 .t-title { font-family: Petrona, Georgia, serif; font-weight: 400; font-size: 1.3rem; line-height: 1.2; color: var(--bright, #f4f6f8); margin: 0; }
 .t-title a { color: inherit; text-decoration: none; }
-.t-title a:hover { color: var(--glow); }
+.t-title a:hover { color: var(--card-accent); }
 .t-sum { color: var(--muted); font-size: 0.88rem; line-height: 1.5; margin: 0.35rem 0 0; }
-/* Whole card is the link: the title link stretches over the card, so a click anywhere opens it.
-   Screen readers and keyboards still meet one link per card. Any other link inside sits above. */
-.panel, .posts li { position: relative; }
-.panel .t-title a::after, .posts li > a:first-child::after { content: ""; position: absolute; inset: 0; z-index: 1; }
-.panel .t-sum a, .posts li .summary a { position: relative; z-index: 2; }
-.panel .t-title a:focus-visible, .posts li > a:first-child:focus-visible { outline: none; }
-.panel:has(.t-title a:focus-visible) { border-color: var(--glow); outline: 1px solid var(--glow); }
+.posts li { position: relative; }
+.posts li > a:first-child::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.posts li .summary a { position: relative; z-index: 2; }
+.posts li > a:first-child:focus-visible { outline: none; }
 .posts li:has(> a:first-child:focus-visible) { outline: 1px solid var(--glow); outline-offset: 0.4rem; }
+
+/* Project cards: a mosaic (_includes/panels.njk, _includes/mosaic.js), a picture band where the project has a hero. */
+.panels { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 1rem; align-items: start; }
+.panels.packed { grid-auto-rows: 4px; row-gap: 0; }
+.panels.packed .panel { margin-bottom: 1rem; }
+.panel .pic { aspect-ratio: 16 / 9; }
 
 @media (max-width: 40rem) {
   /* Projects page: two narrow columns, summaries cut at three lines */
@@ -607,23 +628,11 @@ details.callout:not([open]) > summary { border-bottom: 0; }
 .lightbox img { transition: transform 0.2s; }
 .lightbox { transition: background-color 0.2s; }
 
-/* ---------- Blog post cards (_includes/postcards.njk): /blog/ and project pages ---------- */
+/* ---------- Blog post cards (_includes/postcards.njk): /blog/, home and project pages. A .card in a row; blue accent. ---------- */
 .postcards { display: grid; gap: 1rem; max-width: var(--measure); }
-.postcard {
-  position: relative; display: grid; grid-template-columns: 15rem 1fr;
-  border: 1px solid color-mix(in srgb, var(--rule) 55%, transparent); border-radius: 4px; overflow: hidden;
-  background: rgb(var(--surface) / 0.55); transition: border-color 0.15s, background 0.15s;
-}
+.postcard { display: grid; grid-template-columns: 15rem 1fr; --card-accent: var(--link); }
 .postcard.no-pic { grid-template-columns: 1fr; }
-.postcard:hover { border-color: color-mix(in srgb, var(--link) 70%, transparent); background: rgb(var(--surface) / 0.75); }
-.postcard .pic { display: block; position: relative; overflow: hidden; min-height: 9rem; background: var(--well); }
-.postcard .pic .card-hero, .postcard .pic img, .postcard .pic .hero-motion { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.postcard .body { padding: 1rem 1.15rem 1.05rem; min-width: 0; }
-.postcard .t-title { transition: color 0.15s; }
-.postcard .t-title a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
-.postcard .t-title a:hover, .postcard:hover .t-title { color: var(--link); }
-.postcard .t-title a:focus-visible { outline: none; }
-.postcard:has(.t-title a:focus-visible) { border-color: var(--link); outline: 1px solid var(--link); }
+.postcard .pic { min-height: 9rem; }
 .postcard .t-sum { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .postcard-go { margin: 0.7rem 0 0; font-size: 0.8rem; color: var(--link); }
 .postcard-go span { display: inline-block; transition: transform 0.15s; }
