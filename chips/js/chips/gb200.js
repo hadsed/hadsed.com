@@ -163,7 +163,7 @@ export default {
   order: ['board', 'pkg', 'dies', 'gpc', 'edge', 'stack'],
   stops: {
     board: { name: 'Superchip', kind: 'iso', part: 'board', rect: grow(boardRect, -6), h: 3, labels: ['bd'], dir: [-0.22, 0.8, 0.9] },
-    pkg: { name: 'GPU package', parent: 'board', kind: 'iso', multi: true, part: 'pkg', h: 3, margin: 1.02, labels: ['pk', 'phy'] },
+    pkg: { name: 'GPU package', parent: 'board', kind: 'iso', multi: true, part: 'pkg', h: 3, margin: 1.02, labels: ['pk'] },
     dies: { name: 'Dies, top view', parent: 'pkg', kind: 'top', multi: true, part: 'dies', labels: [] },
     gpc: { name: 'GPC', parent: 'dies', kind: 'top', multi: true, part: 'gpc', margin: 1.5, labels: [] },
     edge: { name: 'HBM edge', parent: 'dies', kind: 'top', multi: true, part: 'edge', margin: 1.12, labels: ['phy'] },

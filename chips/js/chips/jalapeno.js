@@ -129,7 +129,7 @@ export default {
   crumb(key, b) { if (!b) return; if (b.part === 'slice') return 'Core slice ' + b.n; if (b.part === 'edge') return 'HBM edge ' + b.n; },
   order: ['pkg', 'plan', 'slice', 'edge', 'stack'],
   stops: {
-    pkg: { name: 'Package', kind: 'iso', part: 'pkg', rect: grow(all, 3), h: 3, labels: ['pk', 'phy'] },
+    pkg: { name: 'Package', kind: 'iso', part: 'pkg', rect: grow(all, 3), h: 3, labels: ['pk'] },
     plan: { name: 'Floor plan', parent: 'pkg', kind: 'top', focus: 'plan', part: 'plan', labels: [] },
     slice: { name: 'Core slice', parent: 'plan', kind: 'top', multi: true, part: 'slice', margin: 1.25, labels: [], detail: true },
     edge: { name: 'HBM edge', parent: 'plan', kind: 'top', multi: true, part: 'edge', margin: 1.12, labels: ['phy'] },

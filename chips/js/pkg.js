@@ -33,8 +33,8 @@ export function buildPackage(geo) {
     const ek = 'edge:' + s.key;
     for (const k of ['', '.b', '.phy', '.phyx', '.w']) upOf[s.key + k] = ek;
     pins(root, 'bbump', C.bump, 0.25, sp(BH), cross(seq(s.cx - w / 2 + 1, s.cx + w / 2 - 1, 5, s.xc), seq(s.cz - d / 2 + 1, s.cz + d / 2 - 1, 5, s.zc)), 0);
-    box(root, s.key + '.b', C.base, w, sp(TB), d, s.cx, yb, s.cz, { glass: 0.5, part: 'base' });
-    const body = box(root, s.key, s.on ? C.dram : C.off, w - 2 * SIDE, sp(H - TB), d - 2 * SIDE, s.cx, yb + sp(TB), s.cz, { glass: s.on ? 0.5 : 0.35, part: 'stack' });
+    box(root, s.key + '.b', C.base, w, sp(TB), d, s.cx, yb, s.cz, { glass: 0.5, part: 'base', gkMin: 0.3 });
+    const body = box(root, s.key, s.on ? C.dram : C.off, w - 2 * SIDE, sp(H - TB), d - 2 * SIDE, s.cx, yb + sp(TB), s.cz, { glass: s.on ? 0.5 : 0.35, part: 'stack', gkMin: 0.5 });
     if (!s.on) hatch(body, 3);
     // PHY on the bottom face of the base die, 1.5 mm in from the edge that faces the compute die
     const off = perp / 2 - (g.chDepth - g.phyX) - g.phyX / 2, px = s.cx + f[0] * off, pz = s.cz + f[1] * off;

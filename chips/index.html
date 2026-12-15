@@ -27,35 +27,36 @@
     <p class="kind">Inference codesign · <a href="sources.html" id="srclink">Numbers and sources</a></p>
     <div class="ui-seg sm" data-name="theme" id="v-theme" aria-label="Theme"><button value="auto" aria-pressed="true">Auto</button><button value="light">Light</button><button value="dark">Dark</button></div>
   </div>
-  <h1>Chip explorer</h1>
-  <p class="lede">How an AI accelerator is laid out, from the package down to one compute unit. Pick a chip. Click a block to zoom in. <b>Every number is tagged</b> vendor, derived or approximate.</p>
+  <header class="head" id="chipbar">
+    <h1>Chip explorer</h1>
+    <div class="ui-bar">
+      <div class="ui-seg" data-name="chip" id="v-chip" aria-label="Chip"></div>
+      <span class="blurb" id="blurb"></span>
+    </div>
+    <button class="ui-btn glow" id="tourbtn" type="button" aria-pressed="false" title="A guided path in seven steps, from an HBM stack to a compute unit"><span class="tb-k">Guided path</span>How does HBM connect?</button>
+  </header>
+  <p class="lede">How an AI accelerator is laid out, from the package down to one compute unit. Every number is tagged <span class="st v">vendor</span>, <span class="st d">derived</span> or <span class="st a">approximate</span></p>
 
-  <div class="ui-bar" id="chipbar">
-    <span class="ui-field"><span class="ui-label">Chip</span>
-      <div class="ui-seg" data-name="chip" id="v-chip" aria-label="Chip"></div></span>
-    <span class="blurb" id="blurb"></span>
-    <span class="ui-gap"></span>
-    <button class="ui-btn glow" id="tourbtn" type="button" aria-pressed="false">How does HBM connect?</button>
-  </div>
-
-  <div class="stage">
+  <div class="stage" id="stage">
     <nav class="nav" id="nav" aria-label="Zoom stops">
       <button class="ui-btn" id="back" type="button" title="Back one stop (Esc)">‹ Back</button>
       <div class="crumbs" id="crumbs"></div>
       <span class="ui-gap"></span>
       <div class="kids" id="kids"></div>
-      <button class="ui-btn" id="reset" type="button" title="Reset to this stop (R)">Reset view</button>
     </nav>
     <div class="fig" id="fig">
-      <div class="hint" id="hint"></div>
-      <div class="scale"><b id="mode"></b><span id="scale"></span></div>
+      <div class="figtools">
+        <button class="ui-btn" id="reset" type="button" title="Back to the framing of this stop (R)" hidden>Reset view</button>
+        <button class="ui-btn sq" id="helpbtn" type="button" aria-expanded="false" aria-controls="help" aria-label="How to move around" title="How to move around">?</button>
+      </div>
+      <div class="help" id="help" hidden>
+        <p id="helpmove"></p>
+        <p><b>Keys.</b> Esc or Backspace goes back one stop. Left and right step to the next block of the same kind. Down zooms in. Plus and minus zoom. R resets the view.</p>
+      </div>
+      <div class="hint" id="hint" role="status"></div>
+      <div class="scale"><b id="mode"></b></div>
       <div id="nogl">This model needs WebGL, and this browser did not give it one.</div>
     </div>
-    <aside class="panel">
-      <div id="tour" class="tour" hidden></div>
-      <div id="info" aria-live="polite"></div>
-      <div class="index"><p>In this view. Pick one to light it up in the model.</p><div class="parts" id="parts"></div></div>
-    </aside>
     <div class="ui-bar" id="tools">
       <span class="ui-field" id="f-gen" hidden><span class="ui-label">Stack</span>
         <div class="ui-seg" data-name="gen" id="v-gen" aria-label="HBM generation"></div></span>
@@ -72,8 +73,16 @@
       <span class="ui-field" id="f-cam" hidden><span class="ui-label">Camera</span>
         <div class="ui-seg" data-name="cam" id="v-cam"><button value="iso" aria-pressed="true">Angled</button><button value="front">Front</button><button value="side">Side</button><button value="top">Top</button></div></span>
     </div>
+    <div class="under">
+      <p class="cap" id="scale"></p>
+      <div class="legend" id="legend"></div>
+    </div>
+    <aside class="panel" id="panel">
+      <div id="tour" class="tour" hidden></div>
+      <div id="info" aria-live="polite"></div>
+      <div class="index"><p>In this view. Pick one to light it up in the model.</p><div class="parts" id="parts"></div></div>
+    </aside>
   </div>
-  <div class="legend" id="legend"></div>
 
   <h2>What is to scale and what is not</h2>
   <ul class="notes" id="notes"></ul>
@@ -81,7 +90,6 @@
     <li><b>Heights are stretched</b>, 6× in the stack view and 4× in the package view. A 720 µm stack on an 11 mm footprint is too flat to read.</li>
     <li><b>The circuits are on the bottom faces.</b> A die that sits on bumps is face down. Its blocks are drawn as thin tiles on the bottom face, and the silicon above them is drawn as glass.</li>
     <li><b>TSVs, bumps and wires are tokens.</b> The model draws far fewer than the real count, in the right regions, and far too thick.</li>
-    <li><b>Keys.</b> Esc or Backspace goes back one stop. Left and right step to the next block of the same kind. Down zooms in. Plus and minus zoom. R resets the view.</li>
   </ul>
   <p class="foot">Each fact, its status and its source are listed on the <a href="sources.html">sources page</a>.</p>
 </div>

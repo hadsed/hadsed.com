@@ -175,7 +175,7 @@ export default {
   crumb(key, b) { if (!b) return; if (b.part === 'xcd') return 'XCD ' + b.n; if (b.part === 'cu') return 'CU' + b.n; if (b.part === 'edge') return 'HBM edge ' + b.n; },
   order: ['pkg', 'dies', 'xcd', 'cu', 'edge', 'stack'],
   stops: {
-    pkg: { name: 'Package', kind: 'iso', part: 'pkg', rect: grow(all, 3), h: 4, labels: ['pk', 'phy'] },
+    pkg: { name: 'Package', kind: 'iso', part: 'pkg', rect: grow(all, 3), h: 4, labels: ['pk'] },
     dies: { name: 'Dies, top view', parent: 'pkg', kind: 'top', focus: 'dies', part: 'dies', labels: [], layer: 'xcd' },
     xcd: { name: 'XCD', parent: 'dies', kind: 'top', multi: true, part: 'xcd', margin: 1.15, labels: [], layer: 'xcd' },
     cu: { name: 'CU', parent: 'xcd', kind: 'top', multi: true, part: 'cu', margin: 1.5, labels: [], detail: true, layer: 'xcd' },

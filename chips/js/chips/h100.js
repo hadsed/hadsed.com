@@ -193,7 +193,7 @@ export default {
   crumb(key, b) { if (!b) return; if (b.part === 'gpc') return 'GPC ' + b.n; if (b.part === 'sm') { const m = key.match(/t(\d)\.s(\d)/); return 'SM ' + ((+m[1] - 1) * 2 + +m[2]); } if (b.part === 'edge') return 'HBM edge ' + b.n; },
   order: ['pkg', 'die', 'gpc', 'sm', 'edge', 'stack'],
   stops: {
-    pkg: { name: 'Package', kind: 'iso', part: 'pkg', rect: grow(all, 3), h: 3, labels: ['pk', 'phy'] },
+    pkg: { name: 'Package', kind: 'iso', part: 'pkg', rect: grow(all, 3), h: 3, labels: ['pk'] },
     die: { name: 'Die floor plan', parent: 'pkg', kind: 'top', focus: 'die', part: 'die', labels: [] },
     gpc: { name: 'GPC', parent: 'die', kind: 'top', multi: true, part: 'gpc', margin: 1.18, labels: [] },
     sm: { name: 'SM', parent: 'gpc', kind: 'top', multi: true, part: 'sm', margin: 1.22, labels: [], detail: true },

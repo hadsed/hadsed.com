@@ -37,16 +37,18 @@ js/chips/index.js     the list of chips
 js/chips/<chip>.js    one file per chip: geometry, blocks, text, facts, stops
 fonts/                Petrona (SIL Open Font License), self-hosted
 vendor/three-0.128.0/ three.js r128 (MIT), pinned: three.module.min.js and OrbitControls.js
-review/               ledger.md (the builder's audit), review2.md (the second review), screenshots
+review/               ledger.md (the builder's audit), review2.md (the second review), design-review.md and design/ (the design review, with before and after screenshots)
 ```
 
 three.js is pinned at 0.128.0, the version the first HBM model was built and audited on. `three.module.min.js` is the npm package's `build/three.module.js`, minified with esbuild. `OrbitControls.js` is the npm package's `examples/jsm/controls/OrbitControls.js` with its import pointed at the local file.
 
 ## How to move around
 
-- The row above the model is the path of stops. Click a crumb to go back up. "Zoom in" lists the stops one level down.
-- Click a block that has a deeper stop to zoom into it. Click a small block to select it and read what it is.
-- Inside a stop you can pan, zoom and tilt, within limits. "Reset view" returns to the stop.
+- The row above the model is the path of stops. Click a crumb to go back up. "Zoom in to" lists the stops one level down.
+- Click a block that has a deeper stop to zoom into it. Click a small block to select it and read what it is. The name at the pointer says which of the two a click will do.
+- Inside a stop you can pan, zoom and tilt, within tight limits. The stops are the zoom. If the wheel keeps turning at a limit, the view steps one stop in (to the block under the pointer) or one stop out. "Reset view" shows once you have moved, and returns to the stop.
+- The panel shows a short summary and the first four numbers. "Read more" and "more numbers" open the rest. An opened section stays open from part to part.
+- A hint on the model says how to move. It leaves on the first touch. The ? button on the model brings it back, with the keys.
 - Keys: Esc or Backspace goes back, also right after a chip switch. A click on the model gives it the keyboard. Left and right step to the next block of the same kind. Down zooms in. Plus and minus zoom. R resets.
 - "How does HBM connect?" walks the path of one byte: stack, base-die PHY, interposer wires, die PHY, memory controller, cache, compute unit.
 - The address bar holds the place: `#chip/stop/focus`, for example `#h100/sm/g1.t1.s1`. Extra parameters: `?cut=on`, `?ex=0`, `?layer=base`, `?gen=hbm3e12`, `?tour=3`. `?theme=light` before the `#` forces a theme.

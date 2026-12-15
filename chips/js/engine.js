@@ -6,7 +6,7 @@ export { THREE };
 
 // Part colours. One table for the model, the legend and the floor plans.
 export const C = {
-  dram: 0x5b8fb9, base: 0x3a5bb0, phy: 0xe4c56f, tsv: 0xd08a2e, bump: 0xd6dbe2, interp: 0x8e9cb3, sub: 0x4e3c28,
+  dram: 0x5b8fb9, base: 0x3a5bb0, phy: 0xe4c56f, tsv: 0xd08a2e, bump: 0xd6dbe2, interp: 0x56627a, sub: 0x4e3c28,
   die: 0xb4567f, iod: 0x7d5fb2, cpu: 0x9a5fa8, mc: 0x2a9d8f, test: 0xb9bec6, board: 0x1d5a44, lp: 0x5f9a72, mold: 0xb9c4d2,
   // floor plan blocks
   gpc: 0x3f6b2a, tpc: 0x2f4f22, sm: 0x5c9a1f, l2: 0x5aa2d6, link: 0x1faa3c, host: 0x8a6fd0, sched: 0xe8892b, hub: 0x8b93a1,
@@ -39,6 +39,8 @@ export const S = {
   alias: {},               // a key that stands for several keys
   nameOf: k => k,          // key -> display name
   onPick: () => {}, onHover: () => {}, onMove: () => {},
+  actOf: () => ['', ''],   // key -> [class, text]: what a click on it does, shown under the name at the pointer
+  onPush: () => {},        // (dir, key): the wheel kept turning at the zoom limit of a stop. dir is 'in' or 'out'
   fpOn: true,              // floor plan labels on
   fpDepth: 99              // deepest block level that gets a floor plan label (0 on angled stops)
 };
@@ -64,12 +66,12 @@ function reg(m, key, part) { m.userData.id = key; m.userData.part = part || key;
 //   inlay: a thin circuit block inside a glass die. A tap through the glass selects it.
 //   part: the part id for the explanation, when the key names one instance. nocap: no section cap. noedge: no outline.
 export function box(par, key, c, sx, sy, sz, x, y, z, o) {
-  o = Object.assign({}, o); const { glass, inlay, part, nocap, noedge } = o;
-  delete o.glass; delete o.inlay; delete o.part; delete o.nocap; delete o.noedge;
+  o = Object.assign({}, o); const { glass, inlay, part, nocap, noedge, gkMin } = o;
+  delete o.glass; delete o.inlay; delete o.part; delete o.nocap; delete o.noedge; delete o.gkMin;
   if (glass) Object.assign(o, { transparent: true, opacity: glass, depthWrite: false, roughness: 0.25, metalness: 0.2, emissive: new THREE.Color(c).multiplyScalar(0.22) });
   const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat(c, o));
   m.position.set(x, y + sy / 2, z); par.add(reg(m, key, part));
-  m.userData.glass = !!glass; m.userData.inlay = !!inlay; m.userData.nocap = !!nocap;
+  m.userData.glass = !!glass; m.userData.inlay = !!inlay; m.userData.nocap = !!nocap; m.userData.gkMin = gkMin || 0; // gkMin: the least glass factor, for a body that has no floor plan to show through it
   if ((glass || !o.transparent) && !noedge) {
     const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: 0x0b1018, transparent: true, opacity: glass ? 0.6 : 0.35, clippingPlanes: CLIP }));
     e.raycast = noRay; m.userData.edge = e; m.userData.eo = glass ? 0.6 : 0.35; m.add(e);
@@ -250,7 +252,7 @@ export function restyle() {
     const ro = 10 + ORDER.indexOf(partOf(id)) + (on ? 100 : 0);
     for (const m of byKey[id]) {
       const u = m.userData, M = m.material; if (!u.c0) continue;
-      const gk = u.glass && !on ? S.glassK : 1;
+      const gk = u.glass && !on ? Math.max(S.glassK, u.gkMin) : 1;
       if (dim) {
         M.color.copy(u.c0).lerp(u.g0, hv ? 0.35 * k : k); M.emissive.setRGB(0, 0, 0);
         M.opacity = hv ? Math.max(0.45, u.o0) : u.o0 * (1 - (1 - FADE) * k / 0.8) * gk; M.transparent = true; M.depthWrite = false; m.renderOrder = 0;
@@ -548,10 +550,12 @@ function frame(now) {
     hoverDirty = false;
     const h = hoverPt ? pick(hoverPt[0], hoverPt[1]) : null;
     setHover(h ? h.id : null); S.onHover(h ? h.id : null);
-    renderer.domElement.classList.toggle('over', !!h);
+    const act = h ? S.actOf(h.id) : ['', ''];
+    renderer.domElement.classList.toggle('over', !!h); renderer.domElement.classList.toggle('zin', act[0] === 'in');
     tag.hidden = !h;
     if (h) {
       const r = fig.getBoundingClientRect(); tag.textContent = S.nameOf(h.id);
+      if (act[1]) { const sm = document.createElement('small'); sm.className = act[0]; sm.textContent = act[1]; tag.append(sm); }
       const x = Math.min(hoverPt[0] - r.left + 14, r.width - tag.offsetWidth - 6), y = Math.min(hoverPt[1] - r.top + 16, r.height - tag.offsetHeight - 6);
       tag.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px)`;
     }
@@ -618,7 +622,7 @@ export function init(figEl) {
   tag = document.createElement('div'); tag.className = 'tag'; tag.hidden = true;
   lay.addEventListener('click', e => { const b = e.target.closest('button.lbl'); if (b) S.onPick(b.dataset.id, null); });
   ctl = new OrbitControls(cam, renderer.domElement);
-  ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.screenSpacePanning = false; applyBounds(null);
+  ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.zoomSpeed = 1.6; ctl.screenSpacePanning = false; applyBounds(null);
   ctl.addEventListener('start', () => { camAnim && applyBounds(camAnim.b); camAnim = null; userMoved = true; });
   new ResizeObserver(resize).observe(fig);
   // Tap to select, ignoring drags and pinches. Hover (mouse only) shows one name tag at the pointer.
@@ -642,7 +646,22 @@ export function init(figEl) {
     S.onPick(h ? h.id : null, h ? { obj: h.obj, p: h.p } : null);
     if (e.pointerType === 'mouse') { hoverPt = [e.clientX, e.clientY]; hoverDirty = true; }
   });
-  el.addEventListener('wheel', () => { if (camAnim) { applyBounds(camAnim.b); camAnim = null; } userMoved = true; }, { passive: true });
+  // The wheel zooms inside the limits of the stop. If it keeps turning at a limit, that is a step to the next stop, in or out.
+  // Right after such a step the wheel is ignored for a moment, so one long scroll moves one stop.
+  let push = 0, pushT = 0, cool = 0;
+  el.addEventListener('wheel', e => {
+    const now = performance.now();
+    if (now < cool) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (camAnim) { applyBounds(camAnim.b); camAnim = null; }
+    const d = cam.position.distanceTo(ctl.target), dir = e.deltaY < 0 && d <= ctl.minDistance * 1.03 ? 'in' : e.deltaY > 0 && d >= ctl.maxDistance * 0.97 ? 'out' : null;
+    if (!dir) { push = 0; userMoved = true; return; }
+    if (now - pushT > 450) push = 0;
+    pushT = now; push += Math.min(120, Math.abs(e.deltaY));
+    if (push < 180) return;
+    push = 0;
+    const h = dir === 'in' ? pick(e.clientX, e.clientY) : null;
+    if (S.onPush(dir, h ? h.id : null)) { cool = now + 1300; e.preventDefault(); e.stopImmediatePropagation(); }
+  }, { capture: true, passive: false });
   resize(); requestAnimationFrame(frame);
   return true;
 }
