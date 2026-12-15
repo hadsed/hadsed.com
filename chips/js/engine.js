@@ -463,7 +463,9 @@ function updateFp() {
     if (f.stamp === stamp) return f.shown; f.stamp = stamp;
     const b = f.b; f.px = rectPx(f, b, W, H);
     const upOk = !f.up || calc(f.up);
-    return (f.shown = upOk && ((b.depth || 0) === 0 || Math.min(f.px.w, f.px.h) >= (b.minPx || 5)));
+    // Hysteresis: a shown block stays until it shrinks to 70% of its threshold, so blocks do not blink at the edge.
+    const need = (b.minPx || 5) * (f.shown ? 0.7 : 1);
+    return (f.shown = upOk && ((b.depth || 0) === 0 || Math.min(f.px.w, f.px.h) >= need));
   };
   for (const f of fp) {
     calc(f);
@@ -483,8 +485,9 @@ function updateFp() {
           const tw = f.tw[c] || (f.tw[c] = textW(c));
           // font size that fits, between 8.5 and 15 px
           const s = Math.min(15, (px.w - 10) / tw * 10, (px.h - 3) / 1.25), sr = top && px.h > px.w * 1.15 ? Math.min(15, (px.h - 6) / tw * 10, (px.w - 3) / 1.25) : 0;
-          if (s >= 8) { show = true; txt = c; fs = s; rot = false; break; }
-          if (sr >= 8 && !rotC) { rotC = c; rotS = sr; }
+          const need = f.txt === c && f.el && f.el.style.display !== 'none' ? 7 : 8; // hysteresis, so labels do not blink
+          if (s >= need) { show = true; txt = c; fs = Math.max(s, 8); rot = false; break; }
+          if (sr >= need && !rotC) { rotC = c; rotS = Math.max(sr, 8); }
         }
         if (!show && rotC) { show = true; txt = rotC; fs = rotS; rot = true; }
       }
@@ -601,7 +604,7 @@ function resize() {
 /* ---------- Boot ---------- */
 export function init(figEl) {
   fig = figEl;
-  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, stencil: true }); renderer.localClippingEnabled = true; }
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, stencil: true, logarithmicDepthBuffer: true }); renderer.localClippingEnabled = true; }
   catch (e) { return false; }
   scene3 = new THREE.Scene(); cam = new THREE.PerspectiveCamera(32, 1, 0.1, 5000);
   root = new THREE.Group(); scene3.add(root); capRoot = new THREE.Group(); scene3.add(capRoot);
