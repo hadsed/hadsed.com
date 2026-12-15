@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chip explorer</title>
-<meta name="description" content="An interactive explorer of how AI accelerators are laid out: package, die floor plan, compute clusters and HBM stacks, for NVIDIA H100 and GB200, AMD MI300X and OpenAI Jalapeño. Every number is tagged vendor, derived or approximate.">
+<meta name="description" content="An interactive explorer of how AI accelerators are laid out: package, die floor plan, compute clusters and HBM stacks, for NVIDIA H100 and GB200, AMD MI300X, OpenAI Jalapeño, Groq LPU, Cerebras WSE-3, Google Ironwood and AWS Trainium3. Every number is tagged vendor, derived or approximate.">
 <script>
 (function () {
   var p = 'auto'; try { p = localStorage.getItem('chipx-theme') || 'auto'; } catch (e) {}
@@ -33,7 +33,7 @@
       <div class="ui-seg" data-name="chip" id="v-chip" aria-label="Chip"></div>
       <span class="blurb" id="blurb"></span>
     </div>
-    <button class="ui-btn glow" id="tourbtn" type="button" aria-pressed="false" title="A guided path in seven steps, from an HBM stack to a compute unit"><span class="tb-k">Guided path</span>How does HBM connect?</button>
+    <button class="ui-btn glow" id="tourbtn" type="button" aria-pressed="false" title="A guided path in seven steps, from an HBM stack to a compute unit"><span class="tb-k">Guided path</span><span id="tourname">How does HBM connect?</span></button>
   </header>
   <p class="lede">How an AI accelerator is laid out, from the package down to one compute unit. Every number is tagged <span class="st v">vendor</span>, <span class="st d">derived</span> or <span class="st a">approximate</span></p>
 
@@ -86,7 +86,7 @@
 
   <h2>What is to scale and what is not</h2>
   <ul class="notes" id="notes"></ul>
-  <ul class="notes">
+  <ul class="notes" id="notes2">
     <li><b>Heights are stretched</b>, 6× in the stack view and 4× in the package view. A 720 µm stack on an 11 mm footprint is too flat to read.</li>
     <li><b>The circuits are on the bottom faces.</b> A die that sits on bumps is face down. Its blocks are drawn as thin tiles on the bottom face, and the silicon above them is drawn as glass.</li>
     <li><b>TSVs, bumps and wires are tokens.</b> The model draws far fewer than the real count, in the right regions, and far too thick.</li>

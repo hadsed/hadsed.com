@@ -41,6 +41,7 @@ export const S = {
   onPick: () => {}, onHover: () => {}, onMove: () => {},
   actOf: () => ['', ''],   // key -> [class, text]: what a click on it does, shown under the name at the pointer
   onPush: () => {},        // (dir, key): the wheel kept turning at the zoom limit of a stop. dir is 'in' or 'out'
+  stop: null,              // id of the current stop. A block with an `at` list shows its label only on those stops
   fpOn: true,              // floor plan labels on
   fpDepth: 99              // deepest block level that gets a floor plan label (0 on angled stops)
 };
@@ -113,14 +114,30 @@ export function hatch(m, rep) {
   m.material.map = t; m.material.color.set(0xffffff); m.material.needsUpdate = true; m.userData.off = true;
 }
 
+// A lattice of nx by nz cells for a block that stands for a regular array too fine to draw cell by cell.
+// One texture per lattice size, shared by every block that uses it and kept across rebuilds.
+const latTex = {};
+export function lattice(m, nx, nz) {
+  const k = nx + 'x' + nz; let t = latTex[k];
+  if (!t) {
+    const px = Math.max(4, Math.min(8, Math.floor(2048 / Math.max(nx, nz)))), c = document.createElement('canvas'); c.width = nx * px; c.height = nz * px; const g = c.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#5a5f68';
+    for (let i = 0; i <= nx; i++) g.fillRect(i * px - (i ? 1 : 0), 0, i && i < nx ? 2 : 1, c.height);
+    for (let j = 0; j <= nz; j++) g.fillRect(0, j * px - (j ? 1 : 0), c.width, j && j < nz ? 2 : 1);
+    t = latTex[k] = new THREE.CanvasTexture(c); t.anisotropy = 8;
+  }
+  m.material.map = t; m.material.needsUpdate = true; m.userData.keepMap = true;
+}
+
 /* ---------- Floor plan blocks ----------
    A block is a thin coloured inlay with a text label that shows only when it fits.
-   b: { key, part, cx, cz, w, d, color, label, cap, depth, parent, stop, off, minPx, nomesh, y, h } */
+   b: { key, part, cx, cz, w, d, color, label, cap, depth, parent, stop, off, minPx, nomesh, y, h, at, grid, plate } */
 export function block(par, b, y, t) {
   let m = null;
   if (!b.nomesh) {
     m = box(par, b.key, b.off ? C.off : b.color, b.w, t, b.d, b.cx, y, b.cz, { inlay: 1, part: b.part, nocap: 1, noedge: (b.depth || 0) > 1, roughness: 0.7, metalness: 0 });
     if (b.off) hatch(m, Math.max(1, Math.round(Math.max(b.w, b.d) / 0.8)));
+    if (b.grid) lattice(m, b.grid[0], b.grid[1]);
     m.userData.block = b;
   }
   fp.push({ b, m, y: y + t, par, el: null, tw: {}, kids: [] });
@@ -130,7 +147,7 @@ export function block(par, b, y, t) {
 /* ---------- Scene lifecycle ---------- */
 export function clear() {
   scene3.remove(root);
-  root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && !o.userData.keepMat) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
+  root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && !o.userData.keepMat) { if (o.material.map && !o.userData.keepMap) o.material.map.dispose(); o.material.dispose(); } });
   capRoot.children.slice().forEach(c => { capRoot.remove(c); c.material.dispose(); });
   root = new THREE.Group(); scene3.add(root); labels = []; fp = []; movers = []; hideWhenEx = []; byKey = {}; caps = {}; hulls = [];
   cutDef = null; cutK = cutT = 0; cutPlane.constant = 1e6; cuts = {}; S.sel = null; S.hover = null;
@@ -139,7 +156,7 @@ export function clear() {
 // Remove the meshes and floor plan blocks whose key starts with a prefix (the detail of one unit).
 export function dropPrefix(pre) {
   for (const k of Object.keys(byKey)) if (k.startsWith(pre)) {
-    byKey[k].forEach(m => { if (m.parent) m.parent.remove(m); m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); });
+    byKey[k].forEach(m => { if (m.parent) m.parent.remove(m); m.geometry.dispose(); if (m.material.map && !m.userData.keepMap) m.material.map.dispose(); m.material.dispose(); });
     delete byKey[k];
   }
   fp = fp.filter(f => { if (f.b.key.startsWith(pre)) { if (f.el) f.el.remove(); return false; } return true; });
@@ -161,6 +178,7 @@ const stencilMat = (side, op) => new THREE.MeshBasicMaterial({ side, clippingPla
   stencilWrite: true, stencilFunc: THREE.AlwaysStencilFunc, stencilFail: op, stencilZFail: op, stencilZPass: op });
 const SM = [0, 1].map(() => [stencilMat(THREE.BackSide, THREE.IncrementWrapStencilOp), stencilMat(THREE.FrontSide, THREE.DecrementWrapStencilOp)]);
 const hullMat = [0, 1].map(() => new THREE.MeshBasicMaterial({ color: 0xffe9a8, side: THREE.BackSide, transparent: true, clippingPlanes: CLIP }));
+const barMat = new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, clippingPlanes: CLIP, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); // the outline of a selected floor plan tile
 const capGeo = new THREE.PlaneGeometry(1600, 1600);
 
 function remember(m) {
@@ -244,7 +262,7 @@ function moldVis() { hideWhenEx.forEach(o => { o.visible = o.userData.lvOk && S.
 function isLight() { return document.documentElement.getAttribute('data-theme') === 'light'; }
 export function restyle() {
   const sel = S.sel ? hl(S.sel) : null, hov = S.hover ? hl(S.hover) : [], K = S.dimK;
-  hullMat.forEach(h => h.color.set(isLight() ? 0x8c6408 : 0xffe9a8));
+  hullMat.concat(barMat).forEach(h => h.color.set(isLight() ? 0x8c6408 : 0xffe9a8));
   for (const id in byKey) {
     const isSel = !!sel && sel.includes(id), g = S.ghost(id);
     const dim = sel ? (!isSel && (K > 0 || g)) : g, on = isSel, hv = hov.includes(id) && !on;
@@ -282,22 +300,34 @@ function setHulls(ids) {
     if (m.isInstancedMesh) { const q = (S.scene === 'stack' ? 0.045 : 0.2) / 2; h = new THREE.InstancedMesh(new THREE.CylinderGeometry(p.radiusTop + q, p.radiusTop + q, p.height + 2 * q, 8), hullMat[1], m.count); h.instanceMatrix = m.instanceMatrix; }
     else {
       const big = S.scene === 'stack' ? 0.045 : 0.2, t = m.userData.block ? Math.max(0.006, Math.min(big, Math.min(p.width, p.depth) * 0.05)) : big;
-      h = new THREE.Mesh(new THREE.BoxGeometry(p.width + 2 * t, p.height + (m.userData.block ? 0 : 2 * t), p.depth + 2 * t), hullMat[0]);
+      if (m.userData.block) {
+        // A floor plan tile: four flat bars around it, a hair above its top face. One inside-out box as tall as the tile lies in the plane of the tiles around it and flickers into stripes.
+        const th = Math.max(0.002, t * 0.12), y = p.height / 2 + th;
+        [[p.width + 2 * t, t, 0, -(p.depth + t) / 2], [p.width + 2 * t, t, 0, (p.depth + t) / 2], [t, p.depth, -(p.width + t) / 2, 0], [t, p.depth, (p.width + t) / 2, 0]].forEach(([w, d, x, z]) => {
+          const b = new THREE.Mesh(new THREE.BoxGeometry(w, th, d), barMat);
+          b.position.set(x, y, z); b.renderOrder = 99; b.raycast = noRay; b.userData.keepMat = true; m.add(b); hulls.push(b);
+        });
+        return;
+      }
+      h = new THREE.Mesh(new THREE.BoxGeometry(p.width + 2 * t, p.height + 2 * t, p.depth + 2 * t), hullMat[0]);
     }
     h.renderOrder = 99; h.raycast = noRay; h.userData.keepMat = true; m.add(h); hulls.push(h);
   }));
 }
 
-// A quiet white rim around the block a stop is focused on.
+// A quiet white rim around the block a stop is focused on: four flat bars just outside the block, a hair above its top face.
+// (It used to be one inside-out box as tall as the block. Its faces lay in the plane of the tiles around the block and flickered into stripes.)
 let fhulls = [];
-const focusMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.BackSide, transparent: true, opacity: 0.92, clippingPlanes: CLIP });
+const focusMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, clippingPlanes: CLIP, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 export function focusRim(key) {
   fhulls.forEach(h => { if (h.parent) h.parent.remove(h); h.geometry.dispose(); }); fhulls = [];
   (key && byKey[key] || []).forEach(m => {
     if (!m.userData.block) return;
-    const p = m.geometry.parameters, t = Math.max(0.012, Math.min(p.width, p.depth) * 0.012);
-    const h = new THREE.Mesh(new THREE.BoxGeometry(p.width + 2 * t, p.height, p.depth + 2 * t), focusMat);
-    h.renderOrder = 98; h.raycast = noRay; h.userData.keepMat = true; m.add(h); fhulls.push(h);
+    const p = m.geometry.parameters, lo = Math.min(p.width, p.depth), t = Math.max(lo * 0.012, Math.max(p.width, p.depth) * 0.003), th = Math.max(0.0004, t * 0.12), y = p.height / 2 + th / 2;
+    [[p.width + 2 * t, t, 0, -(p.depth + t) / 2], [p.width + 2 * t, t, 0, (p.depth + t) / 2], [t, p.depth, -(p.width + t) / 2, 0], [t, p.depth, (p.width + t) / 2, 0]].forEach(([w, d, x, z]) => {
+      const h = new THREE.Mesh(new THREE.BoxGeometry(w, th, d), focusMat);
+      h.position.set(x, y, z); h.renderOrder = 98; h.raycast = noRay; h.userData.keepMat = true; m.add(h); fhulls.push(h);
+    });
   });
   camDirty = true;
 }
@@ -478,7 +508,7 @@ function updateFp() {
   const taken = top ? null : leadRects.slice(), order = top ? fp : fp.slice().sort((p, q) => (p.b.depth || 0) - (q.b.depth || 0));
   for (const f of order) {
     const b = f.b; let show = false, txt = '', fs = 0, rot = false, px = f.px;
-    if (S.fpOn && b.label && (b.depth || 0) <= S.fpDepth && !cutHides(f) && f.shown && px.z < 1 && !(f.m && S.ghost(b.key)) && (!f.m || f.m.userData.lvOk)) {
+    if (S.fpOn && b.label && (!b.at || b.at.includes(S.stop)) && (b.depth || 0) <= S.fpDepth && !cutHides(f) && f.shown && px.z < 1 && !(f.m && S.ghost(b.key)) && (!f.m || f.m.userData.lvOk)) {
       const kidsShown = f.kids.some(k => k.shown && !k.b.nomesh);
       if (kidsShown) { if (b.cap) px = rectPx(f, b.cap, W, H); else px = null; }
       if (px && px.x1 > 0 && px.x0 < W && px.y1 > 0 && px.y0 < H) {
@@ -500,7 +530,7 @@ function updateFp() {
       if (taken.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) show = false; else taken.push(r);
     }
     if (show) {
-      if (!f.el) { f.el = document.createElement('div'); f.el.className = 'fpl' + (b.off ? ' off' : '') + (b.dark ? ' dark' : ''); fpl.append(f.el); }
+      if (!f.el) { f.el = document.createElement('div'); f.el.className = 'fpl' + (b.off ? ' off' : '') + (b.dark ? ' dark' : '') + (b.plate || b.grid ? ' plate' : ''); fpl.append(f.el); } // plate: a label on a lattice or other busy tile gets a plain backing
       if (f.txt !== txt) { f.el.textContent = txt; f.txt = txt; }
       f.el.style.fontSize = fs.toFixed(1) + 'px';
       f.el.style.transform = `translate(${((px.x0 + px.x1) / 2).toFixed(1)}px, ${((px.y0 + px.y1) / 2).toFixed(1)}px) translate(-50%, -50%)` + (rot ? ' rotate(-90deg)' : '');

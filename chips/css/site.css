@@ -59,6 +59,7 @@ h2 { font-family: Petrona, Georgia, serif; font-weight: 400; font-size: 1.6rem; 
 /* A floor plan label: plain text on its block. The script sets its size so that it fits. */
 .fpl { position: absolute; left: 0; top: 0; white-space: nowrap; font: 10px/1.2 var(--font); color: #ffffff; text-shadow: 0 0 2px rgba(0, 0, 0, 0.75), 0 1px 1px rgba(0, 0, 0, 0.6); will-change: transform; }
 .fpl.dark { color: #0b1018; text-shadow: 0 0 2px rgba(255, 255, 255, 0.55); }
+.fpl.plate, .fpl.dark.plate { color: #ffffff; text-shadow: none; background: rgba(11, 16, 24, 0.82); padding: 1px 5px; border-radius: 3px; }
 .fpl.off { color: #0b1018; text-shadow: 0 0 3px #ffffff, 0 0 2px #ffffff; font-style: italic; }
 .fpl.sel { color: #fff3c4; text-shadow: 0 0 3px #000000, 0 0 2px #000000; font-weight: bold; }
 /* One leader label: a pill above its anchor, a hairline down to a dot on the part. */
@@ -170,6 +171,11 @@ table.src-t .st { margin-left: 0; }
   .lbl.sel { font-size: 11.5px; padding: 3px 7px; }
   .ui-bar .ui-gap, .nav .ui-gap { display: none; }
   .blurb { flex-basis: 100%; }
+  /* Eight chips do not fit one row on a phone: two rows of four, and the chosen one carries its own fill. */
+  #v-chip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
+  #v-chip .ui-seg-thumb { display: none; }
+  #v-chip button { padding-inline: 0.2rem; overflow: hidden; text-overflow: ellipsis; }
+  #v-chip button[aria-pressed="true"] { background: var(--ui-on); border-color: var(--ui-on-line); }
   .tb-k { display: none; }
   .fig { height: clamp(320px, 100vw, 58vh); }
   .hint { font-size: 0.75rem; border-radius: 8px; bottom: 8px; }
@@ -181,6 +187,7 @@ table.src-t .st { margin-left: 0; }
 @media (pointer: coarse) {
   .crumb, .nav .ui-btn, .figtools .ui-btn, .acts .ui-btn, .tour .ui-btn, .parts button, .chipnav .ui-btn, .panel summary, #tourbtn { min-height: 44px; }
   .ui-btn.sq { min-width: 44px; }
+  #v-chip button { min-height: 44px; }
   .chipnav .ui-btn { display: inline-flex; align-items: center; }
   .parts { gap: 0.4rem; }
   .head .ui-seg > button, #tools .ui-seg > button { min-height: 40px; }

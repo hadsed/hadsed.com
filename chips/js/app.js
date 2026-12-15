@@ -9,7 +9,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const PEEL = { all: 3, core: 2, base: 1, interp: 0 };
 
 const st = { chip: null, stop: null, focus: null, gen: null, ex: 1, cut: 'off', layer: 'all', pl: 'all', cam: 'iso', tour: -1 };
-let chip = null, built = null, sceneKind = null, sceneGen = null, detailOf = null, lastFocus = {}, lastPkg = null, mute = false, cutsNow = {};
+let chip = null, built = null, sceneKind = null, sceneGen = null, detailOf = [], lastFocus = {}, lastPkg = null, mute = false, cutsNow = {};
 
 /* ---------- Blocks and the stop tree ---------- */
 const B = k => (k ? E.blockOf(k) : null);
@@ -66,7 +66,7 @@ const crumbName = (stopId, key) => (key && chip.crumb && chip.crumb(key, B(key))
 
 /* ---------- Scene ---------- */
 function buildScene(kind) {
-  E.clear(); S.scene = kind; S.alias = {}; detailOf = null;
+  E.clear(); S.scene = kind; S.alias = {}; detailOf = [];
   if (kind === 'stack') { built = buildStack(GEN[st.gen]); cutsNow = built.cuts; sceneGen = st.gen; }
   else { const geo = chip.geometry(); built = buildPackage(geo); built.geo = geo; cutsNow = geo.cut ? { on: geo.cut } : {}; }
   E.finalize(cutsNow); sceneKind = kind;
@@ -87,14 +87,30 @@ function poseOf() {
   }
   const pk = built.geo.packages, top = sd.kind === 'top';
   // An angled stop on a chip with one package frames the whole substrate.
-  const rect = !top && !sd.multi && pk.length === 1 ? { cx: pk[0].cx || 0, cz: pk[0].cz || 0, w: pk[0].sub.w, d: pk[0].sub.d } : sd.rect || B(st.focus);
+  // A stop may frame only a piece of its focus block (`frame`), for a block far wider than the view is. The whole block stays in reach by pan and zoom.
+  const whole = sd.frame && st.focus && B(st.focus) ? B(st.focus) : null;
+  const rect = !top && !sd.multi && pk.length === 1 ? { cx: pk[0].cx || 0, cz: pk[0].cz || 0, w: pk[0].sub.w, d: pk[0].sub.d } : whole ? sd.frame(whole) : sd.rect || B(st.focus);
   const fm = top && st.focus ? E.meshes(st.focus)[0] : null, fb = top && st.focus ? B(st.focus) : null, fd = fb && fb.die && built.dies[fb.die];
   const y = fm ? fm.position.y : fd ? fd.y0 : 0; // a block on a raised die sits higher. A group with no tile of its own takes the height of its die
   const pose = E.poseFor({ kind: sd.kind, rect, y, h: sd.h || 0, dir: sd.dir, margin: sd.margin || (top ? 1.12 : 1.08) });
-  const m = Math.max(rect.w, rect.d);
+  const lim = whole || rect, m = Math.max(lim.w, lim.d);
+  const far = whole ? E.poseFor({ kind: sd.kind, rect: whole, y, h: sd.h || 0, dir: sd.dir, margin: sd.margin || 1.12 }).dist : pose.dist;
   return [pose, top
-    ? { rect: grow(rect, m * 0.1), dMin: pose.dist * 0.55, dMax: pose.dist * 1.15, polMax: 0.8, az: 0.8, yMin: y - 1, yMax: y + 1, pan: true }
+    ? { rect: grow(lim, m * 0.1), dMin: pose.dist * 0.55, dMax: far * 1.15, polMax: 0.8, az: 0.8, yMin: y - 1, yMax: y + 1, pan: true }
     : { rect, dMin: pose.dist * 0.5, dMax: pose.dist * 1.2, polMax: Math.PI * 0.49, yMin: -2, yMax: 6 }];
+}
+// The units whose insides are built right now, outermost first. A key names its place: 'd37/c5' is unit c5 inside unit d37.
+// Keeps the details that lead to `focus`, drops the rest, and builds the missing ones. `self` says whether the focus itself has insides to build.
+function setDetail(focus, self) {
+  const want = [], parts = focus ? focus.split('/') : [];
+  for (let i = 1; i <= parts.length; i++) want.push(parts.slice(0, i).join('/'));
+  if (!self) want.pop();
+  while (detailOf.length && detailOf[detailOf.length - 1] !== want[detailOf.length - 1]) E.dropPrefix(detailOf.pop() + '/');
+  for (let i = detailOf.length; i < want.length; i++) {
+    const b = B(want[i]), bs = b && chip.detail && chip.detail(b);
+    if (!bs) break;
+    bs.forEach(x => addBlock(E.getRoot(), x, built.dies)); E.finalize(cutsNow); detailOf.push(want[i]);
+  }
 }
 function frameStop(instant) { const [pose, bounds] = poseOf(); E.goTo(pose, bounds, instant); }
 
@@ -109,17 +125,17 @@ function go(stopId, focus, o) {
   if (o.ex != null) st.ex = o.ex;
   if (fresh) buildScene(kind);
   if (kind === 'pkg') {
-    if (sd.multi) { const fb = B(focus); if (!fb || fb.stop !== stopId) focus = defaultFocus(stopId, sd.parent && st.focus && st.stop && !isStack(st.stop) ? focusAt(sd.parent, st.focus) : null); }
+    if (sd.multi) {
+      // A unit inside a unit that is built on demand (a key like 'd37/c5'): build what is around it first, so the unit exists.
+      const pd = sd.parent && SD(sd.parent), nested = pd && pd.detail && pd.multi && !isStack(sd.parent);
+      if (nested) setDetail(focus && focus.includes('/') ? focus.slice(0, focus.lastIndexOf('/')) : (st.focus && st.stop && !isStack(st.stop) && focusAt(sd.parent, st.focus)) || defaultFocus(sd.parent), true);
+      const fb = B(focus); if (!fb || fb.stop !== stopId) focus = defaultFocus(stopId, nested ? detailOf[detailOf.length - 1] : sd.parent && st.focus && st.stop && !isStack(st.stop) ? focusAt(sd.parent, st.focus) : null);
+    }
     else focus = sd.focus || null;
     if (focus) lastFocus[stopId] = focus;
-    const want = sd.detail ? focus : null;
-    if (detailOf && detailOf !== want) { E.dropPrefix(detailOf + '/'); detailOf = null; }
-    if (want && detailOf !== want) {
-      const bs = chip.detail && chip.detail(B(want));
-      if (bs) { bs.forEach(b => addBlock(E.getRoot(), b, built.dies)); E.finalize(cutsNow); detailOf = want; }
-    }
+    setDetail(focus, !!sd.detail);
   } else focus = null;
-  st.stop = stopId; st.focus = focus;
+  st.stop = stopId; st.focus = focus; S.stop = stopId;
   const top = kind === 'pkg' && sd.kind === 'top';
   S.glassK = top ? 0.2 : 1; S.dimK = top ? 0 : 0.8; S.fpDepth = top ? 99 : 0;
   S.showCls = new Set(kind === 'stack' ? ['phy'] : sd.labels || []);
@@ -343,7 +359,7 @@ function modeText() {
   if (S.scene === 'stack' && st.layer !== 'all') a.push({ core: 'Showing one core die and what is below it', base: 'Showing the base die and what is below it', interp: 'Showing the interposer and what is below it' }[st.layer]);
   if (S.scene === 'pkg' && st.pl !== 'all' && chip.layers) a.push(chip.layers.find(l => l[0] === st.pl)[1] + ' in full colour, the rest faded');
   $('#mode').textContent = a.join(' · ');
-  $('#scale').textContent = S.scene === 'stack' ? cap1(built.scale) + '.' : sd.kind === 'top' ? 'Top view, through the back of the die.' + (chip.hatchNote ? ' ' + cap1(chip.hatchNote) + '.' : '') : 'Heights drawn 4× real. Dies on bumps drawn as glass.';
+  $('#scale').textContent = S.scene === 'stack' ? cap1(built.scale) + '.' : sd.kind === 'top' ? (chip.topNote || 'Top view, through the back of the die.') + (chip.hatchNote ? ' ' + cap1(chip.hatchNote) + '.' : '') : chip.isoNote || 'Heights drawn 4× real. Dies on bumps drawn as glass.';
   $('#legend').hidden = S.scene === 'stack'; // the stack view has its own parts, listed in the panel
   const kind = S.scene === 'stack' ? 'stack' : sd.kind === 'top' ? 'top' : 'iso', zoomable = kidsOf(st.stop).length > 0;
   const tap = coarse ? 'Tap' : 'Click', zoom = coarse ? 'Pinch to zoom.' : 'Scroll to zoom.';
@@ -389,12 +405,13 @@ function tourGo(i) {
   st.tour = i; const s = steps[i], stack = isStack(s.stop);
   go(s.stop, s.focus, { keepTour: true, ex: stack ? (s.ex != null ? s.ex : 1) : undefined, cut: s.cut, layer: s.layer, sel: s.sel });
 }
+const tourName = () => chip.tourName || 'How does HBM connect?';
 function tourCard() {
   const el = $('#tour'), steps = chip.tour || [], i = st.tour;
   el.hidden = i < 0; $('#tourbtn').setAttribute('aria-pressed', i >= 0);
   if (i < 0) return;
   const s = steps[i];
-  el.innerHTML = `<div class="steps" aria-hidden="true">${steps.map((x, n) => `<i${n <= i ? ' class="on"' : ''}></i>`).join('')}</div><p class="kind">How does HBM connect? · step ${i + 1} of ${steps.length}</p><h3>${esc(s.title)}</h3><p>${s.text}</p>
+  el.innerHTML = `<div class="steps" aria-hidden="true">${steps.map((x, n) => `<i${n <= i ? ' class="on"' : ''}></i>`).join('')}</div><p class="kind">${esc(tourName())} · step ${i + 1} of ${steps.length}</p><h3>${esc(s.title)}</h3><p>${s.text}</p>
     <div class="acts"><button class="ui-btn" type="button" data-t="-1"${i ? '' : ' disabled'}>Back</button><button class="ui-btn glow" type="button" data-t="1"${i < steps.length - 1 ? '' : ' disabled'}>Next</button><button class="ui-btn" type="button" data-t="0">End the path</button></div>`;
   el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const d = +b.dataset.t; if (!d) { st.tour = -1; tourCard(); writeHash(); } else tourGo(i + d); });
 }
@@ -409,6 +426,8 @@ function setChip(id, o) {
   $('#legend').innerHTML = chip.legend.map(([c, t]) => `<span><i${c === 'off' ? ' class="off"' : ''} style="background:${E.hex(E.C[c])}"></i>${esc(t)}</span>`).join('');
   $('#notes').innerHTML = chip.notes.map(n => `<li>${n}</li>`).join('');
   $('#srclink').href = 'sources.html#' + id;
+  $('#tourname').textContent = tourName(); $('#tourbtn').title = chip.tourTitle || 'A guided path in ' + (chip.tour || []).length + ' steps, from an HBM stack to a compute unit';
+  $('#notes2').hidden = !!chip.ownNotes; // the shared notes are about face-down dies on bumps and HBM stacks
   document.title = chip.name + ' · Chip explorer';
   const stop = o && SD(o.stop) ? o.stop : chip.order[0];
   if (isStack(stop)) { buildScene('pkg'); lastPkg = { stop: SD(stop).parent, focus: null }; const pf = SD(lastPkg.stop).multi ? defaultFocus(lastPkg.stop) : SD(lastPkg.stop).focus || null; lastPkg.focus = pf; }
@@ -441,7 +460,7 @@ function writeHash() {
   if (h !== location.hash) history.replaceState(null, '', location.pathname + location.search + h);
 }
 function readHash() {
-  const [a, q] = location.hash.slice(1).split('?'), [c, stop, focus] = a.split('/').map(decodeURIComponent), o = { stop, focus };
+  const [a, q] = location.hash.slice(1).split('?'), [c, stop, ...fs] = a.split('/').map(decodeURIComponent), o = { stop, focus: fs.length ? fs.join('/') : undefined }; // a nested focus such as d42/c120 may arrive with plain slashes
   new URLSearchParams(q || '').forEach((v, k) => { o[k] = v; });
   if (o.ex != null) o.ex = +o.ex;
   return [c, o];
