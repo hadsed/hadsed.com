@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Numbers and sources · Chip explorer</title>
+<meta name="description" content="Every fact the chip explorer draws, per chip: the value, whether it is a vendor number, derived or approximate, and the source.">
+<script>
+(function () {
+  var p = 'auto'; try { p = localStorage.getItem('chipx-theme') || 'auto'; } catch (e) {}
+  var q = /[?&]theme=(light|dark|auto)/.exec(location.search); if (q) p = q[1];
+  var dark = p === 'dark' || (p === 'auto' && !(window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches));
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+})();
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231c2433'/%3E%3Crect x='4' y='4' width='8' height='8' fill='%23e4c56f'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/ui.css">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<div class="page">
+  <div class="top"><p class="kind">Inference codesign · <a href="index.html">Chip explorer</a></p></div>
+  <h1>Numbers and sources</h1>
+  <p class="lede">Every fact the explorer draws. <span class="st v">vendor</span> means the vendor states it in the linked source. <span class="st d">derived</span> means arithmetic on vendor numbers, shown in the source column. <span class="st a">approximate</span> means the vendor does not state it and the drawing is a stand-in.</p>
+  <p>Sources are the vendors' own pages, papers and slides. The Hot Chips 2026 slide decks are linked through ServeTheHome and Chips and Cheese, which host copies of the vendors' slides. Their article text is not used.</p>
+  <div class="chipnav" id="chipnav"></div>
+  <div id="ledger"></div>
+</div>
+<script type="module" src="js/sources.js"></script>
+</body>
+</html>

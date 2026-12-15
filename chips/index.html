@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chip explorer</title>
+<meta name="description" content="An interactive explorer of how AI accelerators are laid out: package, die floor plan, compute clusters and HBM stacks, for NVIDIA H100 and GB200, AMD MI300X and OpenAI Jalapeño. Every number is tagged vendor, derived or approximate.">
+<script>
+(function () {
+  var p = 'auto'; try { p = localStorage.getItem('chipx-theme') || 'auto'; } catch (e) {}
+  var q = /[?&]theme=(light|dark|auto)/.exec(location.search); if (q) p = q[1];
+  var dark = p === 'dark' || (p === 'auto' && !(window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches));
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  window.__themePref = p;
+})();
+</script>
+<link rel="preload" href="fonts/petrona-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="vendor/three-0.128.0/three.module.min.js">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231c2433'/%3E%3Crect x='4' y='4' width='8' height='8' fill='%23e4c56f'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/ui.css">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <p class="kind">Inference codesign · <a href="sources.html" id="srclink">Numbers and sources</a></p>
+    <div class="ui-seg sm" data-name="theme" id="v-theme" aria-label="Theme"><button value="auto" aria-pressed="true">Auto</button><button value="light">Light</button><button value="dark">Dark</button></div>
+  </div>
+  <h1>Chip explorer</h1>
+  <p class="lede">How an AI accelerator is laid out, from the package down to one compute unit. Pick a chip. Click a block to zoom in. <b>Every number is tagged</b> vendor, derived or approximate.</p>
+
+  <div class="ui-bar" id="chipbar">
+    <span class="ui-field"><span class="ui-label">Chip</span>
+      <div class="ui-seg" data-name="chip" id="v-chip" aria-label="Chip"></div></span>
+    <span class="blurb" id="blurb"></span>
+    <span class="ui-gap"></span>
+    <button class="ui-btn glow" id="tourbtn" type="button" aria-pressed="false">How does HBM connect?</button>
+  </div>
+
+  <div class="stage">
+    <nav class="nav" id="nav" aria-label="Zoom stops">
+      <button class="ui-btn" id="back" type="button" title="Back one stop (Esc)">‹ Back</button>
+      <div class="crumbs" id="crumbs"></div>
+      <span class="ui-gap"></span>
+      <div class="kids" id="kids"></div>
+      <button class="ui-btn" id="reset" type="button" title="Reset to this stop (R)">Reset view</button>
+    </nav>
+    <div class="fig" id="fig">
+      <div class="hint" id="hint"></div>
+      <div class="scale"><b id="mode"></b><span id="scale"></span></div>
+      <div id="nogl">This model needs WebGL, and this browser did not give it one.</div>
+    </div>
+    <aside class="panel">
+      <div id="tour" class="tour" hidden></div>
+      <div id="info" aria-live="polite"></div>
+      <div class="index"><p>In this view. Pick one to light it up in the model.</p><div class="parts" id="parts"></div></div>
+    </aside>
+    <div class="ui-bar" id="tools">
+      <span class="ui-field" id="f-gen" hidden><span class="ui-label">Stack</span>
+        <div class="ui-seg" data-name="gen" id="v-gen" aria-label="HBM generation"></div></span>
+      <span class="ui-field" id="f-ex" hidden><span class="ui-label">Spacing</span>
+        <div class="ui-seg" data-name="ex" id="v-ex"><button value="1" aria-pressed="true">Exploded</button><button value="0">Assembled</button></div></span>
+      <span class="ui-field" id="f-cut" hidden><span class="ui-label">Section</span>
+        <div class="ui-seg" data-name="cut" id="v-cut"><button value="off" aria-pressed="true">Off</button><button value="phy">PHY to PHY</button><button value="tsv">TSV strip</button></div></span>
+      <span class="ui-field" id="f-pcut" hidden><span class="ui-label">Section</span>
+        <div class="ui-seg" data-name="pcut" id="v-pcut"><button value="off" aria-pressed="true">Off</button><button value="on">Through a stack</button></div></span>
+      <span class="ui-field" id="f-layer" hidden><span class="ui-label">Layers</span>
+        <div class="ui-seg fit" data-name="layer" id="v-layer"><button value="all" aria-pressed="true">All</button><button value="core">Core die</button><button value="base">Base die</button><button value="interp">Interposer</button></div></span>
+      <span class="ui-field" id="f-pl" hidden><span class="ui-label">Show</span>
+        <div class="ui-seg" data-name="pl" id="v-pl"></div></span>
+      <span class="ui-field" id="f-cam" hidden><span class="ui-label">Camera</span>
+        <div class="ui-seg" data-name="cam" id="v-cam"><button value="iso" aria-pressed="true">Angled</button><button value="front">Front</button><button value="side">Side</button><button value="top">Top</button></div></span>
+    </div>
+  </div>
+  <div class="legend" id="legend"></div>
+
+  <h2>What is to scale and what is not</h2>
+  <ul class="notes" id="notes"></ul>
+  <ul class="notes">
+    <li><b>Heights are stretched</b>, 6× in the stack view and 4× in the package view. A 720 µm stack on an 11 mm footprint is too flat to read.</li>
+    <li><b>The circuits are on the bottom faces.</b> A die that sits on bumps is face down. Its blocks are drawn as thin tiles on the bottom face, and the silicon above them is drawn as glass.</li>
+    <li><b>TSVs, bumps and wires are tokens.</b> The model draws far fewer than the real count, in the right regions, and far too thick.</li>
+    <li><b>Keys.</b> Esc or Backspace goes back one stop. Left and right step to the next block of the same kind. Down zooms in. Plus and minus zoom. R resets the view.</li>
+  </ul>
+  <p class="foot">Each fact, its status and its source are listed on the <a href="sources.html">sources page</a>.</p>
+</div>
+<script src="js/ui.js" defer></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -11,7 +11,7 @@ import { POSTHOG, analyticsOn, posthogHosts } from "./lib/analytics.mjs";
 export default function (eleventyConfig) {
   // content/articles is the blog's old folder (now content/blog); a copy left in the vault stays unbuilt.
   // content/assets holds images and self-contained .html embeds: copied as files, never templates.
-  for (const path of ["flight/**", "notes/**", "plans/**", "docs/**", "scripts/**", "test/**", "lib/**", ".superpowers/**", ".claude/**", "README.md", "content/articles/**", "content/assets/**"]) {
+  for (const path of ["flight/**", "notes/**", "plans/**", "docs/**", "scripts/**", "test/**", "lib/**", ".superpowers/**", ".claude/**", "README.md", "content/articles/**", "content/assets/**", "chips/**"]) {
     eleventyConfig.ignores.add(path);
   }
 
@@ -27,6 +27,9 @@ export default function (eleventyConfig) {
     eleventyConfig.addPassthroughCopy({ [`flight/${part}`]: `lab/flight/${part}` });
   }
   eleventyConfig.addPassthroughCopy({ "notes/storyboards/fly-home.html": "lab/home/index.html" });
+  // Chip explorer (3D package, die and HBM stack views). Unlisted: no links to it, noindex in
+  // _headers and in its own pages. /lab/ keeps it out of the live-sky wrapper (functions/_middleware.js).
+  eleventyConfig.addPassthroughCopy({ "chips": "lab/chips" });
   // Branch previews carry a bare Mach 20 iframe test at /lab/frame-test/ (no site around it).
   if (process.env.SITE_URL || process.env.LAB) {
     eleventyConfig.addPassthroughCopy({ "notes/lab/frame-test": "lab/frame-test" });
