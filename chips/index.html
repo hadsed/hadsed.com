@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chip explorer</title>
+<meta name="description" content="An interactive explorer of how AI accelerators are laid out: package, die floor plan, compute clusters and HBM stacks, for NVIDIA H100 and GB200, AMD MI300X, OpenAI Jalapeño, Groq LPU, Cerebras WSE-3, Google Ironwood and AWS Trainium3. Every number is tagged vendor, derived or approximate.">
+<script>
+(function () {
+  var p = 'auto'; try { p = localStorage.getItem('chipx-theme') || 'auto'; } catch (e) {}
+  var q = /[?&]theme=(light|dark|auto)/.exec(location.search); if (q) p = q[1];
+  var dark = p === 'dark' || (p === 'auto' && !(window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches));
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  window.__themePref = p;
+})();
+</script>
+<link rel="preload" href="fonts/petrona-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="vendor/three-0.128.0/three.module.min.js">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231c2433'/%3E%3Crect x='4' y='4' width='8' height='8' fill='%23e4c56f'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/ui.css">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+    <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-arrow-l" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-max" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+    <symbol id="i-min" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M15 20v-5h5M9 20v-5H4"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M6 17v-4a3 3 0 0 1 3-3h6a3 3 0 0 0 3-3"/></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
+    <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3M11 8v6M8 11h6"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/></symbol>
+  </defs>
+</svg>
+<div class="page">
+  <header class="topbar">
+    <h1>Chip explorer</h1>
+    <div class="ui-seg sm icons" data-name="theme" id="v-theme" aria-label="Theme">
+      <button value="auto" aria-pressed="true" aria-label="Follow the device" title="Follow the device"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" class="fill"/></svg></button>
+      <button value="light" aria-label="Light" title="Light"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg></button>
+      <button value="dark" aria-label="Dark" title="Dark"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 10.1A5.6 5.6 0 0 1 5.9 2.8a5.6 5.6 0 1 0 7.3 7.3z"/></svg></button>
+    </div>
+  </header>
+  <div class="chiprow"><div class="ui-seg" data-name="chip" id="v-chip" aria-label="Chip"></div></div>
+
+  <div class="stage" id="stage">
+    <div class="fig" id="fig">
+      <div class="veil" id="veil"></div>
+      <div id="nogl">This model needs WebGL, and this browser did not give it one.</div>
+    </div>
+    <nav class="nav float" id="nav" aria-label="Zoom stops">
+      <button class="ui-btn" id="tourrail" type="button" aria-expanded="false" aria-controls="tourside" title="Show the guides"><svg class="ico" aria-hidden="true"><use href="#i-route"/></svg>Guides</button>
+      <button class="ui-icon" id="back" type="button" aria-label="Back one stop" title="Back one stop (Esc)"><svg class="ico" aria-hidden="true"><use href="#i-arrow-l"/></svg></button>
+      <div class="crumbs" id="crumbs"></div>
+      <span class="ui-gap"></span>
+      <div class="kids" id="kids"></div>
+      <button class="ui-btn" id="viewbtn" type="button" aria-expanded="false" aria-controls="tools" hidden><svg class="ico" aria-hidden="true"><use href="#i-sliders"/></svg>View</button>
+      <button class="ui-btn" id="reset" type="button" title="Back to the framing of this stop (R)" hidden>Reset view</button>
+      <button class="ui-icon" id="fsbtn" type="button" aria-pressed="false" aria-label="Full screen" title="Full screen (F)"><svg class="ico" aria-hidden="true"><use href="#i-max"/></svg></button>
+    </nav>
+    <aside class="tourside float" id="tourside" aria-label="Guides" hidden>
+      <div class="ts-head">
+        <span class="ui-label">Guides</span>
+        <button class="ui-icon" id="tourfold" type="button" aria-label="Hide the guides" title="Hide the guides"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="ts-pick" id="guidepick"></div>
+      <ol class="ts-steps" id="tsteps"></ol>
+      <div class="ts-foot">
+        <span class="ui-step"><button class="ui-icon" id="tprev" type="button" aria-label="Previous step"><svg class="ico" aria-hidden="true"><use href="#i-chev-l"/></svg></button><output id="tcount"></output></span>
+        <button class="ui-btn glow" id="tgo" type="button">Start</button>
+      </div>
+    </aside>
+    <div class="hint" id="hint" role="status"></div>
+    <p class="modeline" id="mode"></p>
+    <aside class="inspector float" id="insp" aria-label="About this view">
+      <div class="in-tabs" role="tablist">
+        <button type="button" role="tab" data-tab="content" aria-selected="true">Content</button>
+        <button type="button" role="tab" data-tab="data" aria-selected="false">Data<b id="datan"></b></button>
+        <button type="button" role="tab" data-tab="legend" aria-selected="false">Legend<b id="legn"></b></button>
+        <span class="ui-gap"></span>
+        <button class="ui-icon" id="inspfold" type="button" aria-expanded="true" aria-label="Fold the panel" title="Fold the panel"><svg class="ico" aria-hidden="true"><use href="#i-panel"/></svg></button>
+      </div>
+      <div class="in-body">
+        <section class="in-tab" data-tab="content" role="tabpanel"><div class="in-title" id="drtitle"></div><div class="in-text" id="info" aria-live="polite"></div></section>
+        <section class="in-tab" data-tab="data" role="tabpanel" hidden><div id="data"></div></section>
+        <section class="in-tab" data-tab="legend" role="tabpanel" hidden><div class="parts" id="parts"></div></section>
+      </div>
+    </aside>
+    <div class="ui-bar float viewpop" id="tools" hidden>
+      <span class="ui-field" id="f-gen" hidden><span class="ui-label">Stack</span>
+        <div class="ui-seg" data-name="gen" id="v-gen" aria-label="HBM generation"></div></span>
+      <span class="ui-field" id="f-cut" hidden><span class="ui-label">Section</span>
+        <div class="ui-seg" data-name="cut" id="v-cut"><button value="off" aria-pressed="true">Off</button><button value="phy">PHY to PHY</button><button value="tsv">TSV strip</button></div></span>
+      <span class="ui-field" id="f-pcut" hidden><span class="ui-label">Section</span>
+        <div class="ui-seg" data-name="pcut" id="v-pcut"><button value="off" aria-pressed="true">Off</button><button value="on">Through a stack</button></div></span>
+      <span class="ui-field" id="f-layer" hidden><span class="ui-label">Layers</span>
+        <div class="ui-seg fit" data-name="layer" id="v-layer"><button value="all" aria-pressed="true">All</button><button value="core">Core die</button><button value="base">Base die</button><button value="interp">Interposer</button></div></span>
+      <span class="ui-field" id="f-pl" hidden><span class="ui-label">Show</span>
+        <div class="ui-seg" data-name="pl" id="v-pl"></div></span>
+      <span class="ui-field" id="f-cam" hidden><span class="ui-label">Camera</span>
+        <div class="ui-seg" data-name="cam" id="v-cam"><button value="iso" aria-pressed="true">Angled</button><button value="front">Front</button><button value="side">Side</button><button value="top">Top</button></div></span>
+    </div>
+  </div>
+
+  <footer class="foot"><a href="sources.html" id="srclink">Numbers and sources</a></footer>
+</div>
+<script src="js/ui.js" defer></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

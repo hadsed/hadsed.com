@@ -6,6 +6,10 @@ https://:project.pages.dev/*
 https://:version.:project.pages.dev/*
   X-Robots-Tag: noindex
 
+# The chip explorer is unlisted: keep it out of search everywhere.
+/lab/chips/*
+  X-Robots-Tag: noindex, nofollow
+
 # Caching. Pages stay max-age=0 (Cloudflare's default) so a vault edit shows up on the next visit;
 # their CSS is inline (base.njk). Fonts never change under the same name: a year in the browser.
 /fonts/*
