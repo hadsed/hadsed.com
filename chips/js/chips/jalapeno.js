@@ -157,8 +157,8 @@ export default {
     '<b>Inside a core slice is a concept.</b> Slide 30 lists the engines of a core. It is not a layout.'
   ],
   tour: [
-    { stop: 'stack', title: 'The stack', text: 'Jalapeño has six HBM4 (High Bandwidth Memory 4) stacks, 216 GiB in total. HBM4 doubles the data wires to 2,048 per stack.', ex: 1 },
-    { stop: 'stack', sel: 'phy', title: 'The PHY on the base die', text: 'All bits leave through the base die. Its PHY (physical layer circuit) is on the bottom face, on the side toward the compute die. Samsung gives over 8 × 4 mm for the PHY of its HBM4 base die. OpenAI\'s slides do not say whose HBM4 this is.', ex: 1, layer: 'base' },
+    { stop: 'stack', title: 'The stack', text: 'Jalapeño has six HBM4 (High Bandwidth Memory 4) stacks, 216 GiB in total. HBM4 doubles the data wires to 2,048 per stack.' },
+    { stop: 'stack', sel: 'phy', title: 'The PHY on the base die', text: 'All bits leave through the base die. Its PHY (physical layer circuit) is on the bottom face, on the side toward the compute die. Samsung gives over 8 × 4 mm for the PHY of its HBM4 base die. OpenAI\'s slides do not say whose HBM4 this is.', layer: 'base' },
     { stop: 'stack', sel: 'wires', title: 'Wires in the package', text: 'The wires run under the gap between stack and die. Jalapeño moves 15.4 TB/s over six stacks, about 2.57 TB/s each. That is faster than SK hynix\'s 8 Gbps baseline.', ex: 0, cut: 'phy' },
     { stop: 'stack', sel: 'phyx', title: 'The PHY on the compute die', text: 'The matching PHY is at the edge of the compute die. Slide 32 shows a dark block there for each stack.', ex: 0, cut: 'phy' },
     { stop: 'edge', focus: 'edge:s1', sel: 'hif1', title: 'The interface block', text: 'Now from above. The dark block on the die edge sits across from its stack. The slide does not label it. It is drawn as the HBM4 interface.' },

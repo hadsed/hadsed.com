@@ -221,8 +221,8 @@ export default {
     '<b>An MXU is 65,536 cells.</b> It is drawn as 16 × 16 tiles. One tile stands for 16 × 16 cells.'
   ],
   tour: [
-    { stop: 'stack', title: 'The stack', text: 'Ironwood has eight 8-high HBM3E (High Bandwidth Memory 3E) stacks, 192 GiB in total. Each logic chiplet has four of them, 96 GiB.', ex: 1 },
-    { stop: 'stack', sel: 'phy', title: 'The PHY on the base die', text: 'All bits leave through the base die. Its PHY (physical layer circuit) is on the bottom face, on the side toward the compute die.', ex: 1, layer: 'base' },
+    { stop: 'stack', title: 'The stack', text: 'Ironwood has eight 8-high HBM3E (High Bandwidth Memory 3E) stacks, 192 GiB in total. Each logic chiplet has four of them, 96 GiB.' },
+    { stop: 'stack', sel: 'phy', title: 'The PHY on the base die', text: 'All bits leave through the base die. Its PHY (physical layer circuit) is on the bottom face, on the side toward the compute die.', layer: 'base' },
     { stop: 'stack', sel: 'wires', title: 'Wires in the package', text: 'The wires run under the gap between stack and die. Ironwood moves about 7.37 TB/s over eight stacks, about 0.92 TB/s each.', ex: 0, cut: 'phy' },
     { stop: 'stack', sel: 'phyx', title: 'The PHY on the compute die', text: 'The matching PHY is at the edge of the logic chiplet. Google\'s diagram does not show it. It shows the controller behind it.', ex: 0, cut: 'phy' },
     { stop: 'edge', focus: 'edge:s1', sel: 'hc1', title: 'The HBM3 controller', text: 'Now from above. Google\'s diagram has one "HBM3 Ctrl" for each stack, four on each logic chiplet. Its place on the die is a stand-in.' },

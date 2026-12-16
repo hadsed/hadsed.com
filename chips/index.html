@@ -44,6 +44,7 @@
       <div class="crumbs" id="crumbs"></div>
       <span class="ui-gap"></span>
       <div class="kids" id="kids"></div>
+      <button class="ui-btn" id="viewbtn" type="button" aria-expanded="false" aria-controls="tools" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h7M12 4h2M2 12h2M7 12h7"/><circle cx="10.5" cy="4" r="1.6"/><circle cx="5.5" cy="12" r="1.6"/></svg>View</button>
       <button class="ui-btn" id="reset" type="button" title="Back to the framing of this stop (R)" hidden>Reset view</button>
       <button class="ui-icon" id="fsbtn" type="button" aria-pressed="false" aria-label="Full screen" title="Full screen (F)"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
     </nav>
@@ -61,15 +62,14 @@
       </div>
     </aside>
     <div class="hint" id="hint" role="status"></div>
+    <p class="modeline" id="mode"></p>
     <aside class="keyside float" id="keyside" aria-label="Parts in this view">
       <button class="ks-head" id="keyfold" type="button" aria-expanded="true" aria-controls="parts"><span class="ui-label">In this view</span><span class="chev" aria-hidden="true">&#x2304;</span></button>
       <div class="parts" id="parts"></div>
     </aside>
-    <div class="ui-bar float" id="tools">
+    <div class="ui-bar float viewpop" id="tools" hidden>
       <span class="ui-field" id="f-gen" hidden><span class="ui-label">Stack</span>
         <div class="ui-seg" data-name="gen" id="v-gen" aria-label="HBM generation"></div></span>
-      <span class="ui-field" id="f-ex" hidden><span class="ui-label">Spacing</span>
-        <div class="ui-seg" data-name="ex" id="v-ex"><button value="1" aria-pressed="true">Exploded</button><button value="0">Assembled</button></div></span>
       <span class="ui-field" id="f-cut" hidden><span class="ui-label">Section</span>
         <div class="ui-seg" data-name="cut" id="v-cut"><button value="off" aria-pressed="true">Off</button><button value="phy">PHY to PHY</button><button value="tsv">TSV strip</button></div></span>
       <span class="ui-field" id="f-pcut" hidden><span class="ui-label">Section</span>
@@ -80,7 +80,6 @@
         <div class="ui-seg" data-name="pl" id="v-pl"></div></span>
       <span class="ui-field" id="f-cam" hidden><span class="ui-label">Camera</span>
         <div class="ui-seg" data-name="cam" id="v-cam"><button value="iso" aria-pressed="true">Angled</button><button value="front">Front</button><button value="side">Side</button><button value="top">Top</button></div></span>
-      <span class="scale" id="mode"></span>
     </div>
     <section class="drawer float" id="drawer" aria-label="Explanation">
       <div class="dr-head">

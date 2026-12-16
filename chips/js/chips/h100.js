@@ -220,8 +220,8 @@ export default {
     '<b>The PHY strip on the die is approximate.</b> NVIDIA draws memory controllers at the edge and no PHY.'
   ],
   tour: [
-    { stop: 'stack', title: 'The stack', text: 'The weights and the KV (key-value) cache live in DRAM (dynamic random-access memory) core dies, piled on a base die. Each H100 stack holds 16 GB. Copper TSVs (through-silicon vias) run down through every die.', ex: 1 },
-    { stop: 'stack', sel: 'phy', title: 'The PHY on the base die', text: 'All bits leave through the base die at the bottom. Its PHY (physical layer circuit) sits on the bottom face, on the side toward the GPU. It drives 1,024 data wires.', ex: 1, layer: 'base' },
+    { stop: 'stack', title: 'The stack', text: 'The weights and the KV (key-value) cache live in DRAM (dynamic random-access memory) core dies, piled on a base die. Each H100 stack holds 16 GB. Copper TSVs (through-silicon vias) run down through every die.' },
+    { stop: 'stack', sel: 'phy', title: 'The PHY on the base die', text: 'All bits leave through the base die at the bottom. Its PHY (physical layer circuit) sits on the bottom face, on the side toward the GPU. It drives 1,024 data wires.', layer: 'base' },
     { stop: 'stack', sel: 'wires', title: 'Wires in the interposer', text: 'The wires run in the top layers of the silicon interposer, from the bumps under one PHY to the bumps under the other. As drawn they are a few millimetres long. No vendor gives the length.', ex: 0, cut: 'phy' },
     { stop: 'stack', sel: 'phyx', title: 'The PHY on the GPU die', text: 'The matching PHY is on the bottom face of the GH100 die, at its edge. NVIDIA does not draw it. Its size here is a guess.', ex: 0, cut: 'phy' },
     { stop: 'edge', focus: 'edge:s1', sel: 'mc1a', title: 'The memory controllers', text: 'Now from above. Behind the PHY sit two 512-bit memory controllers for this stack. They turn reads and writes into DRAM commands. GH100 has twelve. SXM5 enables ten.' },

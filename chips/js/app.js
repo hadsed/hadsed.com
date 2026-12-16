@@ -128,7 +128,7 @@ function go(stopId, focus, o) {
     go.t = setTimeout(() => go(stopId, focus, Object.assign({}, o, { veiled: true, keepTour: true })), 190);
     return;
   }
-  if (o.ex != null) st.ex = o.ex;
+  st.ex = 0; // the exploded view is gone: stacks are always assembled
   if (fresh) buildScene(kind);
   if (kind === 'pkg') {
     if (sd.multi) {
@@ -184,6 +184,7 @@ function pickKey(key, quiet) {
 }
 S.onPick = (id, anchor) => {
   if (!id) { E.select(null); info(); listState(); return; }
+  if (!drOpen) drawerOpen(true, true); // a picked part shows its explanation
   if (S.scene === 'pkg') {
     const t = navTarget(id);
     if (t) { go(t.stop, t.focus, { keepTour: false }); if (!B(id) && E.meshes(id).length) { E.select(id); info(); listState(); } return; }
@@ -318,7 +319,7 @@ $('#parts').addEventListener('click', e => {
     if (part === 'mold' && st.ex) setSeg('ex', '0');
     return pickKey(part, true);
   }
-  pickKey('part:' + part, true); drawerOpen(true);
+  pickKey('part:' + part, true); if (!drOpen) drawerOpen(true, true);
 });
 // Two-way highlight: a key lights its part in the model, and a part under the pointer lights its key.
 function partKeys(part) {
@@ -379,16 +380,16 @@ function setSeg(name, value, quiet) {
 function renderTools() {
   const stack = S.scene === 'stack', sd = SD(st.stop), top = sd.kind === 'top';
   const show = (id, on) => { $(id).hidden = !on; };
-  show('#f-gen', stack && chip.gens.length > 1); show('#f-ex', stack); show('#f-cut', stack); show('#f-layer', stack); show('#f-cam', stack);
+  show('#f-gen', stack && chip.gens.length > 1); show('#f-cut', stack); show('#f-layer', stack); show('#f-cam', stack);
   show('#f-pcut', !stack && !top && !!cutsNow.on); show('#f-pl', !stack && !!chip.layers);
   if (stack) {
     if (chip.gens.length > 1) segHtml($('#v-gen'), 'gen', chip.gens.map(k => [k, GEN[k].name]), st.gen);
-    setSeg('ex', String(st.ex), true); setSeg('cut', st.cut, true); setSeg('layer', st.layer, true); setSeg('cam', st.cam, true);
+    setSeg('cut', st.cut, true); setSeg('layer', st.layer, true); setSeg('cam', st.cam, true);
   } else {
     setSeg('pcut', st.cut, true);
     if (chip.layers) segHtml($('#v-pl'), 'pl', chip.layers, st.pl);
   }
-  $('#tools').hidden = ![...$('#tools').children].some(c => !c.hidden && !c.matches('.scale:empty'));
+  viewState();
   dispatchEvent(new Event('resize')); // the kit places its thumbs again
 }
 function modeText() {
@@ -396,7 +397,7 @@ function modeText() {
   if (d) a.push(d.txt);
   if (S.scene === 'stack' && st.layer !== 'all') a.push({ core: 'Showing one core die and what is below it', base: 'Showing the base die and what is below it', interp: 'Showing the interposer and what is below it' }[st.layer]);
   if (S.scene === 'pkg' && st.pl !== 'all' && chip.layers) a.push(chip.layers.find(l => l[0] === st.pl)[1] + ' in full colour, the rest faded');
-  $('#mode').textContent = a.join(' · '); $('#tools').hidden = ![...$('#tools').children].some(c => !c.hidden && !c.matches('.scale:empty'));
+  $('#mode').textContent = a.join(' · ');
   const kind = S.scene === 'stack' ? 'stack' : sd.kind === 'top' ? 'top' : 'iso', zoomable = kidsOf(st.stop).length > 0;
   const tap = coarse ? 'Tap' : 'Click', zoom = coarse ? 'Pinch to zoom.' : 'Scroll or pinch to zoom.';
   const move = kind === 'stack' ? `Drag to turn. ${zoom} ${tap} a part to read about it.`
@@ -507,7 +508,6 @@ function writeHash() {
   if (st.tour >= 0) q.push('tour=' + (st.tour + 1));
   else {
     if (S.scene === 'stack' && st.gen !== chip.gens[0]) q.push('gen=' + st.gen);
-    if (S.scene === 'stack' && st.ex) q.push('ex=1');
     if (st.cut !== 'off') q.push('cut=' + st.cut);
     if (st.layer !== 'all') q.push('layer=' + st.layer);
     if (S.sel && !S.sel.startsWith('hover:')) q.push('sel=' + encodeURIComponent(S.sel));
@@ -571,6 +571,16 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- Panels over the model ---------- */
+// The view controls of a stop (section, layers, camera) sit behind one View button, so they never cover the model unasked.
+let viewOpen = false;
+function viewState() {
+  const any = [...$('#tools').children].some(c => !c.hidden);
+  $('#viewbtn').hidden = !any; if (!any) viewOpen = false;
+  $('#tools').hidden = !viewOpen; $('#viewbtn').setAttribute('aria-expanded', viewOpen);
+  if (viewOpen) dispatchEvent(new Event('resize')); // the kit places its thumbs again
+}
+$('#viewbtn').onclick = () => { viewOpen = !viewOpen; viewState(); };
+$('#fig').addEventListener('pointerdown', () => { if (viewOpen) { viewOpen = false; viewState(); } });
 // The drawer folds to its title line. The model frames itself in the space the panels leave free.
 let drOpen = true;
 function drawerOpen(on, quiet) {
@@ -585,11 +595,10 @@ function insets() {
   const stg = $('#stage'), r = stg.getBoundingClientRect(); if (!r.width) return;
   const dr = $('#drawer').getBoundingClientRect(), nav = $('#nav').getBoundingClientRect(), ks = $('#keyside').getBoundingClientRect();
   stg.style.setProperty('--drh', Math.round(dr.height) + 'px');
-  const phone = r.width < 600, tsw = tsOpen && !phone ? 16.5 * 16 + 10 : 0;
-  const ins = { l: tsw, r: phone ? 0 : ks.width + 10, t: nav.bottom - r.top, b: r.bottom - dr.top };
-  // A control bar that spans most of the free width takes its rows out of the framing too.
-  const tb = $('#tools').getBoundingClientRect();
-  if (tb.height && tb.width > 0.5 * (r.width - ins.l - ins.r)) { if (tb.top < dr.top - tb.bottom) ins.t = tb.bottom - r.top; else ins.b = r.bottom - tb.top; }
+  const sheet = r.width <= 900, tsw = tsOpen && !sheet ? 16.5 * 16 + 10 : 0, kFold = $('#keyside').classList.contains('folded');
+  const ins = { l: tsw, r: kFold || r.width < 600 ? 0 : ks.width + 10, t: nav.bottom - r.top, b: r.bottom - dr.top };
+  if (sheet && tsOpen) ins.b = r.bottom - $('#tourside').getBoundingClientRect().top; // the guided path is a bottom sheet there
+  if (!dr.height) ins.b = sheet && tsOpen ? ins.b : 0;
   const moved = !lastIns || ['l', 'r', 't', 'b'].some(k => Math.abs(ins[k] - lastIns[k]) > 8);
   E.setInsets(ins);
   if (moved) { lastIns = ins; if (st.stop && !E.didMove()) { clearTimeout(insets.t); insets.t = setTimeout(() => frameStop(false), 60); } }
@@ -597,7 +606,7 @@ function insets() {
 let lastIns = null;
 new ResizeObserver(insets).observe($('#drawer'));
 new ResizeObserver(insets).observe($('#keyside'));
-new ResizeObserver(insets).observe($('#tools'));
+new ResizeObserver(insets).observe($('#tourside'));
 
 // Full screen: the stage alone fills the screen. Where the browser has no element full screen (iPhone), the stage covers the page.
 function toggleFs() {
@@ -622,8 +631,8 @@ else {
   segHtml($('#v-chip'), 'chip', CHIP_ORDER.map(k => [k, CHIPS[k].short, CHIPS[k].vendor + ' · ' + CHIPS[k].blurb]), CHIP_ORDER[0]);
   setSeg('theme', themePref, true);
   let tsPref = null, drPref = null; try { tsPref = localStorage.getItem('chipx-ts'); drPref = localStorage.getItem('chipx-dr'); } catch (e) {}
-  setTourOpen(tsPref ? tsPref === '1' : innerWidth >= 1200, true); drawerOpen(drPref ? drPref === '1' : innerWidth >= 600, true);
-  if (innerWidth < 1000 && innerHeight > innerWidth) { $('#keyside').classList.add('folded'); $('#keyfold').setAttribute('aria-expanded', false); }
+  setTourOpen(tsPref ? tsPref === '1' : innerWidth >= 1200 && !coarse, true); drawerOpen(drPref ? drPref === '1' : !coarse, true);
+  if (coarse || innerWidth < 1000) { $('#keyside').classList.add('folded'); $('#keyfold').setAttribute('aria-expanded', false); }
   fromHash(); fitStage(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitStage);
   window.__chipx = { E, st, go, pickKey, probe: E.probe, cam: E.camState }; // for checks from the console
 }

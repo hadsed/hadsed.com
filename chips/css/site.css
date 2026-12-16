@@ -43,7 +43,11 @@ h2 { font-family: Petrona, Georgia, serif; font-weight: 400; font-size: 1.6rem; 
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 6px 22px rgb(var(--ui-shadow) / calc(0.35 * var(--ui-shadow-k))); }
 .fig { position: absolute; inset: 0; z-index: 0; touch-action: none; }
 .nav { top: var(--pad); left: calc(var(--pad) + var(--tsw)); right: var(--pad); height: var(--navh); transition: left 0.28s cubic-bezier(0.65, 0, 0.35, 1); }
-#tools { top: calc(var(--navh) + 2 * var(--pad)); left: calc(var(--pad) + var(--tsw)); max-width: calc(100% - var(--tsw) - 12.5rem - 3 * var(--pad)); margin: 0; padding: 0.3rem 0.5rem; gap: 0.35rem 0.8rem; transition: left 0.28s cubic-bezier(0.65, 0, 0.35, 1); }
+#tools { top: calc(var(--navh) + 2 * var(--pad)); right: var(--pad); z-index: 5; margin: 0; padding: 0.6rem 0.75rem 0.7rem; display: grid; gap: 0.55rem; width: max-content; max-width: calc(100% - 2 * var(--pad)); }
+#tools .ui-field { display: grid; gap: 0.25rem; }
+.modeline { position: absolute; z-index: 2; margin: 0; top: calc(var(--navh) + 2 * var(--pad)); left: calc(var(--pad) + var(--tsw) + 2px); max-width: calc(100% - var(--tsw) - var(--ksw) - 4 * var(--pad)); font-size: 0.74rem; color: var(--glow); line-height: 1.35; padding: 0.2rem 0.5rem; border-radius: 4px; background: var(--ui-panel); border: 1px solid var(--ui-on-line); pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: left 0.28s cubic-bezier(0.65, 0, 0.35, 1); }
+.modeline:empty { display: none; }
+#viewbtn[aria-expanded="true"] { color: var(--glow); border-color: var(--ui-on-line); background: var(--ui-on); }
 .keyside { top: calc(var(--navh) + 2 * var(--pad)); right: var(--pad); width: 11.5rem; max-height: calc(100% - var(--navh) - var(--drh) - 4 * var(--pad)); }
 .drawer { bottom: var(--pad); left: calc(var(--pad) + var(--tsw)); right: var(--pad); transition: left 0.28s cubic-bezier(0.65, 0, 0.35, 1); }
 .tourside { top: var(--pad); bottom: var(--pad); left: var(--pad); width: 16.5rem; z-index: 4; transform-origin: left center; transition: transform 0.28s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.2s; }
@@ -93,6 +97,7 @@ h2 { font-family: Petrona, Georgia, serif; font-weight: 400; font-size: 1.6rem; 
 /* Key of the parts in view: hover a key to light the part in the model, hover the model to light the key. */
 .keyside { display: flex; flex-direction: column; min-height: 0; padding: 0.35rem 0.4rem 0.4rem; }
 .ks-head { display: flex; align-items: center; justify-content: space-between; width: 100%; font: inherit; background: none; border: 0; border-radius: var(--ui-radius); padding: 0.15rem 0.2rem 0.3rem; color: var(--muted); cursor: pointer; }
+.ks-head { gap: 0.6rem; }
 .ks-head .chev { transition: transform 0.25s; font-size: 0.9rem; }
 .keyside.folded .chev { transform: rotate(180deg); }
 .keyside.folded .parts { display: none; }
@@ -145,8 +150,6 @@ h2 { font-family: Petrona, Georgia, serif; font-weight: 400; font-size: 1.6rem; 
 .hint { transform: translateX(-50%); width: max-content; max-width: calc(100% - var(--tsw) - var(--ksw) - 24px); text-align: center; font-size: 0.8rem; color: var(--bright); pointer-events: none;
   background: var(--ui-float); border: 1px solid var(--ui-on-line); border-radius: 1.2rem; padding: 0.35rem 0.95rem; box-shadow: 0 6px 20px rgb(var(--ui-shadow) / calc(0.45 * var(--ui-shadow-k))); transition: opacity 0.4s, visibility 0.4s; }
 .hint.gone, .hint:empty { opacity: 0; visibility: hidden; }
-.scale { flex: 0 0 auto; width: 0; min-width: 100%; font-size: 0.74rem; color: var(--glow); line-height: 1.35; }
-.scale:empty { display: none; }
 #nogl { display: none; position: absolute; inset: 0; place-items: center; padding: 2rem; text-align: center; color: var(--muted); }
 
 .drawer .what { color: var(--glow); font-size: 0.8rem; margin: -0.15rem 0 0.5rem; }
@@ -199,23 +202,19 @@ table.src-t .st { margin-left: 0; }
   .keyside { width: 10rem; }
   .stage { --ksw: calc(10rem + var(--pad)); }
   .dr-body { grid-template-columns: minmax(0, 1fr); height: 8.5rem; }
-  #tools { max-width: calc(100% - var(--tsw) - 11rem - 3 * var(--pad)); }
 }
 @media (max-width: 600px) {
   body { font-size: 14px; }
   .page { padding-inline: 8px; }
   .lbl { font-size: 10.5px; padding: 2px 5px; }
   .lbl.sel { font-size: 11.5px; padding: 3px 7px; }
+  .modeline { max-width: calc(100% - 11rem); }
+  .tourside { height: min(50%, 24rem); }
   .stage { --pad: 6px; --ksw: 0px; height: calc(100dvh - var(--head, 120px) - 30px); min-height: 460px; }
   .stage.ts-open { --tsw: 0px; }
   .tourside { width: auto; right: var(--pad); }
   .keyside { width: 8.5rem; }
   /* One row that scrolls sideways, so the controls never cover the model. */
-  #tools { max-width: calc(100% - 2 * var(--pad)); top: auto; bottom: calc(var(--drh) + 2 * var(--pad)); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  #tools .ui-field, #tools .ui-field:has(> .ui-seg.fit) { display: inline-flex; width: auto; flex: none; max-width: none; }
-  #tools .ui-seg, #tools .ui-seg > button { flex: none; white-space: nowrap; }
-  #tools .scale { width: auto; min-width: 0; white-space: nowrap; }
-  .hint { bottom: calc(var(--drh) + 3 * var(--pad) + 3.4rem); }
   .kids .ui-label { display: none; }
   #tourrail { font-size: 0; gap: 0; padding-inline: 0.55rem; }
   #tourrail .ico { width: 16px; height: 16px; }
@@ -237,3 +236,19 @@ table.src-t .st { margin-left: 0; }
   #tools .ui-seg > button { min-height: 36px; }
 }
 @media (prefers-reduced-motion: reduce) { .ui-seg-thumb, .stage *, .veil { transition: none !important; } }
+
+/* Touch screens: a shorter drawer, and a folded key takes no width. */
+.keyside.folded { width: auto; }
+@media (pointer: coarse) { .dr-body { height: 7.2rem; } }
+/* Phone and iPad portrait: the guided path is a bottom sheet in place of the drawer, so the model stays in view above it. */
+@media (max-width: 900px) {
+  .stage.ts-open { --tsw: 0px; }
+  .tourside { top: auto; bottom: var(--pad); left: var(--pad); right: var(--pad); width: auto; height: min(42%, 22rem); }
+  .tourside.closing, .tourside.opening { transform: translateY(14px); }
+  .stage.ts-open .drawer { display: none; }
+  .tourside .ts-name, .tourside .ts-head .ui-label { display: none; }
+  .tourside .ts-head { position: absolute; right: 0.4rem; top: 0.35rem; z-index: 2; }
+  .tourside { padding-top: 0.6rem; }
+  .tourside .ts-steps { padding-right: 2.6rem; }
+  .stage.ts-open #tourrail { display: inline-flex; color: var(--glow); border-color: var(--ui-on-line); background: var(--ui-on); }
+}

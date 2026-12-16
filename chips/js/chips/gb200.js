@@ -188,8 +188,8 @@ export default {
     '<b>The PHY strip on the die is approximate.</b> NVIDIA draws HBM CTRL blocks at the edge and no PHY.'
   ],
   tour: [
-    { stop: 'stack', title: 'The stack', text: 'Each Blackwell GPU has eight HBM3E (High Bandwidth Memory 3E) stacks. On GB200 that is 186 GB per GPU. The DRAM (dynamic random-access memory) dies sit on a base die, joined by TSVs (through-silicon vias).', ex: 1 },
-    { stop: 'stack', sel: 'phy', title: 'The PHY on the base die', text: 'All bits leave through the base die. Its PHY (physical layer circuit) is on the bottom face, on the side toward the GPU die. It drives 1,024 data wires at 8 Gbps.', ex: 1, layer: 'base' },
+    { stop: 'stack', title: 'The stack', text: 'Each Blackwell GPU has eight HBM3E (High Bandwidth Memory 3E) stacks. On GB200 that is 186 GB per GPU. The DRAM (dynamic random-access memory) dies sit on a base die, joined by TSVs (through-silicon vias).' },
+    { stop: 'stack', sel: 'phy', title: 'The PHY on the base die', text: 'All bits leave through the base die. Its PHY (physical layer circuit) is on the bottom face, on the side toward the GPU die. It drives 1,024 data wires at 8 Gbps.', layer: 'base' },
     { stop: 'stack', sel: 'wires', title: 'Wires in the interposer', text: 'The wires run in the top layers of the interposer, from the bumps under one PHY to the bumps under the other.', ex: 0, cut: 'phy' },
     { stop: 'stack', sel: 'phyx', title: 'The PHY on the GPU die', text: 'The matching PHY is at the short edge of a Blackwell die. Each die has room for four stacks, two on each short edge.', ex: 0, cut: 'phy' },
     { stop: 'edge', focus: 'edge:A.s1', sel: 'A.mc1', title: 'HBM CTRL', text: 'Now from above. NVIDIA marks an HBM CTRL block at the edge for each stack. It holds two 512-bit memory controllers.' },

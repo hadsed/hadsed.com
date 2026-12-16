@@ -204,8 +204,8 @@ export default {
     '<b>The HBM3 interface is approximate.</b> AMD names it and does not draw it. A PHY strip and one controller per stack are drawn at the IOD edge.'
   ],
   tour: [
-    { stop: 'stack', title: 'The stack', text: 'Each MI300X stack holds 24 GB of HBM3 (High Bandwidth Memory 3). Eight stacks give 192 GB. The DRAM (dynamic random-access memory) dies sit on a base die, joined by TSVs (through-silicon vias).', ex: 1 },
-    { stop: 'stack', sel: 'phy', title: 'The PHY on the base die', text: 'All bits leave through the base die. Its PHY (physical layer circuit) is on the bottom face, on the side toward the I/O die. It drives 1,024 data wires at 5.2 Gbps.', ex: 1, layer: 'base' },
+    { stop: 'stack', title: 'The stack', text: 'Each MI300X stack holds 24 GB of HBM3 (High Bandwidth Memory 3). Eight stacks give 192 GB. The DRAM (dynamic random-access memory) dies sit on a base die, joined by TSVs (through-silicon vias).' },
+    { stop: 'stack', sel: 'phy', title: 'The PHY on the base die', text: 'All bits leave through the base die. Its PHY (physical layer circuit) is on the bottom face, on the side toward the I/O die. It drives 1,024 data wires at 5.2 Gbps.', layer: 'base' },
     { stop: 'stack', sel: 'wires', title: 'Wires in the package', text: 'AMD says each IOD (I/O Die) "fans out through the package to two stacks of memory". The wires are drawn in a silicon interposer. AMD does not name that layer.', ex: 0, cut: 'phy' },
     { stop: 'stack', sel: 'phyx', title: 'The HBM3 interface on the IOD', text: 'The other end is on the I/O die, not on a compute die. That is the main difference from H100.', ex: 0, cut: 'phy' },
     { stop: 'edge', focus: 'edge:s1', sel: 'mc1', title: 'The memory controller', text: 'Now from above, with the XCD (Accelerator Complex Die) layer faded. The controller on the IOD turns reads and writes into DRAM commands for its stack.' },

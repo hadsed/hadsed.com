@@ -169,8 +169,8 @@ export default {
     '<b>A Tensor Engine is 16,384 elements.</b> It is drawn as 16 × 16 tiles. One tile stands for 8 × 8 elements.'
   ],
   tour: [
-    { stop: 'stack', title: 'The stack', text: 'Trainium3 has four HBM3e (High Bandwidth Memory 3e) stacks, 144 GiB in total, 36 GiB each.', ex: 1 },
-    { stop: 'stack', sel: 'phy', title: 'The PHY on the base die', text: 'All bits leave through the base die. Its PHY (physical layer circuit) is on the bottom face, on the side toward the compute die.', ex: 1, layer: 'base' },
+    { stop: 'stack', title: 'The stack', text: 'Trainium3 has four HBM3e (High Bandwidth Memory 3e) stacks, 144 GiB in total, 36 GiB each.' },
+    { stop: 'stack', sel: 'phy', title: 'The PHY on the base die', text: 'All bits leave through the base die. Its PHY (physical layer circuit) is on the bottom face, on the side toward the compute die.', layer: 'base' },
     { stop: 'stack', sel: 'wires', title: 'Wires in the package', text: 'The wires run under the gap between stack and die. Trainium3 moves 4.9 TB/s over four stacks, about 1.2 TB/s each. That is faster than SK hynix\'s 8 Gbps baseline.', ex: 0, cut: 'phy' },
     { stop: 'stack', sel: 'phyx', title: 'The PHY on the compute die', text: 'The matching PHY is at the edge of the compute silicon. AWS\'s diagrams do not show it.', ex: 0, cut: 'phy' },
     { stop: 'plan', sel: 'dmae', title: 'The DMA engines', text: 'Now from above. Nothing fetches on demand. A DMA (direct memory access) engine copies a tensor from HBM into a core\'s SBUF (state buffer) when the program says so. There are 128 of them on the device.' },
