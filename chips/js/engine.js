@@ -151,7 +151,7 @@ export function clear() {
   root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && !o.userData.keepMat) { if (o.material.map && !o.userData.keepMap) o.material.map.dispose(); o.material.dispose(); } });
   capRoot.children.slice().forEach(c => { capRoot.remove(c); c.material.dispose(); });
   root = new THREE.Group(); scene3.add(root); labels = []; fp = []; movers = []; hideWhenEx = []; byKey = {}; caps = {}; hulls = [];
-  cutDef = null; cutK = cutT = 0; cutPlane.constant = 1e6; cuts = {}; S.sel = null; S.hover = null;
+  cutDef = null; cutK = cutT = 0; cutPlane.constant = 1e6; cuts = {}; S.sel = null; S.hover = null; vhulls = [];
   fpl.innerHTML = ''; selA = null; fhulls = [];
 }
 // Remove the meshes and floor plan blocks whose key starts with a prefix (the detail of one unit).
@@ -263,7 +263,7 @@ function moldVis() { hideWhenEx.forEach(o => { o.visible = o.userData.lvOk && S.
 function isLight() { return document.documentElement.getAttribute('data-theme') === 'light'; }
 export function restyle() {
   const sel = S.sel ? hl(S.sel) : null, hov = S.hover ? hl(S.hover) : [], K = S.dimK;
-  hullMat.concat(barMat).forEach(h => h.color.set(isLight() ? 0x8c6408 : 0xffe9a8));
+  hullMat.concat(barMat).forEach(h => h.color.set(isLight() ? 0x8c6408 : 0xffe9a8)); hovMat.color.set(isLight() ? 0x1c2433 : 0xffffff);
   for (const id in byKey) {
     const isSel = !!sel && sel.includes(id), g = S.ghost(id);
     const dim = sel ? (!isSel && (K > 0 || g)) : g, on = isSel, hv = hov.includes(id) && !on;
@@ -301,21 +301,30 @@ function setHulls(ids) {
     if (m.isInstancedMesh) { const q = (S.scene === 'stack' ? 0.045 : 0.2) / 2; h = new THREE.InstancedMesh(new THREE.CylinderGeometry(p.radiusTop + q, p.radiusTop + q, p.height + 2 * q, 8), hullMat[1], m.count); h.instanceMatrix = m.instanceMatrix; }
     else {
       const big = S.scene === 'stack' ? 0.045 : 0.2, t = m.userData.block ? Math.max(0.006, Math.min(big, Math.min(p.width, p.depth) * 0.05)) : big;
-      if (m.userData.block) {
-        // A floor plan tile: four flat bars around it, a hair above its top face. One inside-out box as tall as the tile lies in the plane of the tiles around it and flickers into stripes.
-        const th = Math.max(0.002, t * 0.12), y = p.height / 2 + th;
-        [[p.width + 2 * t, t, 0, -(p.depth + t) / 2], [p.width + 2 * t, t, 0, (p.depth + t) / 2], [t, p.depth, -(p.width + t) / 2, 0], [t, p.depth, (p.width + t) / 2, 0]].forEach(([w, d, x, z]) => {
-          const b = new THREE.Mesh(new THREE.BoxGeometry(w, th, d), barMat);
-          b.position.set(x, y, z); b.renderOrder = 99; b.raycast = noRay; b.userData.keepMat = true; m.add(b); hulls.push(b);
-        });
-        return;
-      }
+      if (m.userData.block) { tileRim(m, barMat, hulls, 0.14, 99); return; }
       h = new THREE.Mesh(new THREE.BoxGeometry(p.width + 2 * t, p.height + 2 * t, p.depth + 2 * t), hullMat[0]);
     }
     h.renderOrder = 99; h.raycast = noRay; h.userData.keepMat = true; m.add(h); hulls.push(h);
   }));
 }
 
+// A border on a floor plan tile: four flat bars just inside its edge, a hair above its top face. Inside, so it never covers the
+// tile next to it; thick enough (k of the short side) to read at a glance. One inside-out box as tall as the tile flickers into stripes.
+function tileRim(m, mat, list, k, ro) {
+  const p = m.geometry.parameters, lo = Math.min(p.width, p.depth), t = Math.min(lo * k, Math.max(lo * 0.05, Math.max(p.width, p.depth) * 0.012)), th = Math.max(0.002, t * 0.12), y = p.height / 2 + th;
+  [[p.width, t, 0, -(p.depth - t) / 2], [p.width, t, 0, (p.depth - t) / 2], [t, p.depth - 2 * t, -(p.width - t) / 2, 0], [t, p.depth - 2 * t, (p.width - t) / 2, 0]].forEach(([w, d, x, z]) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, th, d), mat);
+    b.position.set(x, y, z); b.renderOrder = ro; b.raycast = noRay; b.userData.keepMat = true; m.add(b); list.push(b);
+  });
+}
+// Hover: the same border, thinner and softer, so you can see which tiles a name in the panel (or under the pointer) means.
+let vhulls = [];
+const hovMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, clippingPlanes: CLIP, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+function hoverRims(ids) {
+  vhulls.forEach(h => { if (h.parent) h.parent.remove(h); h.geometry.dispose(); }); vhulls = [];
+  let n = 0;
+  (ids || []).forEach(id => (byKey[id] || []).forEach(m => { if (m.userData.block && !(S.sel && hl(S.sel).includes(id)) && n++ < 600) tileRim(m, hovMat, vhulls, 0.1, 99); }));
+}
 // A quiet white rim around the block a stop is focused on: four flat bars just outside the block, a hair above its top face.
 // (It used to be one inside-out box as tall as the block. Its faces lay in the plane of the tiles around the block and flickered into stripes.)
 let fhulls = [];
@@ -358,7 +367,7 @@ export function select(key, anchor) {
   selLbl.classList.toggle('hide', !selA);
   setHulls(key ? hl(key) : null); restyle();
 }
-export function setHover(key) { if (key === S.hover) return; S.hover = key; restyle(); }
+export function setHover(key) { if (key === S.hover) return; S.hover = key; hoverRims(key ? hl(key) : null); restyle(); }
 export const leaderKeys = () => { const seen = []; labels.forEach(l => { if (!seen.includes(l.id)) seen.push(l.id); }); return seen; };
 export const colorOf = key => { const m = (byKey[hl(key)[0]] || [])[0]; return m ? '#' + (m.userData.c0 || m.material.color).getHexString() : '#8a919c'; };
 

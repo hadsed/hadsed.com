@@ -143,7 +143,7 @@ function go(stopId, focus, o) {
   } else focus = null;
   st.stop = stopId; st.focus = focus; S.stop = stopId;
   const top = kind === 'pkg' && sd.kind === 'top';
-  S.glassT = top ? 0.2 : 1; S.dimT = top ? 0 : 0.8; S.fpDepthT = top ? 99 : 0;
+  S.glassT = top ? 0.2 : 1; S.dimT = top ? 0.45 : 0.8; S.fpDepthT = top ? 99 : 0;
   if (fresh || o.instant) { S.glassK = S.glassT; S.dimK = S.dimT; S.fpDepth = S.fpDepthT; }
   S.showCls = new Set(kind === 'stack' ? ['phy'] : sd.labels || []);
   st.pl = o.pl || sd.layer || 'all'; setGhost();
@@ -468,10 +468,25 @@ function tourState() {
   const steps = guideSteps(), i = st.tour, on = i >= 0;
   $('#tsteps').querySelectorAll('li').forEach(li => { const n = +li.dataset.n; li.classList.toggle('cur', n === i); li.classList.toggle('done', on && n < i); });
   $('#tcount').textContent = on ? `${i + 1} / ${steps.length}` : `${steps.length} steps`;
-  $('#tprev').disabled = !on || i <= 0; $('#tnext').disabled = on && i >= steps.length - 1;
-  $('#tstart').hidden = on; $('#tend').hidden = !on;
-  const cur = $('#tsteps').querySelector('li.cur'), list = $('#tsteps'); if (cur && !$('#tourside').hidden) list.scrollTo({ top: Math.max(0, cur.offsetTop - list.offsetTop - 8), behavior: reduceMo ? 'auto' : 'smooth' });
+  $('#tprev').disabled = !on || i <= 0;
+  // One button walks the guide: Start, then Next on each step, then End on the last one.
+  $('#tgo').textContent = !on ? 'Start' : i >= steps.length - 1 ? 'End' : 'Next';
+  showCur();
 }
+// Keep the whole current step in view. Its text opens over 0.32 s, so measure again when it has opened (transitionend below).
+let curT = 0;
+function showCur() {
+  clearTimeout(curT);
+  fitCur(true); curT = setTimeout(() => fitCur(true), 400);
+}
+function fitCur(smooth) {
+  const cur = $('#tsteps').querySelector('li.cur'), list = $('#tsteps'); if (!cur || $('#tourside').hidden) return;
+  const top = cur.offsetTop - list.offsetTop - 8, bot = top + cur.offsetHeight + 16, h = list.clientHeight;
+  let y = list.scrollTop;
+  if (bot - top > h || top < y) y = top; else if (bot > y + h) y = bot - h;
+  if (Math.abs(y - list.scrollTop) > 1) list.scrollTo({ top: Math.max(0, y), behavior: smooth && !reduceMo ? 'smooth' : 'auto' });
+}
+$('#tsteps').addEventListener('transitionend', e => { if (e.propertyName === 'grid-template-rows' && e.target.closest('li.cur')) fitCur(true); });
 function tourEnd() { st.tour = -1; tourState(); writeHash(); }
 let tsOpen = false;
 function setTourOpen(on, quiet) {
@@ -484,10 +499,8 @@ function setTourOpen(on, quiet) {
 }
 $('#tourrail').onclick = () => setTourOpen(true);
 $('#tourfold').onclick = () => setTourOpen(false);
-$('#tstart').onclick = () => tourGo(0);
-$('#tend').onclick = tourEnd;
+$('#tgo').onclick = () => { const n = guideSteps().length; if (st.tour < 0) tourGo(0); else if (st.tour >= n - 1) tourEnd(); else tourGo(st.tour + 1); };
 $('#tprev').onclick = () => tourGo(st.tour - 1);
-$('#tnext').onclick = () => tourGo(st.tour + 1);
 $('#tsteps').addEventListener('click', e => { const b = e.target.closest('button[data-n]'); if (b) tourGo(+b.dataset.n); });
 
 /* ---------- Chip ---------- */
