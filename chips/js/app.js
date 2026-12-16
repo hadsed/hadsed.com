@@ -8,7 +8,7 @@ const $ = s => document.querySelector(s), S = E.S;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const PEEL = { all: 3, core: 2, base: 1, interp: 0 };
 
-const st = { chip: null, stop: null, focus: null, gen: null, ex: 0, cut: 'off', layer: 'all', pl: 'all', cam: 'iso', tour: -1 };
+const st = { chip: null, stop: null, focus: null, gen: null, ex: 0, cut: 'off', layer: 'all', pl: 'all', cam: 'iso', tour: -1, guide: 0 };
 let chip = null, built = null, sceneKind = null, sceneGen = null, detailOf = [], lastFocus = {}, lastPkg = null, mute = false, cutsNow = {};
 
 /* ---------- Blocks and the stop tree ---------- */
@@ -184,7 +184,7 @@ function pickKey(key, quiet) {
 }
 S.onPick = (id, anchor) => {
   if (!id) { E.select(null); info(); listState(); return; }
-  if (!drOpen) drawerOpen(true, true); // a picked part shows its explanation
+  inspOpen(true, 'content'); // a picked part shows its explanation
   if (S.scene === 'pkg') {
     const t = navTarget(id);
     if (t) { go(t.stop, t.focus, { keepTour: false }); if (!B(id) && E.meshes(id).length) { E.select(id); info(); listState(); } return; }
@@ -241,17 +241,18 @@ function srcLine(p) {
   const s = Array.isArray(p.s) ? p.s.map(x => A(x[1], x[0])).join(', ') : p.s + '. Links on the <a href="sources.html">sources page</a>';
   return `<p class="src">Source: ${s}${p.f ? '. Figure: ' + p.f : ''}.</p>`;
 }
-// The explanation drawer: a title line, then the text and actions at the left and the numbers at the right.
-// A change of subject crossfades, so the drawer never jumps from one text to the next.
+// The inspector at the right: Content (title, text, actions), Data (numbers and source), Legend (parts in view).
+// A change of subject crossfades, so the pane never jumps from one text to the next.
 let infoSig = '';
 function drawer(title, left, right) {
   const sig = title + left + right; if (sig === infoSig) return; infoSig = sig;
-  const t = $('#drtitle'), b = $('#info'), put = () => {
-    t.innerHTML = title; b.innerHTML = `<div class="col">${left}</div><div class="col">${right}</div>`; b.scrollTop = 0;
-    bindActs(); bindMore(); t.classList.remove('swap'); b.classList.remove('swap');
+  const t = $('#drtitle'), b = $('#info'), d = $('#data'), put = () => {
+    t.innerHTML = title; b.innerHTML = left; d.innerHTML = right || '<p class="empty">No numbers for this view.</p>';
+    $('#datan').textContent = (right.match(/<dt>/g) || []).length || '';
+    $('.in-body').scrollTop = 0; bindActs(); bindMore(); [t, b, d].forEach(x => x.classList.remove('swap'));
   };
   if (reduceMo || !t.innerHTML) return put();
-  t.classList.add('swap'); b.classList.add('swap'); clearTimeout(drawer.t); drawer.t = setTimeout(put, 120);
+  [t, b, d].forEach(x => x.classList.add('swap')); clearTimeout(drawer.t); drawer.t = setTimeout(put, 120);
 }
 function info() {
   const g = genOf(), sd = SD(st.stop);
@@ -271,13 +272,13 @@ function info() {
   drawer(`<h3>${esc(name)}</h3><p class="kind${S.sel ? ' on' : ''}">${S.sel ? 'Selected · ' : ''}${esc(sd.name)}</p>`, left, dl(p.k ? p.k({ g, chip, scene: S.scene, block: blk }) : []) + srcLine(p));
 }
 // An opened section stays open from part to part, until it is closed again.
-function bindMore() { $('#info').querySelectorAll('details[data-more]').forEach(d => d.addEventListener('toggle', () => { moreOpen[d.dataset.more] = d.open; })); }
+function bindMore() { $('.in-body').querySelectorAll('details[data-more]').forEach(d => d.addEventListener('toggle', () => { moreOpen[d.dataset.more] = d.open; })); }
 function acts(key) {
   let h = '<div class="acts">';
   const t = key && S.sel ? navTarget(key) : null, part = key ? partFor(key) : null;
-  if (t && t.how === 'in') h += `<button class="ui-btn glow" type="button" data-act="in">Zoom into ${esc(crumbName(t.stop, t.focus))}</button>`;
-  if (S.scene === 'pkg' && chip.stops.stack && STACK_VIEW[part]) h += '<button class="ui-btn' + (t ? '' : ' glow') + '" type="button" data-act="stack">See it in the stack view</button>';
-  if (S.sel) h += '<button class="ui-btn" type="button" data-act="clear">Clear selection</button>';
+  if (t && t.how === 'in') h += `<button class="ui-btn glow" type="button" data-act="in"><svg class="ico" aria-hidden="true"><use href="#i-zoom"/></svg>Zoom into ${esc(crumbName(t.stop, t.focus))}</button>`;
+  if (S.scene === 'pkg' && chip.stops.stack && STACK_VIEW[part]) h += '<button class="ui-btn' + (t ? '' : ' glow') + '" type="button" data-act="stack"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg>See it in the stack view</button>';
+  if (S.sel) h += '<button class="ui-btn" type="button" data-act="clear"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg>Clear selection</button>';
   return h + '</div>';
 }
 // "See it in the stack view": the stack view opens on the same thing, with it lit, cut where it shows best.
@@ -285,7 +286,7 @@ const STACK_VIEW = { stack: {}, edge: { cut: 'phy' }, phy: { sel: 'phy', cut: 'p
   base: { sel: 'base', layer: 'base' }, tsv: { sel: 'tsv', cut: 'tsv' }, core: { sel: 'core' } };
 function openStack(part) { const v = STACK_VIEW[part] || {}; go('stack', null, { cut: v.cut, layer: v.layer, sel: v.sel, ex: 0 }); }
 function bindActs() {
-  $('#info').querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
+  $('.in-body').querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
     const a = b.dataset.act;
     if (a === 'clear') pickKey(null);
     else if (a === 'stack') openStack(partFor(S.sel || st.focus || ''));
@@ -301,6 +302,7 @@ function partsList() {
     E.blocks().forEach(b => { if (!f || isDesc(b, f)) add(b.part, b.key); });
     if (!f || (sd.labels || []).length || sd.kind !== 'top') E.leaderKeys().forEach(k => add(E.partOf(k), k));
   }
+  $('#legn').textContent = Math.min(40, seen.length) || '';
   $('#parts').innerHTML = seen.slice(0, 40).map(([part, key]) =>
     `<button type="button" class="ui-chip" data-part="${esc(part)}" aria-pressed="false" style="--c:${E.colorOf(key)}">${esc(P(part).n)}</button>`).join('');
   listState();
@@ -319,7 +321,7 @@ $('#parts').addEventListener('click', e => {
     if (part === 'mold' && st.ex) setSeg('ex', '0');
     return pickKey(part, true);
   }
-  pickKey('part:' + part, true); if (!drOpen) drawerOpen(true, true);
+  pickKey('part:' + part, true);
 });
 // Two-way highlight: a key lights its part in the model, and a part under the pointer lights its key.
 function partKeys(part) {
@@ -343,9 +345,9 @@ function renderNav() {
   let h = '';
   p.forEach(([id, f], n) => {
     const cur = n === p.length - 1;
-    h += (n ? '<span class="sep" aria-hidden="true">›</span>' : '') + `<button type="button" class="crumb${cur ? ' cur' : ''}" data-stop="${id}" data-focus="${esc(f || '')}"${cur ? ' aria-current="step"' : ''}>${esc(crumbName(id, f))}</button>`;
+    h += (n ? '<svg class="ico sep" aria-hidden="true"><use href="#i-chev-r"/></svg>' : '') + `<button type="button" class="crumb${cur ? ' cur' : ''}" data-stop="${id}" data-focus="${esc(f || '')}"${cur ? ' aria-current="step"' : ''}>${esc(crumbName(id, f))}</button>`;
   });
-  if (sib.length > 1) h += `<span class="sibs"><button type="button" class="ui-btn sq" data-step="-1" aria-label="Previous ${esc(SD(st.stop).name)}">‹</button><span>${i + 1} of ${sib.length}</span><button type="button" class="ui-btn sq" data-step="1" aria-label="Next ${esc(SD(st.stop).name)}">›</button></span>`;
+  if (sib.length > 1) h += `<span class="sibs"><button type="button" class="ui-icon" data-step="-1" aria-label="Previous ${esc(SD(st.stop).name)}"><svg class="ico" aria-hidden="true"><use href="#i-chev-l"/></svg></button><span>${i + 1} of ${sib.length}</span><button type="button" class="ui-icon" data-step="1" aria-label="Next ${esc(SD(st.stop).name)}"><svg class="ico" aria-hidden="true"><use href="#i-chev-r"/></svg></button></span>`;
   $('#crumbs').innerHTML = h;
   const kids = kidsOf(st.stop);
   $('#kids').innerHTML = kids.length ? '<span class="ui-label">Zoom in to</span>' + kids.map(k => {
@@ -368,7 +370,7 @@ S.onMove = () => { $('#reset').hidden = !E.didMove(); };
 /* ---------- Controls that depend on the stop ---------- */
 function segHtml(el, name, opts, value) {
   el.dataset.name = name;
-  el.innerHTML = opts.map(([v, t, tip]) => `<button value="${v}" aria-pressed="${v === value}"${tip ? ` title="${esc(tip)}"` : ''}>${esc(t)}</button>`).join('');
+  el.innerHTML = opts.map(([v, t, tip, pre]) => `<button value="${v}" aria-pressed="${v === value}"${tip ? ` title="${esc(tip)}"` : ''}>${pre ? `<span class="vd">${esc(pre)}</span> ` : ''}${esc(t)}</button>`).join('');
   mute = true; if (window.ui) window.ui.init(el.parentNode); mute = false;
 }
 function setSeg(name, value, quiet) {
@@ -400,8 +402,9 @@ function modeText() {
   $('#mode').textContent = a.join(' · ');
   const kind = S.scene === 'stack' ? 'stack' : sd.kind === 'top' ? 'top' : 'iso', zoomable = kidsOf(st.stop).length > 0;
   const tap = coarse ? 'Tap' : 'Click', zoom = coarse ? 'Pinch to zoom.' : 'Scroll or pinch to zoom.';
-  const move = kind === 'stack' ? `Drag to turn. ${zoom} ${tap} a part to read about it.`
-    : `${tap} a block to ${zoomable ? 'zoom in' : 'read about it'}. Drag to ${kind === 'top' ? 'pan' : 'turn'}. ${zoom}`;
+  const turn = coarse ? 'Two fingers turn.' : 'Right-drag turns.';
+  const move = kind === 'stack' ? `Drag to pan. ${turn} ${zoom} ${tap} a part to read about it.`
+    : `${tap} a block to ${zoomable ? 'zoom in' : 'read about it'}. Drag to pan. ${turn} ${zoom}`;
   $('#hint').textContent = move; $('#hint').classList.toggle('gone', hintSeen.has(kind)); hintKind = kind;
 }
 const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1).replace(/ · /g, '. ').replace(/\. ([a-z])/g, (m, c) => '. ' + c.toUpperCase());
@@ -435,24 +438,34 @@ document.addEventListener('ui:change', e => apply(e.detail.name, e.detail.value)
 
 /* ---------- Guided path: how HBM connects ---------- */
 function tourGo(i) {
-  const steps = chip.tour || []; if (!steps[i]) return;
+  const steps = guideSteps(); if (!steps[i]) return;
   if (!tsOpen) setTourOpen(true, true);
   st.tour = i; const s = steps[i], stack = isStack(s.stop);
   go(s.stop, s.focus, { keepTour: true, ex: stack ? (s.ex != null ? s.ex : 0) : undefined, cut: s.cut, layer: s.layer, sel: s.sel });
 }
-const tourName = () => chip.tourName || 'How does HBM connect?';
+// Guides: each chip has one or more, picked from a list at the top of the Guides panel. A chip file gives `guides`
+// ([{ id, name, steps }]) or the older single `tour` with `tourName`.
+const guidesOf = c => c.guides || (c.tour ? [{ id: 'main', name: c.tourName || 'How does HBM connect?', steps: c.tour }] : []);
+const guideSteps = () => (guidesOf(chip)[st.guide] || { steps: [] }).steps;
+const tourName = () => (guidesOf(chip)[st.guide] || {}).name || '';
+function guideMenu() {
+  const gs = guidesOf(chip), el = $('#guidepick');
+  el.innerHTML = `<span class="ui-select"><select id="guidesel" aria-label="Guide">${gs.map((g, n) => `<option value="${n}"${n === st.guide ? ' selected' : ''}>${esc(g.name)}</option>`).join('')}</select></span>`;
+  if (window.ui) window.ui.init(el);
+  $('#guidesel').addEventListener('change', e => { st.guide = +e.target.value; st.tour = -1; tourList(); writeHash(); });
+}
 // The guided path lives in a panel at the left of the model. It folds away; without it you are just exploring.
 // The list of steps and the controls at its foot never move: only the text of the current step opens under its title.
 function tourList() {
-  const steps = chip.tour || [];
-  $('#tourname').textContent = tourName();
+  const steps = guideSteps();
+  guideMenu();
   $('#tsteps').innerHTML = steps.map((x, n) => `<li data-n="${n}"><button type="button" data-n="${n}">${esc(x.title)}</button><div class="ts-text"><div><p>${x.text}</p></div></div></li>`).join('');
   $('#tourrail').hidden = !steps.length;
   if (!steps.length) setTourOpen(false);
   tourState();
 }
 function tourState() {
-  const steps = chip.tour || [], i = st.tour, on = i >= 0;
+  const steps = guideSteps(), i = st.tour, on = i >= 0;
   $('#tsteps').querySelectorAll('li').forEach(li => { const n = +li.dataset.n; li.classList.toggle('cur', n === i); li.classList.toggle('done', on && n < i); });
   $('#tcount').textContent = on ? `${i + 1} / ${steps.length}` : `${steps.length} steps`;
   $('#tprev').disabled = !on || i <= 0; $('#tnext').disabled = on && i >= steps.length - 1;
@@ -480,12 +493,13 @@ $('#tsteps').addEventListener('click', e => { const b = e.target.closest('button
 /* ---------- Chip ---------- */
 function setChip(id, o) {
   if (!CHIPS[id]) id = CHIP_ORDER[0];
-  chip = CHIPS[id]; st.chip = id; st.gen = (o && chip.gens.includes(o.gen) && o.gen) || chip.gens[0]; st.tour = -1; st.stop = null; st.focus = null;
+  chip = CHIPS[id]; st.chip = id; st.gen = (o && chip.gens.includes(o.gen) && o.gen) || chip.gens[0]; st.tour = -1; st.guide = 0; st.stop = null; st.focus = null;
+  if (o && o.guide) { const gi = guidesOf(chip).findIndex(g => g.id === o.guide); if (gi > 0) st.guide = gi; }
   sceneKind = null; lastFocus = {}; lastPkg = null; st.ex = 0; S.ghost = () => false;
   $('#srclink').href = 'sources.html#' + id;
   tourList();
   document.title = chip.name + ' · Chip explorer';
-  const stop = o && SD(o.stop) ? o.stop : chip.start || chip.order[0]; // a chip opens on its floor plan
+  const stop = o && SD(o.stop) ? o.stop : chip.start || chip.order[0]; // a chip opens on its package
   if (isStack(stop)) { buildScene('pkg'); lastPkg = { stop: SD(stop).parent, focus: null }; const pf = SD(lastPkg.stop).multi ? defaultFocus(lastPkg.stop) : SD(lastPkg.stop).focus || null; lastPkg.focus = pf; }
   go(stop, o && o.focus, Object.assign({ instant: true, keepTour: true }, o || {}));
 }
@@ -505,7 +519,7 @@ mqLight.addEventListener('change', () => { if (themePref === 'auto') setTheme('a
 function writeHash() {
   if (!st.stop) return;
   const q = [];
-  if (st.tour >= 0) q.push('tour=' + (st.tour + 1));
+  if (st.tour >= 0) { if (st.guide) q.push('guide=' + guidesOf(chip)[st.guide].id); q.push('tour=' + (st.tour + 1)); }
   else {
     if (S.scene === 'stack' && st.gen !== chip.gens[0]) q.push('gen=' + st.gen);
     if (st.cut !== 'off') q.push('cut=' + st.cut);
@@ -581,31 +595,34 @@ function viewState() {
 }
 $('#viewbtn').onclick = () => { viewOpen = !viewOpen; viewState(); };
 $('#fig').addEventListener('pointerdown', () => { if (viewOpen) { viewOpen = false; viewState(); } });
-// The drawer folds to its title line. The model frames itself in the space the panels leave free.
-let drOpen = true;
-function drawerOpen(on, quiet) {
-  drOpen = on; $('#drawer').classList.toggle('folded', !on); $('#drfold').setAttribute('aria-expanded', on);
-  $('#drfold').setAttribute('aria-label', on ? 'Fold the explanation' : 'Open the explanation');
-  if (!quiet) { try { localStorage.setItem('chipx-dr', on ? '1' : '0'); } catch (e) {} }
+// The inspector folds to its tab strip. A tab click opens it on that tab.
+let inOpen = true, inTab = 'content';
+function inspOpen(on, tab, quiet) {
+  inOpen = on; if (tab) inTab = tab;
+  $('#insp').classList.toggle('folded', !on);
+  $('#inspfold').setAttribute('aria-expanded', on); $('#inspfold').setAttribute('aria-label', on ? 'Fold the panel' : 'Open the panel'); $('#inspfold').title = on ? 'Fold the panel' : 'Open the panel';
+  document.querySelectorAll('.in-tabs [role="tab"]').forEach(b => b.setAttribute('aria-selected', on && b.dataset.tab === inTab));
+  document.querySelectorAll('.in-tab').forEach(sec => { sec.hidden = sec.dataset.tab !== inTab; });
+  if (!quiet) { try { localStorage.setItem('chipx-in', on ? '1' : '0'); } catch (e) {} }
+  insets();
 }
-$('#drfold').onclick = () => drawerOpen(!drOpen);
-$('#drtitle').onclick = () => { if (!drOpen) drawerOpen(true); };
-$('#keyfold').onclick = () => { const k = $('#keyside'), on = k.classList.toggle('folded'); $('#keyfold').setAttribute('aria-expanded', !on); insets(); };
+document.querySelector('.in-tabs').addEventListener('click', e => { const b = e.target.closest('[role="tab"]'); if (b) inspOpen(true, b.dataset.tab); });
+$('#inspfold').onclick = () => inspOpen(!inOpen);
 function insets() {
   const stg = $('#stage'), r = stg.getBoundingClientRect(); if (!r.width) return;
-  const dr = $('#drawer').getBoundingClientRect(), nav = $('#nav').getBoundingClientRect(), ks = $('#keyside').getBoundingClientRect();
-  stg.style.setProperty('--drh', Math.round(dr.height) + 'px');
-  const sheet = r.width <= 900, tsw = tsOpen && !sheet ? 16.5 * 16 + 10 : 0, kFold = $('#keyside').classList.contains('folded');
-  const ins = { l: tsw, r: kFold || r.width < 600 ? 0 : ks.width + 10, t: nav.bottom - r.top, b: r.bottom - dr.top };
-  if (sheet && tsOpen) ins.b = r.bottom - $('#tourside').getBoundingClientRect().top; // the guided path is a bottom sheet there
-  if (!dr.height) ins.b = sheet && tsOpen ? ins.b : 0;
+  const nav = $('#nav').getBoundingClientRect(), ip = $('#insp').getBoundingClientRect();
+  const sheet = r.width <= 900, tsw = tsOpen && !sheet ? 16.5 * 16 + 10 : 0;
+  // Wide: the inspector takes the right edge (only its tab strip when folded). Narrow: it is a bottom sheet, and so are the guides.
+  const ins = { l: tsw, r: !sheet && inOpen ? ip.width + 10 : 0, t: nav.bottom - r.top, b: 0 };
+  if (!inOpen && !sheet) ins.t = Math.max(ins.t, ip.bottom - r.top);
+  if (sheet) ins.b = r.bottom - (tsOpen ? $('#tourside') : $('#insp')).getBoundingClientRect().top;
+  stg.style.setProperty('--drh', Math.round(sheet ? ins.b - 10 : 0) + 'px');
   const moved = !lastIns || ['l', 'r', 't', 'b'].some(k => Math.abs(ins[k] - lastIns[k]) > 8);
   E.setInsets(ins);
   if (moved) { lastIns = ins; if (st.stop && !E.didMove()) { clearTimeout(insets.t); insets.t = setTimeout(() => frameStop(false), 60); } }
 }
 let lastIns = null;
-new ResizeObserver(insets).observe($('#drawer'));
-new ResizeObserver(insets).observe($('#keyside'));
+new ResizeObserver(insets).observe($('#insp'));
 new ResizeObserver(insets).observe($('#tourside'));
 
 // Full screen: the stage alone fills the screen. Where the browser has no element full screen (iPhone), the stage covers the page.
@@ -617,7 +634,7 @@ function toggleFs() {
   if (req) { const p = req.call(stg); if (p && p.catch) p.catch(() => { stg.classList.add('fs'); fsState(); }); }
   else { stg.classList.add('fs'); fsState(); }
 }
-function fsState() { const on = !!(document.fullscreenElement || document.webkitFullscreenElement) || $('#stage').classList.contains('fs'); $('#fsbtn').setAttribute('aria-pressed', on); $('#fsbtn').setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen'); }
+function fsState() { const on = !!(document.fullscreenElement || document.webkitFullscreenElement) || $('#stage').classList.contains('fs'); $('#fsbtn').setAttribute('aria-pressed', on); $('#fsbtn').querySelector('use').setAttribute('href', on ? '#i-min' : '#i-max'); $('#fsbtn').setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen'); }
 $('#fsbtn').onclick = toggleFs;
 document.addEventListener('fullscreenchange', fsState); document.addEventListener('webkitfullscreenchange', fsState);
 
@@ -628,11 +645,11 @@ addEventListener('resize', fitStage);
 $('#fig').addEventListener('wheel', hintDone, { passive: true });
 if (!E.init($('#fig'))) { $('#nogl').style.display = 'grid'; }
 else {
-  segHtml($('#v-chip'), 'chip', CHIP_ORDER.map(k => [k, CHIPS[k].short, CHIPS[k].vendor + ' · ' + CHIPS[k].blurb]), CHIP_ORDER[0]);
+  segHtml($('#v-chip'), 'chip', CHIP_ORDER.map(k => [k, CHIPS[k].short, CHIPS[k].vendor + ' ' + CHIPS[k].name + ' · ' + CHIPS[k].blurb, CHIPS[k].vendor]), CHIP_ORDER[0]);
   setSeg('theme', themePref, true);
-  let tsPref = null, drPref = null; try { tsPref = localStorage.getItem('chipx-ts'); drPref = localStorage.getItem('chipx-dr'); } catch (e) {}
-  setTourOpen(tsPref ? tsPref === '1' : innerWidth >= 1200 && !coarse, true); drawerOpen(drPref ? drPref === '1' : !coarse, true);
-  if (coarse || innerWidth < 1000) { $('#keyside').classList.add('folded'); $('#keyfold').setAttribute('aria-expanded', false); }
+  let tsPref = null, inPref = null; try { tsPref = localStorage.getItem('chipx-ts'); inPref = localStorage.getItem('chipx-in'); } catch (e) {}
+  setTourOpen(tsPref ? tsPref === '1' : innerWidth >= 1200 && !coarse, true);
+  inspOpen(inPref ? inPref === '1' : !(coarse && innerWidth <= 900), 'content', true);
   fromHash(); fitStage(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitStage);
   window.__chipx = { E, st, go, pickKey, probe: E.probe, cam: E.camState }; // for checks from the console
 }

@@ -459,10 +459,10 @@ export function goTo(to, b, instant) {
 }
 function applyBounds(b) {
   bounds = b;
-  // On a top-down stop a drag pans, like a map. A right drag (or two fingers) still turns the view a little.
-  const pan = !!(b && b.pan);
-  ctl.mouseButtons.LEFT = pan ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE; ctl.mouseButtons.RIGHT = pan ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
-  ctl.touches.ONE = pan ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
+  // A drag pans, like a map, on every stop, so you can move straight to a part. A right drag (or Shift and a drag,
+  // or two fingers) turns the view. The wheel and a pinch zoom toward the pointer.
+  ctl.mouseButtons.LEFT = THREE.MOUSE.PAN; ctl.mouseButtons.RIGHT = THREE.MOUSE.ROTATE;
+  ctl.touches.ONE = THREE.TOUCH.PAN; ctl.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
   if (!b) { ctl.minDistance = 0.5; ctl.maxDistance = 2000; ctl.maxPolarAngle = Math.PI * 0.49; ctl.minPolarAngle = 0; ctl.minAzimuthAngle = -Infinity; ctl.maxAzimuthAngle = Infinity; return; }
   ctl.minDistance = b.dMin; ctl.maxDistance = b.dMax; ctl.maxPolarAngle = b.polMax; ctl.minPolarAngle = b.polMin || 0;
   ctl.minAzimuthAngle = b.az != null ? -b.az : -Infinity; ctl.maxAzimuthAngle = b.az != null ? b.az : Infinity;
@@ -734,6 +734,15 @@ export function init(figEl) {
     const r = e.scale / gScale; gScale = e.scale;
     if (r > 0) zoomBy(-Math.log(r) / WK, e.clientX, e.clientY);
   });
+  const ray = new THREE.Raycaster(), plane = new THREE.Plane(), hit = new THREE.Vector3();
+  function pointAt(x, y) {
+    const h = pick(x, y);
+    if (h && h.obj) return h.obj.localToWorld(new THREE.Vector3().copy(h.p));
+    const r = renderer.domElement.getBoundingClientRect();
+    ray.setFromCamera({ x: (x - r.left) / r.width * 2 - 1, y: -((y - r.top) / r.height) * 2 + 1 }, cam);
+    plane.set(new THREE.Vector3(0, 1, 0), -ctl.target.y);
+    return ray.ray.intersectPlane(plane, hit) ? hit.clone() : null;
+  }
   function zoomBy(dy, x, y) {
     const now = performance.now();
     if (now - gT > GAP) { gLock = false; gOver = 0; gStart = null; }
@@ -746,8 +755,11 @@ export function init(figEl) {
     if (gStart === null || gStart.dir !== dir) gStart = { dir, at: atLim };
     if (!atLim) {
       gOver = 0;
-      const nd = Math.min(ctl.maxDistance, Math.max(ctl.minDistance, d * Math.exp(dy * WK)));
-      cam.position.copy(ctl.target).add(off.multiplyScalar(nd / d));
+      const nd = Math.min(ctl.maxDistance, Math.max(ctl.minDistance, d * Math.exp(dy * WK))), f = nd / d;
+      // Zoom toward the point under the pointer: the camera and its target both close in on it.
+      const P = pointAt(x, y);
+      if (P) { cam.position.sub(P).multiplyScalar(f).add(P); ctl.target.sub(P).multiplyScalar(f).add(P); }
+      else cam.position.copy(ctl.target).add(off.multiplyScalar(f));
       ctl.update(); clampTarget(); camDirty = true; userMoved = true;
       return;
     }

@@ -114,7 +114,6 @@ export default {
     if (b.part === 'simd8') return '8-bit SIMD unit ' + b.n + ' of 16';
   },
   crumb(key, b) { if (!b) return; if (b.part === 'die') return 'Die ' + b.n; if (b.part === 'core') return 'Core'; },
-  start: 'grid', // open on the floor plan
   order: ['wafer', 'grid', 'die', 'core'],
   stops: {
     wafer: { name: 'Wafer', kind: 'iso', part: 'wafer', rect: R(X0, Z0, WAF, WAF), h: 1, labels: ['pk'], margin: 1.02 },

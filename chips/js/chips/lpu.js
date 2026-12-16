@@ -128,7 +128,7 @@ const facts = [
 ];
 
 export default {
-  id: 'lpu', name: 'LPU (the TSP of Groq\'s papers)', short: 'Groq LPU', vendor: 'Groq', year: 2020,
+  id: 'lpu', name: 'LPU (the TSP of Groq\'s papers)', short: 'LPU', vendor: 'Groq', year: 2020,
   blurb: 'No HBM. 220 MiB of SRAM on the die, in 88 memory slices. Many chips.',
   gens: [], parts, facts, sources: SRC,
   tourName: 'Where is the memory?', tourTitle: 'A guided path in seven steps: the LPU has no HBM, so where do the weights live?',
@@ -145,7 +145,6 @@ export default {
     if (b.hem && (b.part === 'mxm' || b.part === 'sxm')) return b.hem + ' ' + b.part.toUpperCase();
   },
   crumb(key, b) { if (b && b.part === 'superlane') return 'Superlane ' + b.n; },
-  start: 'die', // open on the floor plan
   order: ['node', 'die', 'superlane'],
   stops: {
     node: { name: 'Node', kind: 'iso', part: 'node', rect: grow(nodeRect, 2), h: 3, labels: ['bd'], dir: [-0.22, 0.8, 0.9] },

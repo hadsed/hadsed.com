@@ -141,7 +141,6 @@ export default {
     if (b.part === 'pe') return 'Processing elements, tile ' + (b.r + 1) + ' × ' + (b.c + 1);
   },
   crumb(key, b) { if (!b) return; if (b.part === 'core') return 'NeuronCore ' + b.n; if (b.part === 'te') return 'Tensor Engine'; if (b.part === 'edge') return 'HBM edge ' + b.n; },
-  start: 'plan', // open on the floor plan
   order: ['pkg', 'plan', 'core', 'te', 'edge', 'stack'],
   stops: {
     pkg: { name: 'Package', kind: 'iso', part: 'pkg', rect: grow(all, 3), h: 3, labels: ['pk'] },
@@ -168,6 +167,7 @@ export default {
     '<b>Some AWS numbers differ between pages.</b> HBM bandwidth is 4.9 TB/s on the Trainium3 page and 4.7 TB/s in the NKI guide. CC-Cores are 20 in the diagram and 16 in the table. Both are shown.',
     '<b>A Tensor Engine is 16,384 elements.</b> It is drawn as 16 × 16 tiles. One tile stands for 8 × 8 elements.'
   ],
+  tourName: 'HBM to the Tensor Engine',
   tour: [
     { stop: 'stack', title: 'The stack', text: 'Trainium3 has four HBM3e (High Bandwidth Memory 3e) stacks, 144 GiB in total, 36 GiB each.' },
     { stop: 'stack', sel: 'phy', title: 'The PHY on the base die', text: 'All bits leave through the base die. Its PHY (physical layer circuit) is on the bottom face, on the side toward the compute die.', layer: 'base' },

@@ -191,7 +191,6 @@ export default {
     if (b.part === 'mc') return 'Memory controller, stack ' + b.n;
   },
   crumb(key, b) { if (!b) return; if (b.part === 'gpc') return 'GPC ' + b.n; if (b.part === 'sm') { const m = key.match(/t(\d)\.s(\d)/); return 'SM ' + ((+m[1] - 1) * 2 + +m[2]); } if (b.part === 'edge') return 'HBM edge ' + b.n; },
-  start: 'die', // open on the floor plan
   order: ['pkg', 'die', 'gpc', 'sm', 'edge', 'stack'],
   stops: {
     pkg: { name: 'Package', kind: 'iso', part: 'pkg', rect: grow(all, 3), h: 3, labels: ['pk'] },
@@ -219,6 +218,7 @@ export default {
     '<b>Hatched units are stand-ins.</b> SXM5 enables 132 of 144 SMs and 5 of 6 HBM sites. NVIDIA does not say which ones are off.',
     '<b>The PHY strip on the die is approximate.</b> NVIDIA draws memory controllers at the edge and no PHY.'
   ],
+  tourName: 'HBM to Tensor Cores',
   tour: [
     { stop: 'stack', title: 'The stack', text: 'The weights and the KV (key-value) cache live in DRAM (dynamic random-access memory) core dies, piled on a base die. Each H100 stack holds 16 GB. Copper TSVs (through-silicon vias) run down through every die.' },
     { stop: 'stack', sel: 'phy', title: 'The PHY on the base die', text: 'All bits leave through the base die at the bottom. Its PHY (physical layer circuit) sits on the bottom face, on the side toward the GPU. It drives 1,024 data wires.', layer: 'base' },

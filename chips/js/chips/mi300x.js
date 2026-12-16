@@ -173,7 +173,6 @@ export default {
     if (b.part === 'llc') return 'Infinity Cache on IOD ' + b.n;
   },
   crumb(key, b) { if (!b) return; if (b.part === 'xcd') return 'XCD ' + b.n; if (b.part === 'cu') return 'CU' + b.n; if (b.part === 'edge') return 'HBM edge ' + b.n; },
-  start: 'dies', // open on the floor plan
   order: ['pkg', 'dies', 'xcd', 'cu', 'edge', 'stack'],
   stops: {
     pkg: { name: 'Package', kind: 'iso', part: 'pkg', rect: grow(all, 3), h: 4, labels: ['pk'] },
@@ -203,6 +202,7 @@ export default {
     '<b>Hatched CUs are stand-ins.</b> Each XCD has 40 CUs and uses 38. AMD does not say which two are off.',
     '<b>The HBM3 interface is approximate.</b> AMD names it and does not draw it. A PHY strip and one controller per stack are drawn at the IOD edge.'
   ],
+  tourName: 'HBM to the compute units',
   tour: [
     { stop: 'stack', title: 'The stack', text: 'Each MI300X stack holds 24 GB of HBM3 (High Bandwidth Memory 3). Eight stacks give 192 GB. The DRAM (dynamic random-access memory) dies sit on a base die, joined by TSVs (through-silicon vias).' },
     { stop: 'stack', sel: 'phy', title: 'The PHY on the base die', text: 'All bits leave through the base die. Its PHY (physical layer circuit) is on the bottom face, on the side toward the I/O die. It drives 1,024 data wires at 5.2 Gbps.', layer: 'base' },

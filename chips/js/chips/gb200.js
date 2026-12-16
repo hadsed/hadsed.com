@@ -160,7 +160,7 @@ export default {
     if (b.part === 'mc') return 'HBM CTRL, stack ' + b.n + ', ' + G;
   },
   crumb(key, b) { if (!b) return; const G = /^(edge:)?A/.test(key) ? 1 : 2; if (b.part === 'pkg') return 'GPU ' + G; if (b.part === 'dies') return 'Dies'; if (b.part === 'gpc') return 'GPC ' + b.n; if (b.part === 'edge') return 'HBM edge ' + b.n; },
-  start: 'dies', // open on the floor plan
+  start: 'pkg', // a chip opens on its package
   order: ['board', 'pkg', 'dies', 'gpc', 'edge', 'stack'],
   stops: {
     board: { name: 'Superchip', kind: 'iso', part: 'board', rect: grow(boardRect, -6), h: 3, labels: ['bd'], dir: [-0.22, 0.8, 0.9] },
@@ -187,6 +187,7 @@ export default {
     '<b>The board is a schematic.</b> It follows NVIDIA\'s superchip render, turned a quarter turn. Grace, LPDDR5X and the board are not to scale.',
     '<b>The PHY strip on the die is approximate.</b> NVIDIA draws HBM CTRL blocks at the edge and no PHY.'
   ],
+  tourName: 'HBM to the GPCs',
   tour: [
     { stop: 'stack', title: 'The stack', text: 'Each Blackwell GPU has eight HBM3E (High Bandwidth Memory 3E) stacks. On GB200 that is 186 GB per GPU. The DRAM (dynamic random-access memory) dies sit on a base die, joined by TSVs (through-silicon vias).' },
     { stop: 'stack', sel: 'phy', title: 'The PHY on the base die', text: 'All bits leave through the base die. Its PHY (physical layer circuit) is on the bottom face, on the side toward the GPU die. It drives 1,024 data wires at 8 Gbps.', layer: 'base' },

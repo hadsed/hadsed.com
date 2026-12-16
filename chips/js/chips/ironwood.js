@@ -166,7 +166,7 @@ const facts = [
 ];
 
 export default {
-  id: 'ironwood', name: 'TPU7x (Ironwood)', short: 'Ironwood', vendor: 'Google', year: 2025,
+  id: 'ironwood', name: 'TPU7x (Ironwood)', short: 'TPU7x Ironwood', vendor: 'Google', year: 2025,
   blurb: 'Two logic chiplets, a SerDes chiplet, eight HBM3E stacks. Systolic arrays.',
   gens: ['hbm3e8'], genNote: 'Ironwood has eight 8-high HBM3E stacks, 24 GiB each (192 ÷ 8).',
   parts, facts, sources: SRC,
@@ -188,7 +188,6 @@ export default {
     if (b.part === 'mac') return 'Cells, tile ' + (b.r + 1) + ' × ' + (b.c + 1);
   },
   crumb(key, b) { if (!b) return; if (b.part === 'tc') return 'TensorCore ' + b.n; if (b.part === 'mxu') return 'MXU ' + b.n; if (b.part === 'edge') return 'HBM edge ' + b.n; },
-  start: 'plan', // open on the floor plan
   order: ['pkg', 'plan', 'tc', 'mxu', 'edge', 'stack'],
   stops: {
     pkg: { name: 'Package', kind: 'iso', part: 'pkg', rect: grow(all, 3), h: 3, labels: ['pk'] },
@@ -220,6 +219,7 @@ export default {
     '<b>Short names stay short.</b> The diagram prints TCS and XLU without spelling them out. So does this page.',
     '<b>An MXU is 65,536 cells.</b> It is drawn as 16 × 16 tiles. One tile stands for 16 × 16 cells.'
   ],
+  tourName: 'HBM to the MXUs',
   tour: [
     { stop: 'stack', title: 'The stack', text: 'Ironwood has eight 8-high HBM3E (High Bandwidth Memory 3E) stacks, 192 GiB in total. Each logic chiplet has four of them, 96 GiB.' },
     { stop: 'stack', sel: 'phy', title: 'The PHY on the base die', text: 'All bits leave through the base die. Its PHY (physical layer circuit) is on the bottom face, on the side toward the compute die.', layer: 'base' },

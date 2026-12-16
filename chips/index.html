@@ -22,6 +22,22 @@
 <link rel="stylesheet" href="css/site.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+    <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-arrow-l" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-max" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+    <symbol id="i-min" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M15 20v-5h5M9 20v-5H4"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M6 17v-4a3 3 0 0 1 3-3h6a3 3 0 0 0 3-3"/></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
+    <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3M11 8v6M8 11h6"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/></symbol>
+  </defs>
+</svg>
 <div class="page">
   <header class="topbar">
     <h1>Chip explorer</h1>
@@ -39,33 +55,43 @@
       <div id="nogl">This model needs WebGL, and this browser did not give it one.</div>
     </div>
     <nav class="nav float" id="nav" aria-label="Zoom stops">
-      <button class="ui-btn" id="tourrail" type="button" aria-expanded="false" aria-controls="tourside" title="Show the guided path"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12M2 8h12M2 12.5h12"/></svg>Guided path</button>
-      <button class="ui-icon" id="back" type="button" aria-label="Back one stop" title="Back one stop (Esc)">&#x2039;</button>
+      <button class="ui-btn" id="tourrail" type="button" aria-expanded="false" aria-controls="tourside" title="Show the guides"><svg class="ico" aria-hidden="true"><use href="#i-route"/></svg>Guides</button>
+      <button class="ui-icon" id="back" type="button" aria-label="Back one stop" title="Back one stop (Esc)"><svg class="ico" aria-hidden="true"><use href="#i-arrow-l"/></svg></button>
       <div class="crumbs" id="crumbs"></div>
       <span class="ui-gap"></span>
       <div class="kids" id="kids"></div>
-      <button class="ui-btn" id="viewbtn" type="button" aria-expanded="false" aria-controls="tools" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h7M12 4h2M2 12h2M7 12h7"/><circle cx="10.5" cy="4" r="1.6"/><circle cx="5.5" cy="12" r="1.6"/></svg>View</button>
+      <button class="ui-btn" id="viewbtn" type="button" aria-expanded="false" aria-controls="tools" hidden><svg class="ico" aria-hidden="true"><use href="#i-sliders"/></svg>View</button>
       <button class="ui-btn" id="reset" type="button" title="Back to the framing of this stop (R)" hidden>Reset view</button>
-      <button class="ui-icon" id="fsbtn" type="button" aria-pressed="false" aria-label="Full screen" title="Full screen (F)"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
+      <button class="ui-icon" id="fsbtn" type="button" aria-pressed="false" aria-label="Full screen" title="Full screen (F)"><svg class="ico" aria-hidden="true"><use href="#i-max"/></svg></button>
     </nav>
-    <aside class="tourside float" id="tourside" aria-label="Guided path" hidden>
+    <aside class="tourside float" id="tourside" aria-label="Guides" hidden>
       <div class="ts-head">
-        <span class="ui-label">Guided path</span>
-        <button class="ui-icon" id="tourfold" type="button" aria-label="Hide the guided path" title="Hide the guided path">&#x2715;</button>
+        <span class="ui-label">Guides</span>
+        <button class="ui-icon" id="tourfold" type="button" aria-label="Hide the guides" title="Hide the guides"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
-      <p class="ts-name" id="tourname"></p>
+      <div class="ts-pick" id="guidepick"></div>
       <ol class="ts-steps" id="tsteps"></ol>
       <div class="ts-foot">
-        <span class="ui-step"><button class="ui-icon" id="tprev" type="button" aria-label="Previous step">&#x2039;</button><output id="tcount"></output><button class="ui-icon" id="tnext" type="button" aria-label="Next step">&#x203a;</button></span>
+        <span class="ui-step"><button class="ui-icon" id="tprev" type="button" aria-label="Previous step"><svg class="ico" aria-hidden="true"><use href="#i-chev-l"/></svg></button><output id="tcount"></output><button class="ui-icon" id="tnext" type="button" aria-label="Next step"><svg class="ico" aria-hidden="true"><use href="#i-chev-r"/></svg></button></span>
         <button class="ui-btn glow" id="tstart" type="button">Start</button>
         <button class="ui-btn" id="tend" type="button" hidden>End</button>
       </div>
     </aside>
     <div class="hint" id="hint" role="status"></div>
     <p class="modeline" id="mode"></p>
-    <aside class="keyside float" id="keyside" aria-label="Parts in this view">
-      <button class="ks-head" id="keyfold" type="button" aria-expanded="true" aria-controls="parts"><span class="ui-label">In this view</span><span class="chev" aria-hidden="true">&#x2304;</span></button>
-      <div class="parts" id="parts"></div>
+    <aside class="inspector float" id="insp" aria-label="About this view">
+      <div class="in-tabs" role="tablist">
+        <button type="button" role="tab" data-tab="content" aria-selected="true">Content</button>
+        <button type="button" role="tab" data-tab="data" aria-selected="false">Data<b id="datan"></b></button>
+        <button type="button" role="tab" data-tab="legend" aria-selected="false">Legend<b id="legn"></b></button>
+        <span class="ui-gap"></span>
+        <button class="ui-icon" id="inspfold" type="button" aria-expanded="true" aria-label="Fold the panel" title="Fold the panel"><svg class="ico" aria-hidden="true"><use href="#i-panel"/></svg></button>
+      </div>
+      <div class="in-body">
+        <section class="in-tab" data-tab="content" role="tabpanel"><div class="in-title" id="drtitle"></div><div class="in-text" id="info" aria-live="polite"></div></section>
+        <section class="in-tab" data-tab="data" role="tabpanel" hidden><div id="data"></div></section>
+        <section class="in-tab" data-tab="legend" role="tabpanel" hidden><div class="parts" id="parts"></div></section>
+      </div>
     </aside>
     <div class="ui-bar float viewpop" id="tools" hidden>
       <span class="ui-field" id="f-gen" hidden><span class="ui-label">Stack</span>
@@ -81,13 +107,6 @@
       <span class="ui-field" id="f-cam" hidden><span class="ui-label">Camera</span>
         <div class="ui-seg" data-name="cam" id="v-cam"><button value="iso" aria-pressed="true">Angled</button><button value="front">Front</button><button value="side">Side</button><button value="top">Top</button></div></span>
     </div>
-    <section class="drawer float" id="drawer" aria-label="Explanation">
-      <div class="dr-head">
-        <div class="dr-title" id="drtitle"></div>
-        <button class="ui-icon" id="drfold" type="button" aria-expanded="true" aria-controls="info" aria-label="Fold the explanation" title="Fold the explanation">&#x2304;</button>
-      </div>
-      <div class="dr-body" id="info" aria-live="polite"></div>
-    </section>
   </div>
 
   <footer class="foot"><a href="sources.html" id="srclink">Numbers and sources</a></footer>

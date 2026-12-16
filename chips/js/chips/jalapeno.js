@@ -127,7 +127,6 @@ export default {
     if (b.part === 'hbmif') return 'HBM4 interface block, stack ' + b.n;
   },
   crumb(key, b) { if (!b) return; if (b.part === 'slice') return 'Core slice ' + b.n; if (b.part === 'edge') return 'HBM edge ' + b.n; },
-  start: 'plan', // open on the floor plan
   order: ['pkg', 'plan', 'slice', 'edge', 'stack'],
   stops: {
     pkg: { name: 'Package', kind: 'iso', part: 'pkg', rect: grow(all, 3), h: 3, labels: ['pk'] },
@@ -156,6 +155,7 @@ export default {
     '<b>Unlabeled things stay unlabeled.</b> The dark edge blocks, the spine, PM_0 to PM_3, pcie_ss and max_ss are drawn where the slide shows them. What they are is not stated. The text says where I am guessing.',
     '<b>Inside a core slice is a concept.</b> Slide 30 lists the engines of a core. It is not a layout.'
   ],
+  tourName: 'HBM to the core slices',
   tour: [
     { stop: 'stack', title: 'The stack', text: 'Jalapeño has six HBM4 (High Bandwidth Memory 4) stacks, 216 GiB in total. HBM4 doubles the data wires to 2,048 per stack.' },
     { stop: 'stack', sel: 'phy', title: 'The PHY on the base die', text: 'All bits leave through the base die. Its PHY (physical layer circuit) is on the bottom face, on the side toward the compute die. Samsung gives over 8 × 4 mm for the PHY of its HBM4 base die. OpenAI\'s slides do not say whose HBM4 this is.', layer: 'base' },
