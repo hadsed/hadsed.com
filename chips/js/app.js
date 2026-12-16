@@ -435,7 +435,7 @@ document.addEventListener('ui:change', e => apply(e.detail.name, e.detail.value)
 /* ---------- Guided path: how HBM connects ---------- */
 function tourGo(i) {
   const steps = chip.tour || []; if (!steps[i]) return;
-  if (!tsOpen) setTourOpen(true);
+  if (!tsOpen) setTourOpen(true, true);
   st.tour = i; const s = steps[i], stack = isStack(s.stop);
   go(s.stop, s.focus, { keepTour: true, ex: stack ? (s.ex != null ? s.ex : 0) : undefined, cut: s.cut, layer: s.layer, sel: s.sel });
 }
@@ -587,6 +587,9 @@ function insets() {
   stg.style.setProperty('--drh', Math.round(dr.height) + 'px');
   const phone = r.width < 600, tsw = tsOpen && !phone ? 16.5 * 16 + 10 : 0;
   const ins = { l: tsw, r: phone ? 0 : ks.width + 10, t: nav.bottom - r.top, b: r.bottom - dr.top };
+  // A control bar that spans most of the free width takes its rows out of the framing too.
+  const tb = $('#tools').getBoundingClientRect();
+  if (tb.height && tb.width > 0.5 * (r.width - ins.l - ins.r)) { if (tb.top < dr.top - tb.bottom) ins.t = tb.bottom - r.top; else ins.b = r.bottom - tb.top; }
   const moved = !lastIns || ['l', 'r', 't', 'b'].some(k => Math.abs(ins[k] - lastIns[k]) > 8);
   E.setInsets(ins);
   if (moved) { lastIns = ins; if (st.stop && !E.didMove()) { clearTimeout(insets.t); insets.t = setTimeout(() => frameStop(false), 60); } }
@@ -594,6 +597,7 @@ function insets() {
 let lastIns = null;
 new ResizeObserver(insets).observe($('#drawer'));
 new ResizeObserver(insets).observe($('#keyside'));
+new ResizeObserver(insets).observe($('#tools'));
 
 // Full screen: the stage alone fills the screen. Where the browser has no element full screen (iPhone), the stage covers the page.
 function toggleFs() {
@@ -619,7 +623,7 @@ else {
   setSeg('theme', themePref, true);
   let tsPref = null, drPref = null; try { tsPref = localStorage.getItem('chipx-ts'); drPref = localStorage.getItem('chipx-dr'); } catch (e) {}
   setTourOpen(tsPref ? tsPref === '1' : innerWidth >= 1200, true); drawerOpen(drPref ? drPref === '1' : innerWidth >= 600, true);
-  if (innerWidth < 600) { $('#keyside').classList.add('folded'); $('#keyfold').setAttribute('aria-expanded', false); }
+  if (innerWidth < 1000 && innerHeight > innerWidth) { $('#keyside').classList.add('folded'); $('#keyfold').setAttribute('aria-expanded', false); }
   fromHash(); fitStage(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitStage);
   window.__chipx = { E, st, go, pickKey, probe: E.probe, cam: E.camState }; // for checks from the console
 }
