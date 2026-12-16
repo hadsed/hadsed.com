@@ -8,7 +8,7 @@ const $ = s => document.querySelector(s), S = E.S;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const PEEL = { all: 3, core: 2, base: 1, interp: 0 };
 
-const st = { chip: null, stop: null, focus: null, gen: null, ex: 1, cut: 'off', layer: 'all', pl: 'all', cam: 'iso', tour: -1 };
+const st = { chip: null, stop: null, focus: null, gen: null, ex: 0, cut: 'off', layer: 'all', pl: 'all', cam: 'iso', tour: -1 };
 let chip = null, built = null, sceneKind = null, sceneGen = null, detailOf = [], lastFocus = {}, lastPkg = null, mute = false, cutsNow = {};
 
 /* ---------- Blocks and the stop tree ---------- */
@@ -122,6 +122,12 @@ function go(stopId, focus, o) {
   if (!o.keepTour && st.tour >= 0) { st.tour = -1; }
   E.select(null);
   const fresh = sceneKind !== kind || (kind === 'stack' && sceneGen !== st.gen) || o.rebuild;
+  // A change of scene (package to stack and back) fades the model out, builds, and fades the new one in while the camera eases closer.
+  if (fresh && sceneKind && !o.instant && !o.veiled && !reduceMo) {
+    $('#veil').classList.add('on'); clearTimeout(go.t);
+    go.t = setTimeout(() => go(stopId, focus, Object.assign({}, o, { veiled: true, keepTour: true })), 190);
+    return;
+  }
   if (o.ex != null) st.ex = o.ex;
   if (fresh) buildScene(kind);
   if (kind === 'pkg') {
@@ -137,7 +143,8 @@ function go(stopId, focus, o) {
   } else focus = null;
   st.stop = stopId; st.focus = focus; S.stop = stopId;
   const top = kind === 'pkg' && sd.kind === 'top';
-  S.glassK = top ? 0.2 : 1; S.dimK = top ? 0 : 0.8; S.fpDepth = top ? 99 : 0;
+  S.glassT = top ? 0.2 : 1; S.dimT = top ? 0 : 0.8; S.fpDepthT = top ? 99 : 0;
+  if (fresh || o.instant) { S.glassK = S.glassT; S.dimK = S.dimT; S.fpDepth = S.fpDepthT; }
   S.showCls = new Set(kind === 'stack' ? ['phy'] : sd.labels || []);
   st.pl = o.pl || sd.layer || 'all'; setGhost();
   st.layer = kind === 'stack' ? (o.layer || 'all') : 'all'; S.peel = PEEL[st.layer];
@@ -147,6 +154,7 @@ function go(stopId, focus, o) {
   E.focusRim(kind === 'pkg' && sd.multi ? focus : null);
   E.applyVis(); E.setCut(st.cut === 'off' ? null : st.cut, fresh || o.instant);
   frameStop(o.instant || fresh);
+  if (o.veiled) { E.backOff(1.14); frameStop(false); requestAnimationFrame(() => $('#veil').classList.remove('on')); }
   if (o.sel) pickKey(o.sel, true);
   render(); writeHash();
 }
@@ -172,7 +180,7 @@ function pickKey(key, quiet) {
     if (keys.length === 1) key = keys[0]; else S.alias[key] = keys;
   }
   E.select(key && !(S.sel === key && !quiet) ? key : null);
-  info(); listState();
+  info(); listState(); writeHash();
 }
 S.onPick = (id, anchor) => {
   if (!id) { E.select(null); info(); listState(); return; }
@@ -232,39 +240,54 @@ function srcLine(p) {
   const s = Array.isArray(p.s) ? p.s.map(x => A(x[1], x[0])).join(', ') : p.s + '. Links on the <a href="sources.html">sources page</a>';
   return `<p class="src">Source: ${s}${p.f ? '. Figure: ' + p.f : ''}.</p>`;
 }
+// The explanation drawer: a title line, then the text and actions at the left and the numbers at the right.
+// A change of subject crossfades, so the drawer never jumps from one text to the next.
+let infoSig = '';
+function drawer(title, left, right) {
+  const sig = title + left + right; if (sig === infoSig) return; infoSig = sig;
+  const t = $('#drtitle'), b = $('#info'), put = () => {
+    t.innerHTML = title; b.innerHTML = `<div class="col">${left}</div><div class="col">${right}</div>`; b.scrollTop = 0;
+    bindActs(); bindMore(); t.classList.remove('swap'); b.classList.remove('swap');
+  };
+  if (reduceMo || !t.innerHTML) return put();
+  t.classList.add('swap'); b.classList.add('swap'); clearTimeout(drawer.t); drawer.t = setTimeout(put, 120);
+}
 function info() {
-  const el = $('#info'), g = genOf(), sd = SD(st.stop);
+  const g = genOf(), sd = SD(st.stop);
   const key = S.sel || (S.scene === 'pkg' ? st.focus : null);
-  let part = key ? partFor(key) : sd.part, p = part && P(part), h = '';
+  let part = key ? partFor(key) : sd.part, p = part && P(part);
   if (!p && S.scene === 'stack') {
     const rows = [...PARTS.core.k({ g }).slice(0, 3), PARTS.base.k({ g })[0], PARTS.mold.k({ g })[0]];
-    el.innerHTML = `<p class="kind">${esc(chip.name)} · stack view</p><h3>${g.name}</h3>` + textHtml(`One HBM stack next to the edge of the processor die. ${chip.genNote || ''}`) + `<p class="how">Click a part to see where it sits. The rest fades. Use Section and Layers to look inside.</p>` + dl(rows);
-    bindMore(); return;
+    return drawer(`<p class="kind">${esc(chip.name)} · stack view</p><h3>${g.name}</h3>`, textHtml(`One HBM (high bandwidth memory) stack next to the edge of the processor die. ${chip.genNote || ''}`) + `<p class="how">${coarse ? 'Tap' : 'Click'} a part to see where it sits. Use Section and Layers to look inside.</p>`, dl(rows));
   }
-  if (!p) { el.innerHTML = `<h3>${esc(key ? S.nameOf(key) : sd.name)}</h3><p class="how">No explanation is written for this part yet.</p>` + acts(key); bindActs(); return; }
+  if (!p) return drawer(`<h3>${esc(key ? S.nameOf(key) : sd.name)}</h3>`, '<p class="how">No explanation is written for this part yet.</p>' + acts(key), '');
   const blk = key && !key.startsWith('part:') ? B(key) || B(built.upOf && built.upOf[key]) : null;
   const name = key ? S.nameOf(key) : p.n, many = key && S.alias[key] && key.startsWith('part:') ? S.alias[key].length : 0;
-  h += `<p class="kind${S.sel ? ' on' : ''}">${S.sel ? 'Selected · ' : ''}${esc(chip.name)} · ${esc(sd.name)}</p><h3>${esc(name)}</h3>`;
-  if (name !== p.n) h += `<p class="what">${esc(p.n)}</p>`;
-  if (many) h += `<p class="what">${many} highlighted in this view</p>`;
-  h += textHtml(p.t) + acts(key) + dl(p.k ? p.k({ g, chip, scene: S.scene, block: blk }) : []) + srcLine(p);
-  el.innerHTML = h; bindActs(); bindMore(); $('.panel').scrollTop = 0;
+  let left = '';
+  if (name !== p.n) left += `<p class="what">${esc(p.n)}</p>`;
+  if (many) left += `<p class="what">${many} highlighted in this view</p>`;
+  left += textHtml(p.t) + acts(key);
+  drawer(`<h3>${esc(name)}</h3><p class="kind${S.sel ? ' on' : ''}">${S.sel ? 'Selected · ' : ''}${esc(sd.name)}</p>`, left, dl(p.k ? p.k({ g, chip, scene: S.scene, block: blk }) : []) + srcLine(p));
 }
 // An opened section stays open from part to part, until it is closed again.
 function bindMore() { $('#info').querySelectorAll('details[data-more]').forEach(d => d.addEventListener('toggle', () => { moreOpen[d.dataset.more] = d.open; })); }
 function acts(key) {
   let h = '<div class="acts">';
   const t = key && S.sel ? navTarget(key) : null, part = key ? partFor(key) : null;
-  if (t && t.how === 'in') h += `<button class="ui-btn glow" type="button" data-act="in">Zoom in: ${esc(crumbName(t.stop, t.focus))}</button>`;
-  if (S.scene === 'pkg' && chip.stops.stack && ['stack', 'edge', 'phy', 'phyx', 'wires', 'base'].includes(part)) h += '<button class="ui-btn' + (t ? '' : ' glow') + '" type="button" data-act="stack">Open the stack view</button>';
+  if (t && t.how === 'in') h += `<button class="ui-btn glow" type="button" data-act="in">Zoom into ${esc(crumbName(t.stop, t.focus))}</button>`;
+  if (S.scene === 'pkg' && chip.stops.stack && STACK_VIEW[part]) h += '<button class="ui-btn' + (t ? '' : ' glow') + '" type="button" data-act="stack">See it in the stack view</button>';
   if (S.sel) h += '<button class="ui-btn" type="button" data-act="clear">Clear selection</button>';
   return h + '</div>';
 }
+// "See it in the stack view": the stack view opens on the same thing, with it lit, cut where it shows best.
+const STACK_VIEW = { stack: {}, edge: { cut: 'phy' }, phy: { sel: 'phy', cut: 'phy' }, phyx: { sel: 'phyx', cut: 'phy' }, wires: { sel: 'wires', cut: 'phy' },
+  base: { sel: 'base', layer: 'base' }, tsv: { sel: 'tsv', cut: 'tsv' }, core: { sel: 'core' } };
+function openStack(part) { const v = STACK_VIEW[part] || {}; go('stack', null, { cut: v.cut, layer: v.layer, sel: v.sel, ex: 0 }); }
 function bindActs() {
   $('#info').querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
     const a = b.dataset.act;
     if (a === 'clear') pickKey(null);
-    else if (a === 'stack') go('stack');
+    else if (a === 'stack') openStack(partFor(S.sel || st.focus || ''));
     else { const t = navTarget(S.sel); if (t) go(t.stop, t.focus); }
   });
 }
@@ -277,8 +300,8 @@ function partsList() {
     E.blocks().forEach(b => { if (!f || isDesc(b, f)) add(b.part, b.key); });
     if (!f || (sd.labels || []).length || sd.kind !== 'top') E.leaderKeys().forEach(k => add(E.partOf(k), k));
   }
-  $('#parts').innerHTML = seen.slice(0, 28).map(([part, key]) =>
-    `<button type="button" data-part="${esc(part)}" aria-pressed="false"><i class="ui-swatch" style="--c:${E.colorOf(key)}"></i>${esc(P(part).n)}</button>`).join('');
+  $('#parts').innerHTML = seen.slice(0, 40).map(([part, key]) =>
+    `<button type="button" class="ui-chip" data-part="${esc(part)}" aria-pressed="false" style="--c:${E.colorOf(key)}">${esc(P(part).n)}</button>`).join('');
   listState();
 }
 function listState() {
@@ -288,15 +311,30 @@ function listState() {
 $('#parts').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const part = b.dataset.part;
+  E.setHover(null);
   if (S.sel && partFor(S.sel) === part) return pickKey(null);
   if (S.scene === 'stack') {
     if (!E.keyPeeled(part)) setSeg('layer', 'all');
     if (part === 'mold' && st.ex) setSeg('ex', '0');
     return pickKey(part, true);
   }
-  pickKey('part:' + part, true);
-  if ($('#info').getBoundingClientRect().top < 0) $('#info').scrollIntoView({ block: 'start' });
+  pickKey('part:' + part, true); drawerOpen(true);
 });
+// Two-way highlight: a key lights its part in the model, and a part under the pointer lights its key.
+function partKeys(part) {
+  if (S.scene === 'stack') return [part];
+  const f = st.focus; let keys = E.allKeys().filter(k => E.partOf(k) === part);
+  if (f) { const inside = keys.filter(k => { const b = B(k); return !b || isDesc(b, f); }); if (inside.length) keys = inside; }
+  return keys;
+}
+$('#parts').addEventListener('pointerover', e => {
+  const b = e.target.closest('button[data-part]'); if (!b || e.pointerType === 'touch') return;
+  const keys = partKeys(b.dataset.part); if (!keys.length) return;
+  S.alias['hover:' + b.dataset.part] = keys; E.setHover('hover:' + b.dataset.part); keyHov(b.dataset.part);
+});
+$('#parts').addEventListener('pointerleave', () => { E.setHover(null); keyHov(null); });
+function keyHov(part) { [...$('#parts').children].forEach(b => b.classList.toggle('hov', b.dataset.part === part)); }
+S.onHover = id => keyHov(id ? partFor(id) : null);
 
 /* ---------- Stops row: where you are, and where you can go ---------- */
 function renderNav() {
@@ -329,7 +367,7 @@ S.onMove = () => { $('#reset').hidden = !E.didMove(); };
 /* ---------- Controls that depend on the stop ---------- */
 function segHtml(el, name, opts, value) {
   el.dataset.name = name;
-  el.innerHTML = opts.map(([v, t]) => `<button value="${v}" aria-pressed="${v === value}">${esc(t)}</button>`).join('');
+  el.innerHTML = opts.map(([v, t, tip]) => `<button value="${v}" aria-pressed="${v === value}"${tip ? ` title="${esc(tip)}"` : ''}>${esc(t)}</button>`).join('');
   mute = true; if (window.ui) window.ui.init(el.parentNode); mute = false;
 }
 function setSeg(name, value, quiet) {
@@ -350,7 +388,7 @@ function renderTools() {
     setSeg('pcut', st.cut, true);
     if (chip.layers) segHtml($('#v-pl'), 'pl', chip.layers, st.pl);
   }
-  $('#tools').hidden = ![...$('#tools').children].some(c => !c.hidden);
+  $('#tools').hidden = ![...$('#tools').children].some(c => !c.hidden && !c.matches('.scale:empty'));
   dispatchEvent(new Event('resize')); // the kit places its thumbs again
 }
 function modeText() {
@@ -358,19 +396,16 @@ function modeText() {
   if (d) a.push(d.txt);
   if (S.scene === 'stack' && st.layer !== 'all') a.push({ core: 'Showing one core die and what is below it', base: 'Showing the base die and what is below it', interp: 'Showing the interposer and what is below it' }[st.layer]);
   if (S.scene === 'pkg' && st.pl !== 'all' && chip.layers) a.push(chip.layers.find(l => l[0] === st.pl)[1] + ' in full colour, the rest faded');
-  $('#mode').textContent = a.join(' · ');
-  $('#scale').textContent = S.scene === 'stack' ? cap1(built.scale) + '.' : sd.kind === 'top' ? (chip.topNote || 'Top view, through the back of the die.') + (chip.hatchNote ? ' ' + cap1(chip.hatchNote) + '.' : '') : chip.isoNote || 'Heights drawn 4× real. Dies on bumps drawn as glass.';
-  $('#legend').hidden = S.scene === 'stack'; // the stack view has its own parts, listed in the panel
+  $('#mode').textContent = a.join(' · '); $('#tools').hidden = ![...$('#tools').children].some(c => !c.hidden && !c.matches('.scale:empty'));
   const kind = S.scene === 'stack' ? 'stack' : sd.kind === 'top' ? 'top' : 'iso', zoomable = kidsOf(st.stop).length > 0;
-  const tap = coarse ? 'Tap' : 'Click', zoom = coarse ? 'Pinch to zoom.' : 'Scroll to zoom.';
+  const tap = coarse ? 'Tap' : 'Click', zoom = coarse ? 'Pinch to zoom.' : 'Scroll or pinch to zoom.';
   const move = kind === 'stack' ? `Drag to turn. ${zoom} ${tap} a part to read about it.`
     : `${tap} a block to ${zoomable ? 'zoom in' : 'read about it'}. Drag to ${kind === 'top' ? 'pan' : 'turn'}. ${zoom}`;
-  $('#helpmove').textContent = move + (S.scene === 'pkg' ? ' A stop limits how far you can move. To go deeper, pick a block or a "Zoom in to" button. To go back, use Back or the path of stops.' + (coarse ? '' : ' Scrolling on past the limit also steps one stop in or out.') : '');
   $('#hint').textContent = move; $('#hint').classList.toggle('gone', hintSeen.has(kind)); hintKind = kind;
 }
 const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1).replace(/ · /g, '. ').replace(/\. ([a-z])/g, (m, c) => '. ' + c.toUpperCase());
 // The hint of each kind of view shows until the model is first touched in that kind of view.
-const coarse = matchMedia('(pointer: coarse)').matches;
+const coarse = matchMedia('(pointer: coarse)').matches, reduceMo = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let hintKind = null, hintSeen = new Set();
 try { hintSeen = new Set(JSON.parse(localStorage.getItem('chipx-hints') || '[]')); } catch (e) {}
 function hintDone() {
@@ -378,9 +413,7 @@ function hintDone() {
   hintSeen.add(hintKind); $('#hint').classList.add('gone');
   try { localStorage.setItem('chipx-hints', JSON.stringify([...hintSeen])); } catch (e) {}
 }
-function setHelp(on) { $('#help').hidden = !on; $('#helpbtn').setAttribute('aria-expanded', on); }
-$('#helpbtn').onclick = () => setHelp($('#help').hidden);
-function render() { renderNav(); renderTools(); modeText(); info(); partsList(); tourCard(); }
+function render() { renderNav(); renderTools(); modeText(); info(); partsList(); tourState(); }
 
 function apply(name, value) {
   if (mute) return;
@@ -402,34 +435,56 @@ document.addEventListener('ui:change', e => apply(e.detail.name, e.detail.value)
 /* ---------- Guided path: how HBM connects ---------- */
 function tourGo(i) {
   const steps = chip.tour || []; if (!steps[i]) return;
+  if (!tsOpen) setTourOpen(true);
   st.tour = i; const s = steps[i], stack = isStack(s.stop);
-  go(s.stop, s.focus, { keepTour: true, ex: stack ? (s.ex != null ? s.ex : 1) : undefined, cut: s.cut, layer: s.layer, sel: s.sel });
+  go(s.stop, s.focus, { keepTour: true, ex: stack ? (s.ex != null ? s.ex : 0) : undefined, cut: s.cut, layer: s.layer, sel: s.sel });
 }
 const tourName = () => chip.tourName || 'How does HBM connect?';
-function tourCard() {
-  const el = $('#tour'), steps = chip.tour || [], i = st.tour;
-  el.hidden = i < 0; $('#tourbtn').setAttribute('aria-pressed', i >= 0);
-  if (i < 0) return;
-  const s = steps[i];
-  el.innerHTML = `<div class="steps" aria-hidden="true">${steps.map((x, n) => `<i${n <= i ? ' class="on"' : ''}></i>`).join('')}</div><p class="kind">${esc(tourName())} · step ${i + 1} of ${steps.length}</p><h3>${esc(s.title)}</h3><p>${s.text}</p>
-    <div class="acts"><button class="ui-btn" type="button" data-t="-1"${i ? '' : ' disabled'}>Back</button><button class="ui-btn glow" type="button" data-t="1"${i < steps.length - 1 ? '' : ' disabled'}>Next</button><button class="ui-btn" type="button" data-t="0">End the path</button></div>`;
-  el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const d = +b.dataset.t; if (!d) { st.tour = -1; tourCard(); writeHash(); } else tourGo(i + d); });
+// The guided path lives in a panel at the left of the model. It folds away; without it you are just exploring.
+// The list of steps and the controls at its foot never move: only the text of the current step opens under its title.
+function tourList() {
+  const steps = chip.tour || [];
+  $('#tourname').textContent = tourName();
+  $('#tsteps').innerHTML = steps.map((x, n) => `<li data-n="${n}"><button type="button" data-n="${n}">${esc(x.title)}</button><div class="ts-text"><div><p>${x.text}</p></div></div></li>`).join('');
+  $('#tourrail').hidden = !steps.length;
+  if (!steps.length) setTourOpen(false);
+  tourState();
 }
-$('#tourbtn').onclick = () => { if (st.tour >= 0) { st.tour = -1; tourCard(); writeHash(); } else tourGo(0); };
+function tourState() {
+  const steps = chip.tour || [], i = st.tour, on = i >= 0;
+  $('#tsteps').querySelectorAll('li').forEach(li => { const n = +li.dataset.n; li.classList.toggle('cur', n === i); li.classList.toggle('done', on && n < i); });
+  $('#tcount').textContent = on ? `${i + 1} / ${steps.length}` : `${steps.length} steps`;
+  $('#tprev').disabled = !on || i <= 0; $('#tnext').disabled = on && i >= steps.length - 1;
+  $('#tstart').hidden = on; $('#tend').hidden = !on;
+  const cur = $('#tsteps').querySelector('li.cur'), list = $('#tsteps'); if (cur && !$('#tourside').hidden) list.scrollTo({ top: Math.max(0, cur.offsetTop - list.offsetTop - 8), behavior: reduceMo ? 'auto' : 'smooth' });
+}
+function tourEnd() { st.tour = -1; tourState(); writeHash(); }
+let tsOpen = false;
+function setTourOpen(on, quiet) {
+  tsOpen = on; const ts = $('#tourside'), stg = $('#stage');
+  $('#tourrail').setAttribute('aria-expanded', on);
+  if (on) { ts.hidden = false; ts.classList.add('opening'); requestAnimationFrame(() => requestAnimationFrame(() => ts.classList.remove('opening'))); stg.classList.add('ts-open'); }
+  else { stg.classList.remove('ts-open'); if (quiet || reduceMo) ts.hidden = true; else { ts.classList.add('closing'); setTimeout(() => { if (!tsOpen) ts.hidden = true; ts.classList.remove('closing'); }, 280); } }
+  insets();
+  if (!quiet) { try { localStorage.setItem('chipx-ts', on ? '1' : '0'); } catch (e) {} }
+}
+$('#tourrail').onclick = () => setTourOpen(true);
+$('#tourfold').onclick = () => setTourOpen(false);
+$('#tstart').onclick = () => tourGo(0);
+$('#tend').onclick = tourEnd;
+$('#tprev').onclick = () => tourGo(st.tour - 1);
+$('#tnext').onclick = () => tourGo(st.tour + 1);
+$('#tsteps').addEventListener('click', e => { const b = e.target.closest('button[data-n]'); if (b) tourGo(+b.dataset.n); });
 
 /* ---------- Chip ---------- */
 function setChip(id, o) {
   if (!CHIPS[id]) id = CHIP_ORDER[0];
   chip = CHIPS[id]; st.chip = id; st.gen = (o && chip.gens.includes(o.gen) && o.gen) || chip.gens[0]; st.tour = -1; st.stop = null; st.focus = null;
-  sceneKind = null; lastFocus = {}; lastPkg = null; st.ex = 1; S.ghost = () => false;
-  $('#blurb').textContent = chip.vendor + ' · ' + chip.blurb;
-  $('#legend').innerHTML = chip.legend.map(([c, t]) => `<span><i${c === 'off' ? ' class="off"' : ''} style="background:${E.hex(E.C[c])}"></i>${esc(t)}</span>`).join('');
-  $('#notes').innerHTML = chip.notes.map(n => `<li>${n}</li>`).join('');
+  sceneKind = null; lastFocus = {}; lastPkg = null; st.ex = 0; S.ghost = () => false;
   $('#srclink').href = 'sources.html#' + id;
-  $('#tourname').textContent = tourName(); $('#tourbtn').title = chip.tourTitle || 'A guided path in ' + (chip.tour || []).length + ' steps, from an HBM stack to a compute unit';
-  $('#notes2').hidden = !!chip.ownNotes; // the shared notes are about face-down dies on bumps and HBM stacks
+  tourList();
   document.title = chip.name + ' · Chip explorer';
-  const stop = o && SD(o.stop) ? o.stop : chip.order[0];
+  const stop = o && SD(o.stop) ? o.stop : chip.start || chip.order[0]; // a chip opens on its floor plan
   if (isStack(stop)) { buildScene('pkg'); lastPkg = { stop: SD(stop).parent, focus: null }; const pf = SD(lastPkg.stop).multi ? defaultFocus(lastPkg.stop) : SD(lastPkg.stop).focus || null; lastPkg.focus = pf; }
   go(stop, o && o.focus, Object.assign({ instant: true, keepTour: true }, o || {}));
 }
@@ -452,12 +507,16 @@ function writeHash() {
   if (st.tour >= 0) q.push('tour=' + (st.tour + 1));
   else {
     if (S.scene === 'stack' && st.gen !== chip.gens[0]) q.push('gen=' + st.gen);
-    if (S.scene === 'stack' && !st.ex) q.push('ex=0');
+    if (S.scene === 'stack' && st.ex) q.push('ex=1');
     if (st.cut !== 'off') q.push('cut=' + st.cut);
     if (st.layer !== 'all') q.push('layer=' + st.layer);
+    if (S.sel && !S.sel.startsWith('hover:')) q.push('sel=' + encodeURIComponent(S.sel));
   }
   const h = '#' + [st.chip, st.stop].concat(st.focus ? [encodeURIComponent(st.focus)] : []).join('/') + (q.length ? '?' + q.join('&') : '');
-  if (h !== location.hash) history.replaceState(null, '', location.pathname + location.search + h);
+  // A new place (chip, stop or block) is a new history entry, so Back and Forward walk the stops. Anything else edits the entry in place.
+  const place = h.split('?')[0], url = location.pathname + location.search + h;
+  if (h === location.hash) return;
+  if (place !== location.hash.split('?')[0] && !restoring && location.hash) history.pushState(null, '', url); else history.replaceState(null, '', url);
 }
 function readHash() {
   const [a, q] = location.hash.slice(1).split('?'), [c, stop, ...fs] = a.split('/').map(decodeURIComponent), o = { stop, focus: fs.length ? fs.join('/') : undefined }; // a nested focus such as d42/c120 may arrive with plain slashes
@@ -472,10 +531,21 @@ function fromHash() {
   if (tour > 0) tourGo(tour - 1);
   else if (o.part) pickKey('part:' + o.part, true);
 }
-addEventListener('hashchange', () => { const [c, o] = readHash(); if (c !== st.chip || (o.stop && o.stop !== st.stop) || (o.focus || null) !== (st.focus || null)) fromHash(); });
+// Back and Forward (or an edited link): a stop in the same chip eases there; a new chip loads at once.
+let restoring = false;
+function restore() {
+  const [c, o] = readHash(); restoring = true;
+  try {
+    if (c !== st.chip) fromHash();
+    else if ((o.stop && o.stop !== st.stop) || (o.focus || null) !== (st.focus || null)) { if (+o.tour > 0) tourGo(+o.tour - 1); else go(o.stop || chip.start || chip.order[0], o.focus, o); }
+    else if ((o.sel || null) !== (S.sel || null)) pickKey(o.sel || null, true);
+  } finally { restoring = false; }
+}
+addEventListener('popstate', restore);
+addEventListener('hashchange', restore);
 
 // A click or touch on the model takes the keyboard back from whichever control had it, so the arrow keys move in the model again.
-$('#fig').addEventListener('pointerdown', e => { if (!e.target.closest('.figtools, .help')) { hintDone(); setHelp(false); } const a = document.activeElement; if (a && a !== document.body && a.blur && !$('#fig').contains(a)) a.blur(); }, true);
+$('#fig').addEventListener('pointerdown', e => { hintDone(); const a = document.activeElement; if (a && a !== document.body && a.blur && !$('#fig').contains(a)) a.blur(); }, true);
 
 /* ---------- Keyboard ---------- */
 document.addEventListener('keydown', e => {
@@ -485,7 +555,9 @@ document.addEventListener('keydown', e => {
   if (t.closest && t.closest('input, select, textarea, dialog, [contenteditable]')) return;
   // A segmented control keeps its own arrow keys. Esc and Backspace still go back from there, so they work right after a chip switch.
   if (t.closest && t.closest('.ui-seg') && k !== 'Escape' && k !== 'Backspace') return;
-  if (k === 'Escape') { if (!$('#help').hidden) setHelp(false); else if (S.sel) pickKey(null); else if (st.tour >= 0) { st.tour = -1; tourCard(); } else back(); }
+  if (st.tour >= 0 && (k === 'ArrowRight' || k === 'ArrowLeft' || (k === ' ' && !onBtn))) { tourGo(st.tour + (k === 'ArrowLeft' ? -1 : 1)); e.preventDefault(); return; }
+  if (k === 'Escape') { if (S.sel) pickKey(null); else if (st.tour >= 0) tourEnd(); else back(); }
+  else if (k === 'f' || k === 'F') toggleFs();
   else if (k === 'Backspace') back();
   else if (k === 'ArrowLeft') step(-1);
   else if (k === 'ArrowRight') step(1);
@@ -498,15 +570,56 @@ document.addEventListener('keydown', e => {
   e.preventDefault();
 });
 
+/* ---------- Panels over the model ---------- */
+// The drawer folds to its title line. The model frames itself in the space the panels leave free.
+let drOpen = true;
+function drawerOpen(on, quiet) {
+  drOpen = on; $('#drawer').classList.toggle('folded', !on); $('#drfold').setAttribute('aria-expanded', on);
+  $('#drfold').setAttribute('aria-label', on ? 'Fold the explanation' : 'Open the explanation');
+  if (!quiet) { try { localStorage.setItem('chipx-dr', on ? '1' : '0'); } catch (e) {} }
+}
+$('#drfold').onclick = () => drawerOpen(!drOpen);
+$('#drtitle').onclick = () => { if (!drOpen) drawerOpen(true); };
+$('#keyfold').onclick = () => { const k = $('#keyside'), on = k.classList.toggle('folded'); $('#keyfold').setAttribute('aria-expanded', !on); insets(); };
+function insets() {
+  const stg = $('#stage'), r = stg.getBoundingClientRect(); if (!r.width) return;
+  const dr = $('#drawer').getBoundingClientRect(), nav = $('#nav').getBoundingClientRect(), ks = $('#keyside').getBoundingClientRect();
+  stg.style.setProperty('--drh', Math.round(dr.height) + 'px');
+  const phone = r.width < 600, tsw = tsOpen && !phone ? 16.5 * 16 + 10 : 0;
+  const ins = { l: tsw, r: phone ? 0 : ks.width + 10, t: nav.bottom - r.top, b: r.bottom - dr.top };
+  const moved = !lastIns || ['l', 'r', 't', 'b'].some(k => Math.abs(ins[k] - lastIns[k]) > 8);
+  E.setInsets(ins);
+  if (moved) { lastIns = ins; if (st.stop && !E.didMove()) { clearTimeout(insets.t); insets.t = setTimeout(() => frameStop(false), 60); } }
+}
+let lastIns = null;
+new ResizeObserver(insets).observe($('#drawer'));
+new ResizeObserver(insets).observe($('#keyside'));
+
+// Full screen: the stage alone fills the screen. Where the browser has no element full screen (iPhone), the stage covers the page.
+function toggleFs() {
+  const stg = $('#stage'), fe = document.fullscreenElement || document.webkitFullscreenElement;
+  if (fe) return (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  if (stg.classList.contains('fs')) { stg.classList.remove('fs'); return fsState(); }
+  const req = stg.requestFullscreen || stg.webkitRequestFullscreen;
+  if (req) { const p = req.call(stg); if (p && p.catch) p.catch(() => { stg.classList.add('fs'); fsState(); }); }
+  else { stg.classList.add('fs'); fsState(); }
+}
+function fsState() { const on = !!(document.fullscreenElement || document.webkitFullscreenElement) || $('#stage').classList.contains('fs'); $('#fsbtn').setAttribute('aria-pressed', on); $('#fsbtn').setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen'); }
+$('#fsbtn').onclick = toggleFs;
+document.addEventListener('fullscreenchange', fsState); document.addEventListener('webkitfullscreenchange', fsState);
+
 /* ---------- Boot ---------- */
-// The stage fills what is left of the window under the header, so the model, its controls and its caption are on one screen.
-function fitStage() { const s = $('#stage'); s.style.setProperty('--head', Math.round(s.getBoundingClientRect().top + scrollY + 14) + 'px'); }
+// The stage fills what is left of the window under the header, so the model and its panels are on one screen.
+function fitStage() { const s = $('#stage'); s.style.setProperty('--head', Math.round(s.getBoundingClientRect().top + scrollY) + 'px'); insets(); }
 addEventListener('resize', fitStage);
 $('#fig').addEventListener('wheel', hintDone, { passive: true });
 if (!E.init($('#fig'))) { $('#nogl').style.display = 'grid'; }
 else {
-  segHtml($('#v-chip'), 'chip', CHIP_ORDER.map(k => [k, CHIPS[k].short]), CHIP_ORDER[0]);
+  segHtml($('#v-chip'), 'chip', CHIP_ORDER.map(k => [k, CHIPS[k].short, CHIPS[k].vendor + ' · ' + CHIPS[k].blurb]), CHIP_ORDER[0]);
   setSeg('theme', themePref, true);
+  let tsPref = null, drPref = null; try { tsPref = localStorage.getItem('chipx-ts'); drPref = localStorage.getItem('chipx-dr'); } catch (e) {}
+  setTourOpen(tsPref ? tsPref === '1' : innerWidth >= 1200, true); drawerOpen(drPref ? drPref === '1' : innerWidth >= 600, true);
+  if (innerWidth < 600) { $('#keyside').classList.add('folded'); $('#keyfold').setAttribute('aria-expanded', false); }
   fromHash(); fitStage(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitStage);
   window.__chipx = { E, st, go, pickKey, probe: E.probe, cam: E.camState }; // for checks from the console
 }

@@ -43,7 +43,8 @@ export const S = {
   onPush: () => {},        // (dir, key): the wheel kept turning at the zoom limit of a stop. dir is 'in' or 'out'
   stop: null,              // id of the current stop. A block with an `at` list shows its label only on those stops
   fpOn: true,              // floor plan labels on
-  fpDepth: 99              // deepest block level that gets a floor plan label (0 on angled stops)
+  fpDepth: 99,             // deepest block level that gets a floor plan label (0 on angled stops)
+  glassT: null, dimT: null, fpDepthT: null // targets: set these and the frame loop eases glassK and dimK there, and fades the floor plan labels over
 };
 
 let renderer, fig, lay, fpl, ctl, cam, scene3, root, capRoot;
@@ -403,11 +404,25 @@ export function probe() {
   return labels.map(l => { v2.copy(l.p); l.obj.localToWorld(v2); v2.project(cam); mp.set(v2.x, v2.y); const h = pickNdc(); return l.id + '>' + (h ? h.id : 'none'); }).join(' ');
 }
 
+/* ---------- Insets: panels float over the model. The view centres itself, and fits, in the space they leave free. ---------- */
+let insT = { l: 0, r: 0, t: 0, b: 0 }, insC = { l: 0, r: 0, t: 0, b: 0 };
+export function setInsets(o) { insT = o; if (reduce) insC = Object.assign({}, o); camDirty = true; }
+function freeFrac() {
+  const W = fig.clientWidth || 1, H = fig.clientHeight || 1;
+  return [Math.max(0.35, (W - insT.l - insT.r) / W), Math.max(0.35, (H - insT.t - insT.b) / H)];
+}
+function applyOffset() {
+  const W = fig.clientWidth, H = fig.clientHeight; if (!W || !H) return;
+  cam.setViewOffset(W, H, (insC.r - insC.l) / 2, (insC.b - insC.t) / 2, W, H);
+}
+// Moves the camera back by k along its line of sight, at once. A scene that fades in starts a little far and eases in.
+export function backOff(k) { camAnim = null; v.copy(cam.position).sub(ctl.target).multiplyScalar(k); cam.position.copy(ctl.target).add(v); ctl.update(); camDirty = true; }
+
 /* ---------- Camera: a pose for each stop, eased, and clamped while you move inside the stop ---------- */
 const tmpCam = new THREE.PerspectiveCamera();
 // spec: { kind: 'top' | 'iso' | 'fixed', rect: { cx, cz, w, d }, h, dir, margin, pos, tgt, fov }
 export function poseFor(spec) {
-  const a = cam.aspect || 1.5, fov = spec.fov || 32;
+  const a = cam.aspect || 1.5, fov = spec.fov || 32, [fw, fh] = freeFrac();
   if (spec.kind === 'fixed') {
     const t = new THREE.Vector3(...spec.tgt), p = new THREE.Vector3(...spec.pos).sub(t);
     if (a < 1.3) p.multiplyScalar(Math.pow(1.3 / a, 0.85));
@@ -422,7 +437,7 @@ export function poseFor(spec) {
   const tv = Math.tan(fov * Math.PI / 360); let need = -Infinity;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const y of [y0, y0 + h]) {
     v.set(r.cx + sx * r.w / 2, y, r.cz + sz * r.d / 2).applyMatrix4(tmpCam.matrixWorldInverse);
-    need = Math.max(need, Math.abs(v.x) / (tv * a) + v.z, Math.abs(v.y) / tv + v.z);
+    need = Math.max(need, Math.abs(v.x) / (tv * a * fw) + v.z, Math.abs(v.y) / (tv * fh) + v.z);
   }
   const dist = (100 + need) * (spec.margin || 1.12);
   return { pos: dir.multiplyScalar(dist).add(t), tgt: t, fov, dist };
@@ -556,10 +571,29 @@ function occluded(l) {
   const h = pickNdc();
   return !!h && !hl(l.id).includes(h.id) && h.d < far - (S.scene === 'stack' ? 0.25 : 1);
 }
+// The floor plan labels fade out, change, and fade back in. Going to a top view they wait until the camera is most of the way there.
+let fpWait = null;
+function fpTween() {
+  if (S.fpDepthT == null || S.fpDepthT === S.fpDepth || fpWait) return;
+  if (reduce) { S.fpDepth = S.fpDepthT; camDirty = true; return; }
+  fpl.style.opacity = '0';
+  const delay = S.fpDepthT > S.fpDepth && camAnim ? Math.max(150, camAnim.dur * (0.6 - camAnim.t)) : 150;
+  fpWait = setTimeout(() => { fpWait = null; S.fpDepth = S.fpDepthT; camDirty = true; requestAnimationFrame(() => requestAnimationFrame(() => { fpl.style.opacity = ''; })); }, delay);
+}
 function frame(now) {
   const dt = Math.min(64, (now || 0) - last); last = now || 0;
   if (Math.abs(S.ex - S.exT) > 0.001) { S.ex += (S.exT - S.ex) * (reduce ? 1 : 0.12); camDirty = true; } else S.ex = S.exT;
   placeMovers(S.ex); moldVis();
+  // Glass and dimming ease to their targets on the camera's own time, so the tilt and the change of look read as one move.
+  let restyleNow = false;
+  for (const [k, t] of [['glassK', 'glassT'], ['dimK', 'dimT']]) {
+    if (S[t] == null || S[k] === S[t]) continue;
+    const d = S[t] - S[k], stepK = reduce ? 1 : Math.min(1, dt / (camAnim ? Math.max(120, camAnim.dur * (1 - camAnim.t)) : 260));
+    S[k] = Math.abs(d) < 0.01 ? S[t] : S[k] + d * Math.max(stepK, 0.08); restyleNow = true;
+  }
+  if (restyleNow) restyle();
+  fpTween();
+  { let moved = false; for (const k of ['l', 'r', 't', 'b']) { const d = insT[k] - insC[k]; if (Math.abs(d) > 0.5) { insC[k] += d * (reduce ? 1 : 0.18); moved = true; } else if (d) { insC[k] = insT[k]; moved = true; } } if (moved) { applyOffset(); camDirty = true; } }
   if (cutK !== cutT) {
     cutK = cutT > cutK ? Math.min(1, cutK + dt / 520) : Math.max(0, cutK - dt / 380);
     if (!cutT && cutK === 0) cutDef = null;
@@ -631,7 +665,7 @@ function frame(now) {
 }
 function resize() {
   const W = fig.clientWidth, H = fig.clientHeight; if (!W || !H) return;
-  renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); camDirty = true;
+  renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); applyOffset(); camDirty = true;
   if (S.onResize) S.onResize();
 }
 
@@ -677,21 +711,52 @@ export function init(figEl) {
     if (e.pointerType === 'mouse') { hoverPt = [e.clientX, e.clientY]; hoverDirty = true; }
   });
   // The wheel zooms inside the limits of the stop. If it keeps turning at a limit, that is a step to the next stop, in or out.
-  // Right after such a step the wheel is ignored for a moment, so one long scroll moves one stop.
-  let push = 0, pushT = 0, cool = 0;
-  el.addEventListener('wheel', e => {
-    const now = performance.now();
-    if (now < cool) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-    if (camAnim) { applyBounds(camAnim.b); camAnim = null; }
-    const d = cam.position.distanceTo(ctl.target), dir = e.deltaY < 0 && d <= ctl.minDistance * 1.03 ? 'in' : e.deltaY > 0 && d >= ctl.maxDistance * 0.97 ? 'out' : null;
-    if (!dir) { push = 0; userMoved = true; return; }
-    if (now - pushT > 450) push = 0;
-    pushT = now; push += Math.min(120, Math.abs(e.deltaY));
-    if (push < 180) return;
-    push = 0;
-    const h = dir === 'in' ? pick(e.clientX, e.clientY) : null;
-    if (S.onPush(dir, h ? h.id : null)) { cool = now + 1300; e.preventDefault(); e.stopImmediatePropagation(); }
+  // This handler owns the wheel (OrbitControls never sees it), so a mouse wheel, a two-finger trackpad swipe and a trackpad
+  // pinch (a wheel event with ctrlKey) all zoom by how far they move, not by how many events they send.
+  // Events less than 220 ms apart are one gesture. A gesture steps at most one stop, and after a step the rest of the
+  // gesture is ignored, so the long momentum tail of a trackpad swipe cannot step a second time.
+  // A gesture that starts at the limit steps after a short push. A gesture that reaches the limit on the way needs a
+  // longer push, so one fast swipe does not zoom in and also jump to the next stop.
+  const WK = 0.0012, PINCH = 8, GAP = 220, PUSH_AT = 160, PUSH_ON_WAY = 520;
+  let gT = 0, gLock = false, gOver = 0, gStart = null;
+  const onFig = t => t && t.closest && t.closest('canvas, #labels, #fpl'); // tool panels on the figure keep their own scroll
+  fig.addEventListener('wheel', e => {
+    if (!onFig(e.target)) return;
+    e.preventDefault(); e.stopPropagation();
+    zoomBy(e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1) * (e.ctrlKey ? PINCH : 1), e.clientX, e.clientY);
   }, { capture: true, passive: false });
+  // Safari on a Mac sends a trackpad pinch as gesture events, not as wheel events.
+  let gScale = 1;
+  fig.addEventListener('gesturestart', e => { if (onFig(e.target)) { e.preventDefault(); gScale = 1; } });
+  fig.addEventListener('gesturechange', e => {
+    if (!onFig(e.target)) return;
+    e.preventDefault();
+    const r = e.scale / gScale; gScale = e.scale;
+    if (r > 0) zoomBy(-Math.log(r) / WK, e.clientX, e.clientY);
+  });
+  function zoomBy(dy, x, y) {
+    const now = performance.now();
+    if (now - gT > GAP) { gLock = false; gOver = 0; gStart = null; }
+    gT = now;
+    if (gLock || !dy) return;
+    if (camAnim) { applyBounds(camAnim.b); camAnim = null; }
+    const dir = dy < 0 ? 'in' : 'out';
+    const off = v.copy(cam.position).sub(ctl.target), d = off.length();
+    const atLim = dir === 'in' ? d <= ctl.minDistance * 1.01 : d >= ctl.maxDistance * 0.99;
+    if (gStart === null || gStart.dir !== dir) gStart = { dir, at: atLim };
+    if (!atLim) {
+      gOver = 0;
+      const nd = Math.min(ctl.maxDistance, Math.max(ctl.minDistance, d * Math.exp(dy * WK)));
+      cam.position.copy(ctl.target).add(off.multiplyScalar(nd / d));
+      ctl.update(); clampTarget(); camDirty = true; userMoved = true;
+      return;
+    }
+    gOver += Math.abs(dy);
+    if (gOver < (gStart.at ? PUSH_AT : PUSH_ON_WAY)) return;
+    gOver = 0;
+    const h = dir === 'in' ? pick(x, y) : null;
+    if (S.onPush(dir, h ? h.id : null)) gLock = true;
+  }
   resize(); requestAnimationFrame(frame);
   return true;
 }
