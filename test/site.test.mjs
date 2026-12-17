@@ -82,6 +82,8 @@ test("sun/moon switch in the footer and (for phones) at the end of the menu; the
 
 test("experience page renders bodies as lists", () => {
   const html = read("experience/index.html");
+  assert.match(html, /<ol class="timeline cards">/);
+  assert.doesNotMatch(read("index.html"), /class="timeline cards"/);
   assert.equal((html.match(/class="timeline-entry/g) || []).length, 8);
   assert.ok((html.match(/<ul>/g) || []).length >= 7);
   assert.match(html, /Planetary Lake Lander/);
