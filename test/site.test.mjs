@@ -90,7 +90,8 @@ test("experience page renders bodies as lists", () => {
 });
 
 test("resume short links redirect to the PDF in content/assets/resume", () => {
-  assert.match(read("_redirects"), /^\/resume\/product \/assets\/resume\/product\/[^ ]+\.pdf 302$/m);
+  assert.match(read("_redirects"), /^\/resume\/product \/resume\/product\.pdf 200$/m);
+  assert.ok(read("resume/product.pdf").startsWith("%PDF"));
 });
 
 test("blog and notes indexes exist; the placeholder post redirects", () => {

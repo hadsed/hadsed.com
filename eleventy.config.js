@@ -102,16 +102,18 @@ export default function (eleventyConfig) {
   eleventyConfig.addFilter("heroHtml", (value, alt = "", card = false, lazy = card) => heroHtml(value, { alt, card, lazy, className: card ? "card-hero" : "hero" }));
   eleventyConfig.addGlobalData("site", () => model);
   // Resumes: each folder content/assets/resume/<name>/ holds one PDF (written by the vault's resume build,
-  // Career/Resume, for a variant with `site: resume/<name>`). /resume/<name> redirects to it, so the
-  // short link stays the same when the file inside changes name.
-  eleventyConfig.addGlobalData("resumes", () => {
+  // Career/Resume, for a variant with `site: resume/<name>`). It is copied to /resume/<name>.pdf, and
+  // /resume/<name> serves the same file (a 200 rewrite in _redirects), so both links open the PDF itself.
+  const resumes = (() => {
     const dir = "content/assets/resume";
     if (!existsSync(dir)) return [];
     return readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).flatMap((d) => {
       const pdf = readdirSync(`${dir}/${d.name}`).filter((f) => f.toLowerCase().endsWith(".pdf")).sort()[0];
-      return pdf ? [{ url: `/resume/${d.name}`, file: `/assets/resume/${d.name}/${encodeURI(pdf)}` }] : [];
+      return pdf ? [{ url: `/resume/${d.name}`, file: `/resume/${d.name}.pdf`, src: `${dir}/${d.name}/${pdf}` }] : [];
     });
-  });
+  })();
+  for (const r of resumes) eleventyConfig.addPassthroughCopy({ [r.src]: r.file.slice(1) });
+  eleventyConfig.addGlobalData("resumes", () => resumes);
   // Folder data (content/<kind>/<kind>.json) sets permalink: "{{ page.inputPath | contentUrl(slug, date) }}".
   eleventyConfig.addFilter("contentUrl", (inputPath, slug, date) => {
     const kind = basename(dirname(inputPath));
