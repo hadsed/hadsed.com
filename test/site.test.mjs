@@ -87,6 +87,10 @@ test("experience page renders bodies as lists", () => {
   assert.match(html, /Planetary Lake Lander/);
 });
 
+test("resume short links redirect to the PDF in content/assets/resume", () => {
+  assert.match(read("_redirects"), /^\/resume\/product \/assets\/resume\/product\/[^ ]+\.pdf 302$/m);
+});
+
 test("blog and notes indexes exist; the placeholder post redirects", () => {
   assert.match(read("blog/index.html"), /<h2 class="label">Blog<\/h2>/);
   assert.match(read("notes/index.html"), /<h2 class="label">Notes<\/h2>/);

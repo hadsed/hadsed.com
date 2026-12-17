@@ -1,5 +1,5 @@
 import { basename, dirname } from "node:path";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import matter from "gray-matter";
 import markdownKatex from "@vscode/markdown-it-katex";
@@ -101,6 +101,17 @@ export default function (eleventyConfig) {
   // A card's third argument makes its still lazy: the first cards of a list load with the page.
   eleventyConfig.addFilter("heroHtml", (value, alt = "", card = false, lazy = card) => heroHtml(value, { alt, card, lazy, className: card ? "card-hero" : "hero" }));
   eleventyConfig.addGlobalData("site", () => model);
+  // Resumes: each folder content/assets/resume/<name>/ holds one PDF (written by the vault's resume build,
+  // Career/Resume, for a variant with `site: resume/<name>`). /resume/<name> redirects to it, so the
+  // short link stays the same when the file inside changes name.
+  eleventyConfig.addGlobalData("resumes", () => {
+    const dir = "content/assets/resume";
+    if (!existsSync(dir)) return [];
+    return readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).flatMap((d) => {
+      const pdf = readdirSync(`${dir}/${d.name}`).filter((f) => f.toLowerCase().endsWith(".pdf")).sort()[0];
+      return pdf ? [{ url: `/resume/${d.name}`, file: `/assets/resume/${d.name}/${encodeURI(pdf)}` }] : [];
+    });
+  });
   // Folder data (content/<kind>/<kind>.json) sets permalink: "{{ page.inputPath | contentUrl(slug, date) }}".
   eleventyConfig.addFilter("contentUrl", (inputPath, slug, date) => {
     const kind = basename(dirname(inputPath));
