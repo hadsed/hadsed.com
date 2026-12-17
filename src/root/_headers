@@ -26,3 +26,9 @@ https://:version.:project.pages.dev/*
 
 /llms.txt
   Content-Type: text/plain; charset=utf-8
+
+# Resumes: open in the browser, and save as a named PDF even from the extensionless /resume/<name> link.
+/resume/*
+  Content-Type: application/pdf
+  Content-Disposition: inline; filename="Had-Seddiqi-Resume.pdf"
+  Cache-Control: public, max-age=300
