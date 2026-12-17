@@ -193,6 +193,25 @@ footer {
 .entry-body ul { margin: 0; padding-left: 1.1rem; }
 .entry-body li { margin: 0 0 0.25rem; }
 
+/* Experience page: each role is a card on the timeline (Had picked option A, 2026-12-16).
+   Same card surface as the blog postcards; the orb stays on the rail, level with the company name. */
+.timeline.cards { border-left-color: color-mix(in srgb, var(--rule) 70%, transparent); }
+.timeline.cards .timeline-entry {
+  margin-bottom: 1rem; padding: 0.95rem 1.15rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--rule) 55%, transparent); border-radius: 4px;
+  background: rgb(var(--surface) / 0.55);
+}
+.timeline.cards .timeline-entry:last-child { margin-bottom: 0; }
+/* grid-column: auto so the orb is placed from the card edge (not the grid cell) on desktop and phone alike. */
+.timeline.cards .orb { grid-column: auto; left: calc(-1.25rem - 4px - 1px); top: 1.55rem; }
+.timeline.cards .org { font-size: 1.12rem; font-weight: 500; }
+.timeline.cards .dates { align-self: start; padding-top: 0.15rem; }
+.timeline.cards .entry-body {
+  grid-column: 1 / -1; margin-top: 0.7rem; padding-top: 0.7rem;
+  border-top: 1px solid color-mix(in srgb, var(--rule) 45%, transparent);
+  color: color-mix(in srgb, var(--text) 88%, transparent);
+}
+
 .is-upcoming .orb {
   background: var(--glow);
   box-shadow: 0 0 6px 1px color-mix(in srgb, var(--glow) 55%, transparent);
