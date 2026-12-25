@@ -262,7 +262,8 @@ th[aria-sort] .ui-th-sort { color: var(--glow); }
 th[aria-sort] .ui-th-sort::after { opacity: 1; }
 th[aria-sort="descending"] .ui-th-sort::after { transform: rotate(180deg); }
 :root { --ui-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 1 9 7H1z'/%3E%3C/svg%3E"); }
-/* Column hover: the column lights up and its details float above the head. */
+/* Column hover: the column lights up and its details float above the head. A table read by row, not compared by column,
+   turns the light off: <div class="ui-table no-col">. */
 .ui-table .ui-col-hot { background: color-mix(in srgb, var(--accent) 4.5%, transparent); }
 .ui-table thead th.ui-col-hot { color: var(--bright); box-shadow: inset 0 -1px 0 var(--ui-on-line); }
 /* The column details: a small card above the column head, its notch pointing at the head. */
@@ -296,6 +297,16 @@ th[aria-sort="descending"] .ui-th-sort::after { transform: rotate(180deg); }
 /* A cell of badges wraps them onto a few short lines: <td class="tags"> */
 .ui-table td.tags { white-space: normal; max-width: 13rem; line-height: 1.9; }
 .ui-table td.tags .ui-badge { margin: 0 0.2rem 0.15rem 0; }
+/* A row that opens a modal: <tr class="ui-row"><td class="thumb"><button class="ui-thumb" data-modal="id" data-slide="0"
+   aria-label="…"><img …></button></td>…</tr>. A click anywhere on the row but a link presses its button (ui.js). */
+.ui-table tr.ui-row { cursor: pointer; }
+.ui-table td.thumb, .ui-table th.thumb { width: 8.5rem; padding-right: 0.9rem; }
+.ui-thumb { display: block; width: 100%; padding: 0; overflow: hidden; border: 1px solid var(--ui-line); border-radius: 4px; background: var(--ui-media); cursor: pointer; }
+.ui-thumb img { display: block; width: 100%; height: auto; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+.ui-table tr.ui-row:hover .ui-thumb { border-color: var(--ui-line-strong); }
+.ui-table tr.ui-row:hover > td { background: var(--ui-hover); }
+.ui-thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 600px) { .ui-table td.thumb, .ui-table th.thumb { width: 5.5rem; padding-right: 0.6rem; } }
 /* Picker table: the table is also the control that picks its rows (ui.js, .ui-table[data-pick]).
    <tr data-value="a"><td class="check"><button class="ui-check" aria-pressed="true" aria-label="show a"></button></td><td class="key">a</td>…
    Unchecked rows fade; folded, they hide behind one "Show N more" row that ui.js adds last. */
@@ -396,6 +407,18 @@ tr.ui-drawer > td, .ui-drawer-cell { padding: 0 0 0.6rem !important; border-bott
 .ui-pair img, .ui-pair svg { display: block; width: 100%; aspect-ratio: 1; border-radius: 3px; max-height: calc(100dvh - 14rem); object-fit: contain; background: var(--ui-media); }
 .ui-kv { display: flex; flex-wrap: wrap; gap: 0.3rem 1.4rem; margin: 0.85rem 0 0; font-size: 0.82rem; }
 .ui-kv > div > span:first-child { color: var(--muted); margin-right: 0.35rem; }
+/* .ui-kv.rows: the same facts as a grid, one name and one value a line. */
+.ui-kv.rows { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.2rem 1rem; margin: 0; font-size: inherit; }
+.ui-kv.rows > div { display: contents; }
+.ui-kv.rows > div > span:first-child { margin-right: 0; }
+/* A head that reads at a glance: sentence case, the text's own size. Use it where .ui-eyebrow would be too quiet. */
+.ui-head { margin: 0 0 0.4rem; color: var(--bright); font-size: 0.82rem; font-weight: 600; line-height: 1.5; letter-spacing: 0; text-transform: none; }
+/* The same grid in a box, at the top of a slide under the modal's title: what to read before the picture. */
+.ui-kv.rows.boxed { margin: 0 0 1rem; padding: 0.75rem 1rem; font-size: 0.86rem; border: 1px solid var(--ui-line); border-radius: 6px; background: var(--ui-sunk); }
+/* <span class="t" tabindex="-1" autofocus>: the title takes the focus when the modal opens, so no button looks chosen */
+.ui-modal-head .t:focus { outline: none; }
+/* A click on a picture in a modal, or in the button that opens one, is not the site's tap-to-enlarge (post.njk): it listens for clicks on an <img>. */
+.ui-modal img, [data-modal] img { pointer-events: none; }
 html:has(.ui-modal[open]) { overflow: hidden; }
 
 /* ---------- Badge: a short label with a tone ----------
@@ -434,6 +457,12 @@ html:has(.ui-modal[open]) { overflow: hidden; }
 /* Series key in a table: a square swatch with a free color */
 .ui-swatch { display: inline-block; width: 0.6em; height: 0.6em; border-radius: 2px; margin-right: 0.45em; vertical-align: 0.02em; background: var(--c, var(--muted)); }
 .ui-legend { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; margin: 0.5rem 0 0; }
+/* A legend for marks drawn on a picture, each as it looks there:
+   <span class="ui-marks"><span><svg viewBox="0 0 16 16" style="--c:#0052ff"><circle cx="8" cy="8" r="5.5"/></svg>point</span>…</span> */
+.ui-marks { display: flex; flex-wrap: wrap; gap: 0.15rem 1.1rem; }
+.ui-marks > span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.ui-marks svg { flex: none; width: 1.05em; height: 1.05em; overflow: visible; fill: none; stroke: var(--c, currentColor); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.ui-marks .edge { stroke: #fff; stroke-width: 5.5; } /* the white edge a mark has on the picture: the same shape, drawn first */
 /* A line key (a ring, a path) in a legend: <i class="ui-swatch dash" style="--c:#22c55e"></i> */
 .ui-swatch.dash { width: 1.1em; height: 0; border-radius: 0; background: none; border-top: 2px dashed var(--c, var(--muted)); vertical-align: 0.25em; }
 .ui-legend .ui-muted { margin-left: 0.3em; font-family: var(--ui-mono); font-size: 0.92em; }
@@ -447,6 +476,10 @@ html:has(.ui-modal[open]) { overflow: hidden; }
 .ui-carousel::-webkit-scrollbar { display: none; }
 .ui-carousel > * { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; margin: 0; }
 .ui-carousel:focus-visible { outline: 1px solid var(--ui-on-line); outline-offset: 4px; }
+/* .v: a vertical carousel. Slides stack and snap top to bottom; give each slide its height (e.g. a share of the
+   carousel's, to show several at once). Swipe or scroll up and down; ↑ ↓ step it while it has focus. */
+.ui-carousel.v { flex-direction: column; gap: 0; overflow-x: hidden; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; }
+.ui-carousel.v > * { flex: 0 0 auto; scroll-snap-align: start; }
 
 /* ---------- Panels: a row of square images, each with a small head and an optional caption ----------
    <div class="ui-panels" style="--n:3; --n-phone:2"><figure><p class="ui-eyebrow">head</p><svg …/>
@@ -464,6 +497,12 @@ html:has(.ui-modal[open]) { overflow: hidden; }
 .ui-panels svg.ui-diagram { aspect-ratio: auto; background: none; border-radius: 0; }
 .ui-panels.cards .cap { margin: 0; padding: 0.45rem 0.6rem 0.55rem; }
 /* .compact: small cards for a long row of examples (five across), the caption a single short name */
+/* .fit: pictures keep their own shape (--ar on each figure, as width/height) and grow to the column or to --max-h tall, whichever
+   comes first; each sits in the middle of its column with its head on its left edge.
+   <div class="ui-panels fit" style="--n:2; --max-h:60dvh"><figure style="--ar:640/480"><p class="ui-head">head</p><img …></figure>…</div> */
+.ui-panels.fit > * { width: min(100%, calc(var(--max-h, 100vh) * var(--ar, 1))); justify-self: center; }
+.ui-panels.fit img { aspect-ratio: var(--ar, 1); background: none; }
+.ui-panels > figure > .ui-head { margin: 0 0 0.4rem; } /* over the site's paragraph margin */
 .ui-panels.cards.compact { gap: 0.5rem; }
 .ui-panels.cards.compact .cap { padding: 0.3rem 0.45rem 0.35rem; font-size: 0.72rem; line-height: 1.35; }
 .ui-panels.cards.compact .cap b { font-size: 0.74rem; font-weight: 500; }
@@ -490,6 +529,54 @@ html:has(.ui-modal[open]) { overflow: hidden; }
 .ui-diagram .chalk { fill: none; stroke: var(--chalk); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .ui-diagram .net { fill: none; stroke: color-mix(in srgb, var(--chalk) 45%, transparent); stroke-width: 0.6; }
 .ui-diagram .post { fill: none; stroke: #fff; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Architecture card: a model drawn as a printed card, after Sebastian Raschka's LLM Architecture Gallery.
+   <div class="ui-arch-frame"> holds the card <div class="ui-arch"><svg viewBox="…"> and its tools in the top right
+   corner (<div class="ui-arch-tools">: an auto / light / dark .ui-seg.sm and a .ui-icon that opens a .ui-modal copy).
+   Parts are <a class="part" href="…"><title>…</title>…</a>: their boxes (.bx) take the accent on hover and keyboard
+   focus, their notes (.nt) underline. Colors are the card's own tokens (--arch-*, set as style="fill:var(--arch-box)"
+   in the SVG): dark on a dark page, paper on a light one ("auto"), or forced with data-arch="light" | "dark" on the frame.
+   Too wide for a phone: the card scrolls sideways at a readable size, and the tools move to a row above it. */
+.ui-arch {
+  --arch-paper: #16181d; --arch-box: #23272e; --arch-line: #c3c8d0; --arch-ink: #e6e8eb; --arch-ink-inv: #14161a;
+  --arch-dark: #cfd3d9; --arch-model: #2b2f37; --arch-block: #6a2c49; --arch-ff: #3a3f48;
+  --arch-panel: #1e2127; --arch-panel-pink: #33202a; --arch-panel-ff: #252930; --arch-accent: #f272ad;
+  color-scheme: dark; overflow-x: auto; border-radius: 6px; background: var(--arch-paper);
+  border: 1px solid var(--ui-line); box-shadow: 0 2px 10px rgb(var(--ui-shadow) / calc(0.25 * var(--ui-shadow-k)));
+}
+[data-theme="light"] .ui-arch, .ui-arch-frame[data-arch="light"] .ui-arch {
+  --arch-paper: #fff; --arch-box: #fff; --arch-line: #111; --arch-ink: #111; --arch-ink-inv: #fff;
+  --arch-dark: #474747; --arch-model: #d6d6d6; --arch-block: #f58ab8; --arch-ff: #cfcfcf;
+  --arch-panel: #ececec; --arch-panel-pink: #fde7f1; --arch-panel-ff: #e4e4e4; --arch-accent: #d6337f;
+  color-scheme: light;
+}
+.ui-arch-frame[data-arch="dark"] .ui-arch {
+  --arch-paper: #16181d; --arch-box: #23272e; --arch-line: #c3c8d0; --arch-ink: #e6e8eb; --arch-ink-inv: #14161a;
+  --arch-dark: #cfd3d9; --arch-model: #2b2f37; --arch-block: #6a2c49; --arch-ff: #3a3f48;
+  --arch-panel: #1e2127; --arch-panel-pink: #33202a; --arch-panel-ff: #252930; --arch-accent: #f272ad;
+  color-scheme: dark;
+}
+.ui-arch svg { display: block; width: 100%; height: auto; min-width: 40rem; fill: var(--arch-ink); }
+.ui-arch a.part, .ui-arch a.part:hover { cursor: pointer; text-decoration: none; }  /* an article's link underline would cross every label */
+.ui-arch a.part:focus { outline: none; }
+.ui-arch a.part:hover .bx, .ui-arch a.part:focus-visible .bx { stroke: var(--arch-accent) !important; stroke-width: 3.2; }
+.ui-arch a.part:hover .nt, .ui-arch a.part:focus-visible .nt { text-decoration: underline; text-decoration-color: var(--arch-accent); }
+/* a click on the card outside a part opens the full-size copy */
+.ui-arch-frame .ui-arch[data-zoom] { cursor: zoom-in; }
+.ui-arch-frame .ui-arch[data-zoom] a.part { cursor: pointer; }
+.ui-arch-frame { position: relative; }
+.ui-arch-tools {
+  position: absolute; top: 0.5rem; right: 0.5rem; z-index: 1; display: flex; align-items: center; gap: 0.25rem;
+  padding: 0.15rem; border-radius: calc(var(--ui-radius) + 3px); background: var(--ui-float); border: 1px solid var(--ui-line);
+}
+/* a phone's card is too narrow to keep the corner clear: the tools sit on their own row above it */
+@media (max-width: 600px) { .ui-arch-tools { position: static; justify-content: flex-end; margin: 0 0 0.4rem auto; width: max-content; } }
+/* the full-size icon and the toggle's icons: one size, one line weight */
+.ui-arch-tools .ui-icon { width: 1.4rem; height: 1.4rem; }
+.ui-arch-tools :is(.ui-icon, .ui-seg button) svg { display: block; width: 0.8rem; height: 0.8rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+/* the theme toggle is icons too (auto, sun, moon), each button the icon's square */
+.ui-arch-tools .ui-seg button { display: grid; place-items: center; width: 1.4rem; height: 1.4rem; padding: 0; }
+.ui-arch-tools .ui-seg button svg .fill { fill: currentColor; stroke: none; }
 
 /* ---------- Figure: the frame for every chart, table or widget in an article ---------- */
 .ui-fig { margin: 1.75rem 0 2rem; }
@@ -641,3 +728,33 @@ html:has(.ui-modal[open]) { overflow: hidden; }
 .ui-tip.below { transform: translate(-50%, 9px); }
 .ui-tip[hidden] { display: none; }
 .ui-plot .dot-lbl { fill: var(--text); font-size: 10px; }
+
+/* ---------- Scrubber (.ui-scrub) ----------
+   A timeline of checkpoints: one tick per step, placed evenly or by a number (spend, time). Drag or click
+   anywhere on it to pick the nearest tick; arrow keys step. The picked tick glows; a second tick can be
+   marked as the base (.base, a ring) with the span between them lit, for "what changed from here to there".
+   <div class="ui-scrub" data-name="version" tabindex="0" aria-label="version">
+     <div class="ui-scrub-track"><i class="ui-scrub-span"></i>
+       <button class="ui-scrub-tick" value="v4" style="--x:0%"><b>v4</b><small>$3.10</small></button> …</div>
+     <div class="ui-scrub-axis"><span style="--x:0%">$0</span> …</div>
+   </div>
+   ui.js sets aria-pressed on the picked tick, moves .ui-scrub-span, and fires ui:change {name, value}. */
+.ui-scrub { position: relative; padding: 1.35rem 0.9rem 0.2rem; user-select: none; touch-action: pan-y; cursor: ew-resize; outline: none; }
+.ui-scrub-track { position: relative; height: 2.6rem; }
+.ui-scrub-track::before { content: ""; position: absolute; left: 0; right: 0; top: 0.55rem; height: 2px; margin-top: -1px; background: var(--ui-line-strong); border-radius: 1px; }
+.ui-scrub-span { position: absolute; top: 0.55rem; height: 4px; margin-top: -2px; left: var(--a, 0%); width: calc(var(--b, 0%) - var(--a, 0%)); background: var(--ui-on-line); border-radius: 2px; pointer-events: none; }
+.ui-scrub-tick { position: absolute; left: var(--x); top: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; cursor: inherit; white-space: nowrap; }
+.ui-scrub-tick::before { content: ""; width: 9px; height: 9px; margin-top: calc(0.55rem - 4.5px); border-radius: 50%; background: var(--ui-solid); box-shadow: inset 0 0 0 2px var(--ui-line-strong); }
+.ui-scrub-tick b { font-weight: 400; font-size: 0.74rem; font-family: var(--ui-mono); line-height: 1.2; }
+.ui-scrub-tick small { position: absolute; bottom: calc(100% + 0.1rem); font-size: 0.66rem; font-family: var(--ui-mono); color: var(--muted); opacity: 0.85; }
+.ui-scrub-tick:hover { color: var(--bright); }
+.ui-scrub-tick.base::before { box-shadow: inset 0 0 0 2px var(--ui-on-line); background: var(--ui-on); }
+.ui-scrub-tick[aria-pressed="true"] { color: var(--glow); }
+.ui-scrub-tick[aria-pressed="true"]::before { width: 13px; height: 13px; margin-top: calc(0.55rem - 6.5px); background: var(--glow); box-shadow: 0 0 0 3px var(--ui-on); }
+.ui-scrub-tick[aria-pressed="true"] small { color: var(--glow); opacity: 1; }
+.ui-scrub-tick.is-busy::before { animation: ui-scrub-busy 0.9s ease-in-out infinite alternate; }
+@keyframes ui-scrub-busy { to { opacity: 0.35; } }
+.ui-scrub:focus-visible .ui-scrub-tick[aria-pressed="true"]::before { box-shadow: 0 0 0 3px var(--ui-on), 0 0 0 5px var(--ui-on-line); }
+.ui-scrub-axis { position: relative; height: 0.9rem; margin-top: -0.4rem; border-top: 1px dashed var(--ui-line); }
+.ui-scrub-axis:empty { display: none; }
+.ui-scrub-axis span { position: absolute; left: var(--x); transform: translateX(-50%); font-size: 0.62rem; font-family: var(--ui-mono); color: var(--muted); opacity: 0.7; }
