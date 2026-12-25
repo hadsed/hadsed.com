@@ -4,7 +4,8 @@
 //   .ui-select > select       becomes a themed menu; the select keeps the value and fires "change"
 //   .ui-step[data-name]       previous / next over 1..data-total; <output> shows "i / n"
 //   .ui-carousel[data-name]   a row of slides that swipes sideways (scroll snap); a .ui-step of the same name in the
-//                             same figure steps it, and a swipe moves the step. ← → step it while it has focus
+//                             same figure steps it, and a swipe moves the step. ← → step it while it has focus.
+//                             .ui-carousel.v stacks its slides and scrolls up and down; ↑ ↓ step it
 //   .ui-filter[data-name]     several chips (.ui-chip value=… aria-pressed) folded to the chosen ones; value is "a,b,c".
 //                             [data-filter-toggle] (and [data-filter-all] / [data-filter-none]) go last in .ui-filter-list
 //   .ui-table[data-pick=name] a table that is also a picker: each tbody tr[data-value] has a .ui-check; folded, only the
@@ -19,6 +20,9 @@
 //   [data-drawer=id]          opens / closes #id (a div, or a <tr> under the row), grown out of the trigger
 //   [data-drawer-close]       closes the drawer it sits in
 //   [data-modal=id][data-slide=i]      opens <dialog id> at slide i; ← → step, Esc closes; a slide's data-title and data-sub fill the head
+//   tr.ui-row                 a table row that opens a modal: a click on it (not on a link) presses its [data-modal] button
+//   .ui-scrub[data-name]      a timeline of checkpoints (.ui-scrub-tick value=… at --x); drag or click picks the nearest,
+//                             ← → step while it has focus; .base marks a second tick and lights the span between
 // Each control fires a bubbling "ui:change" event, detail {name, value}, for figures drawn in script.
 // Markup added later works too: listeners sit on the document, and ui.init(root) sets up what is inside root.
 (() => {
@@ -175,7 +179,8 @@
     const out = st.querySelector("output"); if (out) out.textContent = `${i} / ${n}`;
     // a carousel of the same name follows the step, unless the swipe is what moved it
     const car = st.dataset.name && scopeOf(st).querySelector(`.ui-carousel[data-name="${CSS.escape(st.dataset.name)}"]`);
-    if (car && !swiped) { const sl = car.children[i - 1]; if (sl) car.scrollTo({ left: sl.offsetLeft - car.firstElementChild.offsetLeft, behavior: moved && !calm() ? "smooth" : "auto" }); }
+    if (car && !swiped) { const sl = car.children[i - 1], v = car.classList.contains("v");
+      if (sl) car.scrollTo({ [v ? "top" : "left"]: v ? sl.offsetTop - car.firstElementChild.offsetTop : sl.offsetLeft - car.firstElementChild.offsetLeft, behavior: moved && !calm() ? "smooth" : "auto" }); }
     show(st, st.dataset.name, i);
   }
   // ---------- carousel: the slide that sits in view sets the step ----------
@@ -186,13 +191,15 @@
     let t = 0;
     car.addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(() => {
       const st = step(); if (!st || !car.clientWidth) return;
-      const x0 = car.firstElementChild.offsetLeft, ks = Array.from(car.children);
-      const i = ks.reduce((b, k, j) => Math.abs(k.offsetLeft - x0 - car.scrollLeft) < Math.abs(ks[b].offsetLeft - x0 - car.scrollLeft) ? j : b, 0) + 1;
+      const v = car.classList.contains("v"), off = (k) => (v ? k.offsetTop : k.offsetLeft);
+      const x0 = off(car.firstElementChild), pos = v ? car.scrollTop : car.scrollLeft, ks = Array.from(car.children);
+      const i = ks.reduce((b, k, j) => Math.abs(off(k) - x0 - pos) < Math.abs(off(ks[b]) - x0 - pos) ? j : b, 0) + 1;
       if (String(i) !== st.dataset.value) stepSet(st, i, true);
     }, 90); }, { passive: true });
     car.addEventListener("keydown", (e) => {
-      const st = step(); if (!st || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
-      e.preventDefault(); stepSet(st, Number(st.dataset.value || 1) + (e.key === "ArrowLeft" ? -1 : 1));
+      const v = car.classList.contains("v"), back = v ? "ArrowUp" : "ArrowLeft", fwd = v ? "ArrowDown" : "ArrowRight";
+      const st = step(); if (!st || (e.key !== back && e.key !== fwd)) return;
+      e.preventDefault(); stepSet(st, Number(st.dataset.value || 1) + (e.key === back ? -1 : 1));
     });
   }
 
@@ -315,7 +322,7 @@
   // The column lights up under the pointer. Only the head shows the details card.
   function colEnter(cell) {
     const table = cell.closest("table"), row = cell.parentNode;
-    if (row.classList.contains("ui-drawer")) return colCold();
+    if (row.classList.contains("ui-drawer") || table.closest(".ui-table.no-col")) return colCold();
     colHot(table, cell.cellIndex);
   }
   // The card opens after a short pause on a head, so a pointer passing over does not flash it;
@@ -438,6 +445,8 @@
     }
     const dr = t.closest("[data-drawer]"); if (dr) return drawerToggle(dr);
     const mo = t.closest("[data-modal]"); if (mo) return modalOpen(mo.dataset.modal, Number(mo.dataset.slide || 0));
+    const rw = t.closest("tr.ui-row");
+    if (rw && !t.closest("a, button") && !getSelection().toString()) { const b = rw.querySelector("[data-modal]"); if (b) b.click(); return; }
     const dlg = t.closest("dialog.ui-modal");
     if (dlg) {
       const ms = t.closest("[data-modal-step]"); if (ms) return modalGo(dlg, Number(dlg.dataset.slide || 0) + Number(ms.dataset.modalStep));
@@ -478,6 +487,61 @@
   });
 
   // a sorted table re-sorts when a toggle changes what its cells show (pixel / surface loss)
+
+  // ---------- Scrubber: pick the nearest tick by pointer or arrow keys ----------
+  function scrubSet(sc, btn, fire = true) {
+    if (!btn) return;
+    const ticks = [...sc.querySelectorAll(".ui-scrub-tick")];
+    ticks.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+    scrubSpan(sc);
+    if (fire && sc.dataset.value !== btn.value) {
+      sc.dataset.value = btn.value;
+      sc.dispatchEvent(new CustomEvent("ui:change", { bubbles: true, detail: { name: sc.dataset.name, value: btn.value } }));
+    } else sc.dataset.value = btn.value;
+  }
+  function scrubSpan(sc) {
+    const on = sc.querySelector('.ui-scrub-tick[aria-pressed="true"]'), base = sc.querySelector(".ui-scrub-tick.base");
+    const span = sc.querySelector(".ui-scrub-span");
+    if (!span) return;
+    if (!on || !base) { span.style.display = "none"; return; }
+    const a = parseFloat(base.style.getPropertyValue("--x")), b = parseFloat(on.style.getPropertyValue("--x"));
+    span.style.display = "";
+    span.style.setProperty("--a", Math.min(a, b) + "%");
+    span.style.setProperty("--b", Math.max(a, b) + "%");
+  }
+  function scrubNearest(sc, clientX) {
+    const r = sc.querySelector(".ui-scrub-track").getBoundingClientRect();
+    let best = null, bd = Infinity;
+    sc.querySelectorAll(".ui-scrub-tick").forEach((b) => {
+      const x = r.left + (parseFloat(b.style.getPropertyValue("--x")) / 100) * r.width;
+      const d = Math.abs(x - clientX);
+      if (d < bd) { bd = d; best = b; }
+    });
+    return best;
+  }
+  document.addEventListener("pointerdown", (e) => {
+    const sc = e.target.closest(".ui-scrub");
+    if (!sc || e.button !== 0) return;
+    e.preventDefault();
+    sc.focus({ preventScroll: true });
+    scrubSet(sc, scrubNearest(sc, e.clientX));
+    const move = (ev) => scrubSet(sc, scrubNearest(sc, ev.clientX));
+    const up = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); };
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", up);
+  });
+  document.addEventListener("keydown", (e) => {
+    const sc = e.target.closest && e.target.closest(".ui-scrub");
+    if (!sc || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    const ticks = [...sc.querySelectorAll(".ui-scrub-tick")];
+    const i = ticks.findIndex((b) => b.getAttribute("aria-pressed") === "true");
+    const j = e.key === "Home" ? 0 : e.key === "End" ? ticks.length - 1 : Math.max(0, Math.min(ticks.length - 1, i + (e.key === "ArrowLeft" ? -1 : 1)));
+    scrubSet(sc, ticks[j]);
+  });
+  // Script that rebuilds a scrubber's ticks calls ui.scrub(el, value) to pick one without a ui:change.
+  const scrub = (sc, value) => scrubSet(sc, [...sc.querySelectorAll(".ui-scrub-tick")].find((b) => b.value === value), false);
+
   document.addEventListener("ui:change", (e) => {
     for (const th of $$("th[aria-sort]", scopeOf(e.target))) sortBy(th, th.getAttribute("aria-sort"));
   });
@@ -500,7 +564,7 @@
     }
     const sb = e.target.closest && e.target.closest(".ui-select-btn");
     if (sb && (e.key === "ArrowDown" || e.key === "ArrowUp")) { e.preventDefault(); return selOpen(sb.closest(".ui-select")); }
-    if (openDlg && openDlg.open && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+    if (openDlg && openDlg.open && openDlg.querySelector("[data-modal-step]") && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
       e.preventDefault();
       return modalGo(openDlg, Number(openDlg.dataset.slide || 0) + (e.key === "ArrowRight" ? 1 : -1));
     }
@@ -560,6 +624,6 @@
     }
     for (const m of $$("[data-modal]:not(button)", root)) { m.tabIndex = 0; m.setAttribute("role", "button"); }
   }
-  window.ui = { init, modalOpen };
+  window.ui = { init, modalOpen, scrub };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => init()); else init();
 })();

@@ -1,7 +1,7 @@
 ---
 title: 3D reconstruction of a home from its address
 date: 2026-10-28
-summary: Rebuilding a real San Francisco house in editable 3D from public data with agents.
+summary: Reconstructing a San Francisco home as an editable 3D model from public data.
 hero_image: "[[hero-kitchen-edges.gif]]"
 hero_image_alt: Model edges drawn over the kitchen listing photo, from the first build through seven refine rounds
 share_image: "[[hero-kitchen-edges.jpg]]"

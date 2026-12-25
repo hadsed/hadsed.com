@@ -1,7 +1,7 @@
 ---
 title: Point tracking as a proxy for spatial intelligence
 date: 2026-12-04
-summary: A benchmark that gives a VLM a CAD part from one camera view with a marked point on its surface and prompts it to mark the same point from a different camera view. Performance and cost results are included for open and closed models.
+summary: Introducing a benchmark that paints a point on an object's surface and asks a VLM to point to the same point from a different camera angle. Performance and cost results are included for open and closed models.
 hero_image: "[[pointing-hero.gif]]"
 hero_image_alt: A single target point is marked on part on a workbench from one camera angle. The animation zooms out and shifts to a second camera angle with predicted points marked over a target bullseye to visualize accuracy.
 share_image: "[[pointing-share.jpg]]"
