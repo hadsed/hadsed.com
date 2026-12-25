@@ -53,6 +53,8 @@
   --shade: 0 0 0;
   --shade-k: 1;
   --callout-ink: white;
+  /* The very light line around hero pictures; --rule is the same grey in both themes. */
+  --pic-edge: color-mix(in srgb, var(--rule) 40%, transparent);
 }
 
 * { box-sizing: border-box; }
@@ -367,9 +369,8 @@ h1 { font-size: 1.5rem; font-weight: 400; margin: 0 0 0.15rem; color: var(--acce
 .latest-all a { color: var(--link); }
 /* On phones the home page keeps posts short (thumbnail, date, title) so projects stay close. */
 @media (max-width: 40rem) {
-  .latest .postcard { grid-template-columns: 6.5rem 1fr; }
-  .latest .postcard.no-pic { grid-template-columns: 1fr; }
-  .latest .postcard .pic { aspect-ratio: auto; min-height: 4.5rem; }
+  .latest .postcard:not(.no-pic) { grid-template-columns: 7.3rem 1fr; }
+  .latest .postcard .pic { margin: 0.8rem 0 0.8rem 0.8rem; border: 1px solid var(--pic-edge); border-radius: 3px; }
   .latest .postcard .t-sum, .latest .postcard-go { display: none; }
   .latest .postcard .t-title { font-size: 1.02rem; }
   .latest .postcard .body { padding: 0.65rem 0.8rem; }
@@ -446,7 +447,8 @@ h1 .status { margin-left: 0.6rem; }
 
 /* Hero image (hero_image: in front matter, or an image on the body's first line). Animated heroes are
    a still frame with the motion laid over it once it plays (lib/hero.mjs, assets/hero.js). */
-.prose .hero { display: block; width: 100%; height: auto; margin: 0.25rem 0 1.75rem; border-radius: 3px; }
+/* The light border keeps a picture whose edges match the page from melting into it. */
+.prose .hero { display: block; width: 100%; height: auto; margin: 0.25rem 0 1.75rem; border: 1px solid var(--pic-edge); border-radius: 3px; background-clip: padding-box; }
 .prose span.hero { position: relative; overflow: hidden; }
 .prose span.hero img { display: block; width: 100%; height: auto; }
 /* A tall or square hero is cropped to a band at most 24rem high, so it never fills the screen. */
@@ -626,16 +628,20 @@ details.callout:not([open]) > summary { border-bottom: 0; }
 .lightbox img { transition: transform 0.2s; }
 .lightbox { transition: background-color 0.2s; }
 
-/* ---------- Blog post cards (_includes/postcards.njk): /blog/ and project pages ---------- */
-.postcards { display: grid; gap: 1rem; max-width: var(--measure); }
+/* ---------- Blog post cards (_includes/postcards.njk): home, /blog/ and project pages ----------
+   The picture area always has the heroes' own shape (1200 x 630), so nothing is cut off. Where the row is
+   wide enough, the picture fills the card's left side: 25rem wide makes it as tall as the longest text
+   (two title lines, three summary lines). Narrower rows show it as a thumbnail set inside the card,
+   and phones stack it on top. */
+.postcards { display: grid; gap: 1rem; container-type: inline-size; }
 .postcard {
-  position: relative; display: grid; grid-template-columns: 15rem 1fr;
+  position: relative; display: grid; grid-template-columns: 16rem 1fr;
   border: 1px solid color-mix(in srgb, var(--rule) 55%, transparent); border-radius: 4px; overflow: hidden;
   background: rgb(var(--surface) / 0.55); transition: border-color 0.15s, background 0.15s;
 }
 .postcard.no-pic { grid-template-columns: 1fr; }
 .postcard:hover { border-color: color-mix(in srgb, var(--link) 70%, transparent); background: rgb(var(--surface) / 0.75); }
-.postcard .pic { display: block; position: relative; overflow: hidden; min-height: 9rem; background: var(--well); }
+.postcard .pic { display: block; position: relative; overflow: hidden; aspect-ratio: 1200 / 630; align-self: start; margin: 1.15rem 0 1.15rem 1.15rem; border: 1px solid var(--pic-edge); border-radius: 3px; background: var(--well); }
 .postcard .pic .card-hero, .postcard .pic img, .postcard .pic .hero-motion { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .postcard .body { padding: 1rem 1.15rem 1.05rem; min-width: 0; }
 .postcard .t-title { transition: color 0.15s; }
@@ -647,19 +653,24 @@ details.callout:not([open]) > summary { border-bottom: 0; }
 .postcard-go { margin: 0.7rem 0 0; font-size: 0.8rem; color: var(--link); }
 .postcard-go span { display: inline-block; transition: transform 0.15s; }
 .postcard:hover .postcard-go span { transform: translateX(3px); }
-.postcards.compact .postcard { grid-template-columns: 10rem 1fr; }
-.postcards.compact .postcard.no-pic { grid-template-columns: 1fr; }
-.postcards.compact .pic { min-height: 6.5rem; }
+@container (min-width: 50rem) {
+  .postcards:not(.compact) .postcard:not(.no-pic) { grid-template-columns: 25rem 1fr; }
+  .postcards:not(.compact) .pic { margin: 0; border: 0; border-radius: 0; }
+  .postcards:not(.compact) .body { align-self: center; }
+}
+.postcards.compact { max-width: var(--measure); }
+.postcards.compact .postcard:not(.no-pic) { grid-template-columns: 12rem 1fr; }
+.postcards.compact .pic { margin: 0.95rem 0 0.95rem 0.95rem; }
 .postcards.compact .body { padding: 0.8rem 1rem 0.85rem; }
 .postcards.compact .t-title { font-size: 1.15rem; }
 .postcards.compact .t-sum { -webkit-line-clamp: 2; }
 .postcards.compact .postcard-go { display: none; }
 @media (max-width: 40rem) {
   .postcard { grid-template-columns: 1fr; }
-  .postcard .pic { aspect-ratio: 16 / 9; min-height: 0; }
+  .postcard .pic { margin: 0; border: 0; border-radius: 0; }
   .postcard .t-title { font-size: 1.2rem; }
-  .postcards.compact .postcard { grid-template-columns: 6.5rem 1fr; }
-  .postcards.compact .pic { aspect-ratio: auto; min-height: 4.5rem; }
+  .postcards.compact .postcard:not(.no-pic) { grid-template-columns: 7.3rem 1fr; }
+  .postcards.compact .pic { margin: 0.8rem 0 0.8rem 0.8rem; border: 1px solid var(--pic-edge); border-radius: 3px; }
   .postcards.compact .t-sum { display: none; }
   .postcards.compact .t-title { font-size: 1.02rem; }
   .postcards.compact .body { padding: 0.65rem 0.8rem; }
