@@ -371,7 +371,7 @@ h1 { font-size: 1.5rem; font-weight: 400; margin: 0 0 0.15rem; color: var(--acce
 @media (max-width: 40rem) {
   .latest .postcard:not(.no-pic) { grid-template-columns: 7.3rem 1fr; }
   .latest .postcard .pic { margin: 0.8rem 0 0.8rem 0.8rem; border: 1px solid var(--pic-edge); border-radius: 3px; }
-  .latest .postcard .t-sum, .latest .postcard-go { display: none; }
+  .latest .postcard .t-sum { display: none; }
   .latest .postcard .t-title { font-size: 1.02rem; }
   .latest .postcard .body { padding: 0.65rem 0.8rem; }
 }
@@ -629,42 +629,31 @@ details.callout:not([open]) > summary { border-bottom: 0; }
 .lightbox { transition: background-color 0.2s; }
 
 /* ---------- Blog post cards (_includes/postcards.njk): home, /blog/ and project pages ----------
-   The picture area always has the heroes' own shape (1200 x 630), so nothing is cut off. Where the row is
-   wide enough, the picture fills the card's left side: 25rem wide makes it as tall as the longest text
-   (two title lines, three summary lines). Narrower rows show it as a thumbnail set inside the card,
-   and phones stack it on top. */
-.postcards { display: grid; gap: 1rem; container-type: inline-size; }
+   The picture area always has the heroes' own shape (1200 x 630), so nothing is cut off. It is a thumbnail
+   set inside the card, so the text gets most of the width; on /blog/ phones stack it on top. */
+.postcards { display: grid; gap: 1rem; }
 .postcard {
-  position: relative; display: grid; grid-template-columns: 16rem 1fr;
+  position: relative; display: grid; grid-template-columns: min(16rem, 38%) 1fr; align-items: center;
   border: 1px solid color-mix(in srgb, var(--rule) 55%, transparent); border-radius: 4px; overflow: hidden;
   background: rgb(var(--surface) / 0.55); transition: border-color 0.15s, background 0.15s;
 }
 .postcard.no-pic { grid-template-columns: 1fr; }
 .postcard:hover { border-color: color-mix(in srgb, var(--link) 70%, transparent); background: rgb(var(--surface) / 0.75); }
-.postcard .pic { display: block; position: relative; overflow: hidden; aspect-ratio: 1200 / 630; align-self: start; margin: 1.15rem 0 1.15rem 1.15rem; border: 1px solid var(--pic-edge); border-radius: 3px; background: var(--well); }
+.postcard .pic { display: block; position: relative; overflow: hidden; aspect-ratio: 1200 / 630; align-self: start; margin: 1rem 0 1rem 1rem; border: 1px solid var(--pic-edge); border-radius: 3px; background: var(--well); }
 .postcard .pic .card-hero, .postcard .pic img, .postcard .pic .hero-motion { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.postcard .body { padding: 1rem 1.15rem 1.05rem; min-width: 0; }
-.postcard .t-title { transition: color 0.15s; }
+.postcard .body { padding: 0.9rem 1.25rem 1rem; min-width: 0; }
+.postcard .t-title { transition: color 0.15s; text-wrap: pretty; }
 .postcard .t-title a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
 .postcard .t-title a:hover, .postcard:hover .t-title { color: var(--link); }
 .postcard .t-title a:focus-visible { outline: none; }
 .postcard:has(.t-title a:focus-visible) { border-color: var(--link); outline: 1px solid var(--link); }
-.postcard .t-sum { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.postcard-go { margin: 0.7rem 0 0; font-size: 0.8rem; color: var(--link); }
-.postcard-go span { display: inline-block; transition: transform 0.15s; }
-.postcard:hover .postcard-go span { transform: translateX(3px); }
-@container (min-width: 50rem) {
-  .postcards:not(.compact) .postcard:not(.no-pic) { grid-template-columns: 25rem 1fr; }
-  .postcards:not(.compact) .pic { margin: 0; border: 0; border-radius: 0; }
-  .postcards:not(.compact) .body { align-self: center; }
-}
+.postcard .t-sum { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .postcards.compact { max-width: var(--measure); }
 .postcards.compact .postcard:not(.no-pic) { grid-template-columns: 12rem 1fr; }
 .postcards.compact .pic { margin: 0.95rem 0 0.95rem 0.95rem; }
 .postcards.compact .body { padding: 0.8rem 1rem 0.85rem; }
 .postcards.compact .t-title { font-size: 1.15rem; }
 .postcards.compact .t-sum { -webkit-line-clamp: 2; }
-.postcards.compact .postcard-go { display: none; }
 @media (max-width: 40rem) {
   .postcard { grid-template-columns: 1fr; }
   .postcard .pic { margin: 0; border: 0; border-radius: 0; }

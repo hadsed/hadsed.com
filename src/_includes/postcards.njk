@@ -1,5 +1,5 @@
 {#- Blog post cards: one post per row, the hero on the left (on top on phones), then date, serif
-    title, summary and a "Read post" cue. The whole card is the link; heroes play like project
+    title and summary. The whole card is the link; heroes play like project
     cards (assets/hero.js). compact = smaller cards under "Blog posts" on project pages.
     Consumes: posts (collection items, or {url, title, date, summary, hero}), compact. -#}
 <div class="postcards{% if compact %} compact{% endif %}">
@@ -12,7 +12,6 @@
       <p class="t-meta">{{ post.date | shortDate }}</p>
       <h3 class="t-title"><a href="{{ post.url }}">{{ post.title or post.data.title }}</a></h3>
       {%- if summary %}<p class="t-sum">{{ summary }}</p>{% endif %}
-      <p class="postcard-go">Read post <span aria-hidden="true">&rarr;</span></p>
     </div>
   </article>
 {%- endfor %}
