@@ -636,7 +636,7 @@ details.callout:not([open]) > summary { border-bottom: 0; }
 .postcards { display: grid; gap: 1rem; container-type: inline-size; }
 .postcard {
   position: relative; display: grid; grid-template-columns: 22rem 1fr; align-items: center;
-  border: 1px solid color-mix(in srgb, var(--rule) 55%, transparent); border-radius: 4px; overflow: hidden;
+  border: 1px solid var(--card-edge, color-mix(in srgb, var(--rule) 55%, transparent)); border-radius: 4px; overflow: hidden;
   background: rgb(var(--surface) / 0.55); transition: border-color 0.15s, background 0.15s;
 }
 .postcard.no-pic { grid-template-columns: 1fr; }
@@ -671,6 +671,12 @@ details.callout:not([open]) > summary { border-bottom: 0; }
   .postcards.compact .t-sum { display: none; }
   .postcards.compact .t-title { font-size: 1.02rem; }
   .postcards.compact .body { padding: 0.65rem 0.8rem; }
+}
+
+/* Light theme: pale pictures fade into a white card, so one stronger line frames the card and the picture. */
+:root[data-theme="light"] .postcard { --card-edge: color-mix(in srgb, var(--rule) 95%, transparent); --pic-edge: var(--card-edge); }
+@media (max-width: 40rem) {
+  :root[data-theme="light"] .postcards:not(.compact) .pic { border-bottom: 1px solid var(--pic-edge); }
 }
 
 /* ---------- Light theme ----------
