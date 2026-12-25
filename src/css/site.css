@@ -673,8 +673,10 @@ details.callout:not([open]) > summary { border-bottom: 0; }
   .postcards.compact .body { padding: 0.65rem 0.8rem; }
 }
 
-/* Light theme: pale pictures fade into a white card, so one stronger line frames the card and the picture. */
+/* Light theme: a two-tone frame, so it shows on any picture. The grey line stands out against pale pictures;
+   the thin white line inside it separates it from dark ones. */
 :root[data-theme="light"] .postcard { --card-edge: color-mix(in srgb, var(--rule) 95%, transparent); --pic-edge: var(--card-edge); }
+:root[data-theme="light"] .postcard .pic::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 2px #fff; pointer-events: none; }
 @media (max-width: 40rem) {
   :root[data-theme="light"] .postcards:not(.compact) .pic { border-bottom: 1px solid var(--pic-edge); }
 }
