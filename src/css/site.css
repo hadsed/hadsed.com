@@ -367,15 +367,6 @@ h1 { font-size: 1.5rem; font-weight: 400; margin: 0 0 0.15rem; color: var(--acce
 .latest .postcards { max-width: none; }
 .latest-all { margin: 0.75rem 0 0; font-size: 0.85rem; }
 .latest-all a { color: var(--link); }
-/* On phones the home page keeps posts short (thumbnail, date, title) so projects stay close. */
-@media (max-width: 40rem) {
-  .latest .postcard:not(.no-pic) { grid-template-columns: 7.3rem 1fr; }
-  .latest .postcard .pic { align-self: start; margin: 0.8rem 0 0.8rem 0.8rem; border: 1px solid var(--pic-edge); border-radius: 3px; }
-  .latest .postcard .t-sum { display: none; }
-  .latest .postcard .t-title { font-size: 1.02rem; }
-  .latest .postcard .body { padding: 0.65rem 0.8rem; }
-}
-
 @media (max-width: 800px) {
   .landing { grid-template-columns: minmax(0, 1fr); }
 }
@@ -629,57 +620,54 @@ details.callout:not([open]) > summary { border-bottom: 0; }
 .lightbox { transition: background-color 0.2s; }
 
 /* ---------- Blog post cards (_includes/postcards.njk): home, /blog/ and project pages ----------
-   The picture runs to the card's top, left and bottom edges and keeps the heroes' own shape (1200 x 630), so
-   nothing is cut off. If the text is taller than the picture, the picture grows a little under the text's
-   padding, so keep each width's picture size and text budget in step. Phones: home and project pages show
-   an inset thumbnail (a flush one would leave no room for the title), /blog/ stacks the picture on top. */
+   The picture sits a little inside the card, with the same margin on every side, and keeps the heroes' own shape
+   (1200 x 630), so nothing is cut off. The text starts level with the picture's top and stays within its height:
+   each width pairs a picture size with a text budget, so change them together. Phones: home and project pages
+   show a small thumbnail beside the title, /blog/ stacks the picture on top. */
 .postcards { display: grid; gap: 1rem; container-type: inline-size; }
 .postcard {
-  position: relative; display: grid; grid-template-columns: 22rem 1fr; align-items: center;
+  position: relative; display: grid; grid-template-columns: 18rem minmax(0, 1fr); align-items: start; column-gap: 1.1rem; padding: 0.65rem;
   border: 1px solid var(--card-edge, color-mix(in srgb, var(--rule) 55%, transparent)); border-radius: 4px; overflow: hidden;
   background: rgb(var(--surface) / 0.55); transition: border-color 0.15s, background 0.15s;
 }
-.postcard.no-pic { grid-template-columns: 1fr; }
+.postcard.no-pic { grid-template-columns: 1fr; padding: 0.9rem 1.15rem 1rem; }
 .postcard:hover { border-color: color-mix(in srgb, var(--link) 70%, transparent); background: rgb(var(--surface) / 0.75); }
-.postcard .pic { display: block; position: relative; overflow: hidden; aspect-ratio: 1200 / 630; border-right: 1px solid var(--pic-edge); background: var(--well); align-self: stretch; }
+.postcard .pic { display: block; position: relative; overflow: hidden; aspect-ratio: 1200 / 630; border: 1px solid var(--pic-edge); border-radius: 3px; background: var(--well); }
 .postcard .pic .card-hero, .postcard .pic img, .postcard .pic .hero-motion { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.postcard .body { padding: 0.6rem 1.2rem 0.7rem; min-width: 0; }
+.postcard .body { padding-right: 0.5rem; min-width: 0; }
 .postcard .t-title { transition: color 0.15s; text-wrap: pretty; }
 .postcard .t-title a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
 .postcard .t-title a:hover, .postcard:hover .t-title { color: var(--link); }
 .postcard .t-title a:focus-visible { outline: none; }
 .postcard:has(.t-title a:focus-visible) { border-color: var(--link); outline: 1px solid var(--link); }
-.postcard .t-sum { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-/* Tablets: no room for a summary beside a whole picture. */
+.postcard .t-sum { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+/* Tablets: a shorter summary, then none, so the text still fits beside the picture. */
 @media (min-width: 40.01rem) {
   @container (max-width: 47rem) {
-    .postcards:not(.compact) .postcard:not(.no-pic) { grid-template-columns: 45% 1fr; }
+    .postcards:not(.compact) .postcard:not(.no-pic) { grid-template-columns: 42% minmax(0, 1fr); }
+    .postcards:not(.compact) .postcard:not(.no-pic) .t-title { font-size: 1.15rem; }
+    .postcards:not(.compact) .postcard:not(.no-pic) .t-sum { -webkit-line-clamp: 2; }
+  }
+  @container (max-width: 36rem) {
     .postcards:not(.compact) .postcard:not(.no-pic) .t-sum { display: none; }
   }
 }
 .postcards.compact { max-width: var(--measure); }
-.postcards.compact .postcard:not(.no-pic) { grid-template-columns: 16rem 1fr; }
-.postcards.compact .body { padding: 0.5rem 1rem 0.6rem; }
+.postcards.compact .postcard:not(.no-pic) { grid-template-columns: 14rem minmax(0, 1fr); }
 .postcards.compact .t-title { font-size: 1.15rem; }
 .postcards.compact .t-sum { -webkit-line-clamp: 2; }
 @media (max-width: 40rem) {
-  .postcard { grid-template-columns: 1fr; }
-  .postcard .pic { margin: 0; border: 0; border-radius: 0; }
+  .postcard:not(.no-pic) { grid-template-columns: minmax(0, 1fr); row-gap: 0.75rem; }
+  .postcard .body { padding: 0 0.4rem 0.35rem; }
   .postcard .t-title { font-size: 1.2rem; }
-  .postcards.compact .postcard:not(.no-pic) { grid-template-columns: 7.3rem 1fr; }
-  .postcards.compact .pic { align-self: start; margin: 0.8rem 0 0.8rem 0.8rem; border: 1px solid var(--pic-edge); border-radius: 3px; }
-  .postcards.compact .t-sum { display: none; }
-  .postcards.compact .t-title { font-size: 1.02rem; }
-  .postcards.compact .body { padding: 0.65rem 0.8rem; }
+  :is(.latest .postcards, .postcards.compact) .postcard:not(.no-pic) { grid-template-columns: 7.3rem minmax(0, 1fr); column-gap: 0.8rem; }
+  :is(.latest .postcards, .postcards.compact) .body { padding: 0; }
+  :is(.latest .postcards, .postcards.compact) .t-sum { display: none; }
+  :is(.latest .postcards, .postcards.compact) .t-title { font-size: 1.02rem; }
 }
 
-/* Light theme: a two-tone frame, so it shows on any picture. The grey line stands out against pale pictures;
-   the thin white line inside it separates it from dark ones. */
+/* Light theme: pale pictures fade into a white card, so the lines around the card and the picture are stronger. */
 :root[data-theme="light"] .postcard { --card-edge: color-mix(in srgb, var(--rule) 95%, transparent); --pic-edge: var(--card-edge); }
-:root[data-theme="light"] .postcard .pic::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 2px #fff; pointer-events: none; }
-@media (max-width: 40rem) {
-  :root[data-theme="light"] .postcards:not(.compact) .pic { border-bottom: 1px solid var(--pic-edge); }
-}
 
 /* ---------- Light theme ----------
    The device's setting picks until the reader uses the menu's sun/moon switch, which puts data-theme="light"
