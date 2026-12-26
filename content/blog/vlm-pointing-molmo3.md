@@ -1,7 +1,7 @@
 ---
 title: Molmo 3 is the first open-weight model with point tracking capability
 date: 2026-12-24
-summary: Open-weight models previously failed to track points across large view changes. Ai2's Molmo 3 is the first to do so accurately and reliably thanks to high-quality pointing data and a specialized pointer head.
+summary: Ai2's Molmo 3, trained on high-quality pointing data with a specialized pointer head, is the first open-weight model to reliably track points across large view changes.
 hero_image: "[[molmo3-patch-scores.gif]]"
 hero_image_alt: A camera circles a handwheel on a grid of image patches. Each patch rises as a block by a pointer head's score from Molmo 3, from blue (low) to gold (high), and the tallest block follows the target point (the tip of the handle).
 share_image: "[[molmo3-patch-scores-share.jpg]]"
