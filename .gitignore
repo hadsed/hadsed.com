@@ -7,3 +7,4 @@ flight/test/out/
 
 # vault drafts copied in by scripts/draft-preview.mjs
 .draft-preview.json
+perf-report/

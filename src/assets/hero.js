@@ -24,7 +24,8 @@
     var motion = null;
     var wanted = false;
     function make() {
-      var src = el.dataset.motion;
+      // Small cards (at most 480 device px wide) get the small motion when there is one.
+      var src = el.dataset.motionSmall && el.clientWidth * (devicePixelRatio || 1) <= 480 ? el.dataset.motionSmall : el.dataset.motion;
       if (/\.mp4$/.test(src)) {
         motion = document.createElement("video");
         motion.muted = true; motion.loop = true; motion.playsInline = true; motion.preload = "auto";
